@@ -8,12 +8,7 @@
     {%- when 'product' -%}
       <div class="cb-card">
         <h1 class="cb-title">{{ product.title }}</h1>
-        <p class="cb-price" data-cb-price="{{ product.price }}">
-          {{ product.price | money }}
-          {%- if product.compare_at_price > product.price -%}
-            <span class="cb-price__was">{{ product.compare_at_price | money }}</span>
-          {%- endif -%}
-        </p>
+        {% render 'cb-price', price: product.price, compare_at: product.compare_at_price %}
         <div class="cb-lede">{{ product.description }}</div>
         <p class="cb-note">{{ 'fitment.adaptor' | t }}: {{ product.metafields.custom.adaptor_code | default: '-' }}</p>
       </div>
@@ -23,7 +18,7 @@
         {%- for product in collection.products limit: 24 -%}
           <article class="cb-card">
             <h2 class="cb-title"><a class="cb-link" href="{{ product.url }}">{{ product.title }}</a></h2>
-            <p class="cb-price">{{ product.price | money }}</p>
+            {% render 'cb-price', price: product.price, compare_at: product.compare_at_price %}
           </article>
         {%- else -%}
           <p class="cb-note">{{ 'cart.empty' | t }}</p>

@@ -1,0 +1,11 @@
+{%- comment -%}
+  Render a price with an optional compare-at price.
+  Usage: {% render 'cb-price', price: product.price, compare_at: product.compare_at_price %}
+{%- endcomment -%}
+{%- assign amount = price | default: 0 -%}
+<span class="cb-price">
+  {{- amount | money -}}
+  {%- if compare_at != blank and compare_at > amount -%}
+    <span class="cb-price__was">{{ compare_at | money }}</span>
+  {%- endif -%}
+</span>
