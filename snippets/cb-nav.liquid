@@ -1,0 +1,17 @@
+{%- comment -%}
+  Main navigation items. The merchant menu wins; the Click Blades information
+  architecture is the fallback so a fresh store still ships the right links.
+  Usage: {% render 'cb-nav', menu: section.settings.menu %}
+{%- endcomment -%}
+<ul class="cb-nav" role="list">
+  {%- if menu != blank -%}
+    {%- for link in menu.links -%}
+      <li><a class="cb-nav__link" href="{{ link.url }}">{{ link.title }}</a></li>
+    {%- endfor -%}
+  {%- else -%}
+    <li><a class="cb-nav__link" href="{{ routes.root_url }}pages/shop-by-make">Find Your Car</a></li>
+    <li><a class="cb-nav__link" href="{{ routes.root_url }}#makes">Shop by Make</a></li>
+    <li><a class="cb-nav__link" href="{{ routes.root_url }}pages/how-to-fit">How to Fit</a></li>
+    <li><a class="cb-nav__link" href="{{ routes.root_url }}#faqs">FAQs</a></li>
+  {%- endif -%}
+</ul>

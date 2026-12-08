@@ -4,9 +4,7 @@
   "sections": {
     "cb-footer": {
       "type": "cb-footer",
-      "settings": {
-        "menu": "footer"
-      }
+      "settings": {}
     }
   },
   "order": ["cb-footer"]

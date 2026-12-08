@@ -1,0 +1,71 @@
+{%- comment -%}
+  Wiper blade FAQ. Native details/summary accordion: keyboard accessible, works
+  with no JavaScript, and never traps focus.
+{%- endcomment -%}
+<section class="cb-band cb-band--surface" id="faqs">
+  <div class="cb-container cb-faq__inner">
+    {% render 'cb-section-head',
+      eyebrow: 'FAQs',
+      heading: 'Wiper Blade FAQs',
+      lede: 'The questions we answer every day.'
+    %}
+
+    <div class="cb-faq">
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">How do I know the blades will fit my car?</summary>
+        <div class="cb-faq__answer">
+          <p>We match your exact model and year against 2,506 Australian fitments. The kit ships with the adaptor your arm needs, and the pick slip names every blade before it leaves the warehouse. If it still does not fit, we refund it in full.</p>
+        </div>
+      </details>
+
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">How long does fitting take?</summary>
+        <div class="cb-faq__answer">
+          <p>About two minutes for a front pair. Lift the arm, click the new blade onto the factory arm, lower it by hand. No tools and no removing the arm.</p>
+        </div>
+      </details>
+
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">Should I buy complete blades or refills?</summary>
+        <div class="cb-faq__answer">
+          <p>Complete blades. A refill reuses a spring that has already lost tension, which is why the old blade smeared in the first place. Every Click Blades kit is a complete frameless beam blade.</p>
+        </div>
+      </details>
+
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">How fast is delivery in Australia?</summary>
+        <div class="cb-faq__answer">
+          <p>Orders before 2pm AEST on a business day leave the warehouse the same day, express post, free. Most metro addresses see the parcel in one to two business days and regional addresses in two to four.</p>
+        </div>
+      </details>
+
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">Do these blades work with rain-sensing wipers?</summary>
+        <div class="cb-faq__answer">
+          <p>Yes. The sensor lives on the glass, not in the blade, so the frameless beam works exactly like the factory blade. New blades often make the sensor work better because there is no smeared film for it to read through.</p>
+        </div>
+      </details>
+
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">What does the warranty cover?</summary>
+        <div class="cb-faq__answer">
+          <p>Twelve months against streaking, chatter, splitting and lifting, as long as the blade was fitted to the car it was sold for. Send us a photo and we replace it, no return freight.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "FAQ",
+  "tag": "div",
+  "class": "cb-faq-section",
+  "settings": [],
+  "presets": [
+    {
+      "name": "FAQ"
+    }
+  ]
+}
+{% endschema %}

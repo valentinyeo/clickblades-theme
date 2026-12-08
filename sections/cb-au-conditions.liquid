@@ -1,0 +1,45 @@
+{%- comment -%}
+  Australian conditions: the three things that destroy wiper blades here.
+{%- endcomment -%}
+<section class="cb-band">
+  <div class="cb-container">
+    {% render 'cb-section-head',
+      eyebrow: 'Built for here',
+      heading: 'Tough Weather Demands Tougher Wipers',
+      lede: 'A blade that survives a European winter can still fail on an Australian summer dashboard. Ours are specified for the three conditions that finish most blades off.',
+      centre: true
+    %}
+
+    <ul class="cb-cards" role="list">
+      <li class="cb-card cb-card--icon">
+        <span class="cb-card__icon">{% render 'cb-icon', name: 'sun' %}</span>
+        <h3 class="cb-card__title">Harsh Australian UV</h3>
+        <p class="cb-card__text">Summer UV bakes the rubber on a parked car. Our graphite-coated rubber holds its edge instead of cracking and smearing across the glass.</p>
+      </li>
+      <li class="cb-card cb-card--icon">
+        <span class="cb-card__icon">{% render 'cb-icon', name: 'dust' %}</span>
+        <h3 class="cb-card__title">Outback Dust &amp; Bugs</h3>
+        <p class="cb-card__text">Grit and bug splatter chew cheap blades. A tight frameless beam keeps even pressure along the whole blade, so it clears the mess instead of skipping over it.</p>
+      </li>
+      <li class="cb-card cb-card--icon">
+        <span class="cb-card__icon">{% render 'cb-icon', name: 'rain' %}</span>
+        <h3 class="cb-card__title">Heavy Storm Downpours</h3>
+        <p class="cb-card__text">When a summer storm dumps a month of rain in an hour, the beam stays flat on the glass at speed and clears the windscreen in one pass.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Australian conditions",
+  "tag": "div",
+  "class": "cb-au-conditions-section",
+  "settings": [],
+  "presets": [
+    {
+      "name": "Australian conditions"
+    }
+  ]
+}
+{% endschema %}

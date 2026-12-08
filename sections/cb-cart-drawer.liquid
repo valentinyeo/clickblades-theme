@@ -1,0 +1,53 @@
+{%- comment -%}
+  Slide-over cart drawer.
+  The panel is a skeleton: assets/cb-app.js fills it from /cart.js and changes
+  quantities through /cart/change.js. Without JavaScript the cart button in the
+  header links straight to the cart page, so nothing is lost.
+{%- endcomment -%}
+<aside
+  class="cb-drawer"
+  data-cb-drawer
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="cb-drawer-title"
+  hidden
+  aria-hidden="true"
+>
+  <div class="cb-drawer__backdrop" data-cb-drawer-close></div>
+  <div class="cb-drawer__panel">
+    <header class="cb-drawer__head">
+      <h2 class="cb-drawer__title" id="cb-drawer-title">{{ 'cart.title' | t }}</h2>
+      <button class="cb-drawer__close" type="button" data-cb-drawer-close aria-label="{{ 'general.close' | t }}">
+        {% render 'cb-icon', name: 'close' %}
+      </button>
+    </header>
+
+    <p class="cb-drawer__status cb-note" data-cb-drawer-status hidden></p>
+
+    <div class="cb-drawer__body">
+      <p class="cb-drawer__empty" data-cb-drawer-empty hidden>{{ 'cart.empty' | t }}</p>
+      <ul class="cb-drawer__lines" data-cb-drawer-lines role="list"></ul>
+    </div>
+
+    <footer class="cb-drawer__foot">
+      <p class="cb-drawer__subtotal">
+        <span>{{ 'cart.subtotal' | t }}</span>
+        <strong data-cb-drawer-subtotal>{{ cart.total_price | money }}</strong>
+      </p>
+      <p class="cb-note">Shipping is free in Australia. Prices in AUD.</p>
+      <a class="cb-btn cb-btn--primary cb-drawer__checkout" href="/checkout" data-cb-drawer-checkout>
+        {{ 'cart.checkout' | t }}
+      </a>
+      <a class="cb-drawer__view" href="{{ routes.cart_url }}">View cart</a>
+    </footer>
+  </div>
+</aside>
+
+{% schema %}
+{
+  "name": "Cart drawer",
+  "tag": "div",
+  "class": "cb-cart-drawer-section",
+  "settings": []
+}
+{% endschema %}

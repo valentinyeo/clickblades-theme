@@ -4,10 +4,12 @@
   "sections": {
     "cb-header": {
       "type": "cb-header",
-      "settings": {
-        "menu": "main-menu"
-      }
+      "settings": {}
+    },
+    "cb-cart-drawer": {
+      "type": "cb-cart-drawer",
+      "settings": {}
     }
   },
-  "order": ["cb-header"]
+  "order": ["cb-header", "cb-cart-drawer"]
 }

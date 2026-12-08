@@ -1,0 +1,62 @@
+{%- comment -%}
+  Find your car page: the same finder as the homepage, plus the full makes grid
+  and a link back to fitting help.
+{%- endcomment -%}
+<section class="cb-band">
+  <div class="cb-container">
+    {% render 'cb-section-head',
+      eyebrow: 'Find your car',
+      heading: 'Every Australian Car, Ute and SUV We Cover',
+      lede: 'Pick your make, model and year, or type the make and model. We show the exact blades before you buy.',
+      centre: true
+    %}
+
+    <div class="cb-finder-card cb-finder-card--wide" data-cb-finder data-cb-read-params="true">
+      <form class="cb-finder" data-cb-finder-form novalidate>
+        <label class="cb-field">
+          <span class="cb-field__label">{{ 'fitment.make' | t }}</span>
+          <select data-cb-make data-cb-placeholder="{{ 'fitment.choose_make' | t }}" aria-label="{{ 'fitment.make' | t }}"></select>
+        </label>
+        <label class="cb-field">
+          <span class="cb-field__label">{{ 'fitment.model' | t }}</span>
+          <select data-cb-model data-cb-placeholder="{{ 'fitment.choose_model' | t }}" aria-label="{{ 'fitment.model' | t }}"></select>
+        </label>
+        <label class="cb-field">
+          <span class="cb-field__label">{{ 'fitment.year' | t }}</span>
+          <select data-cb-year data-cb-placeholder="{{ 'fitment.choose_year' | t }}" aria-label="{{ 'fitment.year' | t }}"></select>
+        </label>
+        <button class="cb-btn cb-btn--primary cb-finder__submit" type="submit">Find My Blades</button>
+      </form>
+
+      <div class="cb-finder__search">
+        <label class="cb-field cb-field--search">
+          <span class="cb-field__label">Or search your car</span>
+          <input type="search" data-cb-search placeholder="Mazda CX-5 2020" autocomplete="off" aria-label="Search your car">
+        </label>
+        <ul class="cb-suggestions" data-cb-suggestions role="list" hidden></ul>
+      </div>
+
+      <div class="cb-finder__result" data-cb-result aria-live="polite" hidden></div>
+    </div>
+  </div>
+</section>
+
+<section class="cb-band cb-band--surface" id="makes">
+  <div class="cb-container">
+    <h2 class="cb-section-head__title">Shop by make</h2>
+    <div class="cb-makes" data-cb-makes data-cb-finder-page="{{ routes.root_url }}pages/shop-by-make">
+      <p class="cb-makes__summary"><strong data-cb-makes-count>82</strong> makes covered.</p>
+      <ul class="cb-makes__grid" data-cb-makes-list role="list" hidden></ul>
+      <noscript><p class="cb-note">Turn on JavaScript to browse the make list.</p></noscript>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Shop by make page",
+  "tag": "div",
+  "class": "cb-shop-by-make-section",
+  "settings": []
+}
+{% endschema %}

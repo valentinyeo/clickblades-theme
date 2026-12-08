@@ -3,12 +3,63 @@
     "cb-hero": {
       "type": "cb-hero",
       "settings": {
-        "eyebrow": "Wiper blades",
-        "heading": "Blades that click into place",
-        "subheading": "Find the exact wiper blades for your vehicle, front and rear, with the right adaptor in the box.",
-        "cta_label": "Find my blades"
+        "eyebrow": "Wiper blades, direct from Australia",
+        "heading": "Premium Wiper Blades for Australian Conditions",
+        "lede": "Frameless beam blades built for UV, dust and storm rain. Pick your car and we send the exact blades and adaptor, delivered free in Australia."
       }
+    },
+    "cb-au-conditions": {
+      "type": "cb-au-conditions",
+      "settings": {}
+    },
+    "cb-reviews": {
+      "type": "cb-reviews",
+      "settings": {}
+    },
+    "cb-delivery-safety": {
+      "type": "cb-delivery-safety",
+      "settings": {}
+    },
+    "cb-stats-bar": {
+      "type": "cb-stats-bar",
+      "settings": {}
+    },
+    "cb-blade-types": {
+      "type": "cb-blade-types",
+      "settings": {}
+    },
+    "cb-direct-value": {
+      "type": "cb-direct-value",
+      "settings": {}
+    },
+    "cb-makes-grid": {
+      "type": "cb-makes-grid",
+      "settings": {}
+    },
+    "cb-install-steps": {
+      "type": "cb-install-steps",
+      "settings": {}
+    },
+    "cb-guarantee": {
+      "type": "cb-guarantee",
+      "settings": {}
+    },
+    "cb-faq": {
+      "type": "cb-faq",
+      "settings": {}
     }
   },
-  "order": ["cb-hero"]
+  "order": [
+    "cb-hero",
+    "cb-au-conditions",
+    "cb-reviews",
+    "cb-delivery-safety",
+    "cb-stats-bar",
+    "cb-blade-types",
+    "cb-direct-value",
+    "cb-makes-grid",
+    "cb-install-steps",
+    "cb-guarantee",
+    "cb-faq"
+  ]
 }

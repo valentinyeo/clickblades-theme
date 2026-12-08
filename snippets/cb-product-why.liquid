@@ -1,0 +1,30 @@
+{%- comment -%}
+  Why choose Click Blades, used on every car kit page.
+{%- endcomment -%}
+<section class="cb-band cb-band--surface">
+  <div class="cb-container">
+    {% render 'cb-section-head',
+      eyebrow: 'Why Click Blades',
+      heading: 'Made for the car you actually drive',
+      lede: 'No universal fit, no cutting, no second trip to the auto shop.',
+      centre: true
+    %}
+    <ul class="cb-cards" role="list">
+      <li class="cb-card cb-card--icon">
+        <span class="cb-card__icon">{% render 'cb-icon', name: 'wiper' %}</span>
+        <h3 class="cb-card__title">Exact fit, not universal</h3>
+        <p class="cb-card__text">Your kit is built from the factory arm length and connector for this vehicle, so the blade sits flat on the first try.</p>
+      </li>
+      <li class="cb-card cb-card--icon">
+        <span class="cb-card__icon">{% render 'cb-icon', name: 'truck' %}</span>
+        <h3 class="cb-card__title">Same-day Australian dispatch</h3>
+        <p class="cb-card__text">Packed flat and posted express from our own warehouse. Free delivery to every Australian postcode.</p>
+      </li>
+      <li class="cb-card cb-card--icon">
+        <span class="cb-card__icon">{% render 'cb-icon', name: 'shield' %}</span>
+        <h3 class="cb-card__title">12-month streak-free warranty</h3>
+        <p class="cb-card__text">If a blade streaks, chatters or lifts inside a year, we replace it. A photo is all we ask for.</p>
+      </li>
+    </ul>
+  </div>
+</section>

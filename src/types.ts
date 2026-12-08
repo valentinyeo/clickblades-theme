@@ -9,6 +9,16 @@
 /** Where a blade physically mounts on the vehicle. */
 export type BladeRole = 'front' | 'rear';
 
+/** The parts of a vehicle that make its identity. */
+export interface VehicleIdentity {
+  readonly make: string;
+  readonly model: string;
+  readonly series: string;
+  readonly body: string;
+  readonly yearFrom: number;
+  readonly yearTo: number;
+}
+
 /** The position label sent to Shopify in cart line properties. */
 export type BladePosition = 'Driver' | 'Passenger' | 'Rear';
 
@@ -16,6 +26,14 @@ declare const shopifyVariantIdBrand: unique symbol;
 
 /** A numeric Shopify variant id. Never a string, never zero, never null. */
 export type ShopifyVariantId = number & { readonly [shopifyVariantIdBrand]: 'ShopifyVariantId' };
+
+/**
+ * Prove a raw value is a usable Shopify variant id.
+ * The brand is only ever produced by this guard, never by a cast.
+ */
+export function isShopifyVariantId(value: unknown): value is ShopifyVariantId {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
 
 /** A physical blade SKU with its price and optional Shopify variant binding. */
 export interface BladeSku {
@@ -34,6 +52,10 @@ export interface Adaptor {
   readonly position: BladeRole;
   readonly arm: string;
   readonly needsStaffCheck: boolean;
+  /** Optional kit photo for this arm, used on the car kit page. */
+  readonly kitImageUrl: string | null;
+  /** Optional fitting video for this arm, used on the car kit page. */
+  readonly videoUrl: string | null;
 }
 
 /** One front blade: its imperial size, its millimetre length and its SKU. */
@@ -75,14 +97,8 @@ export interface RearFitment {
 }
 
 /** One vehicle fitment row. */
-export interface VehicleFitment {
+export interface VehicleFitment extends VehicleIdentity {
   readonly id: string;
-  readonly make: string;
-  readonly model: string;
-  readonly series: string;
-  readonly body: string;
-  readonly yearFrom: number;
-  readonly yearTo: number;
   readonly label: string;
   readonly front: FrontFitment;
   readonly rear: RearFitment | null;
@@ -109,11 +125,28 @@ export interface CartLineProperties {
   readonly Adaptor: string;
 }
 
+/**
+ * The properties on a car kit line, added when the blades themselves have no
+ * Shopify variant id yet. The warehouse still reads the exact SKUs off the
+ * order, so a kit ships correctly from the first day the shop is live.
+ */
+export interface KitLineProperties {
+  readonly 'Fits Vehicle': string;
+  readonly Kit: string;
+  readonly 'Driver SKU': string;
+  readonly 'Passenger SKU'?: string;
+  readonly 'Rear SKU'?: string;
+  readonly Adaptor: string;
+}
+
+/** Every property map a cart line may carry. */
+export type AnyCartLineProperties = CartLineProperties | KitLineProperties;
+
 /** One line of a POST /cart/add.js body. */
 export interface CartLine {
   readonly id: number;
   readonly quantity: 1;
-  readonly properties: CartLineProperties;
+  readonly properties: AnyCartLineProperties;
 }
 
 /** The exact POST /cart/add.js body. */

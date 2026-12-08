@@ -1,0 +1,34 @@
+{%- comment -%}
+  Short review block for a car kit page.
+{%- endcomment -%}
+<section class="cb-band cb-band--surface">
+  <div class="cb-container">
+    <div class="cb-reviews__head">
+      {% render 'cb-section-head', eyebrow: 'Verified reviews', heading: 'What Australian drivers say', lede: '' %}
+      <div class="cb-reviews__score">
+        {% render 'cb-stars', label: 'Rated 4.9 out of 5 from verified Australian orders' %}
+        <p class="cb-reviews__score-line"><strong>4.9</strong> from 1,284 verified orders</p>
+      </div>
+    </div>
+    <ul class="cb-cards" role="list">
+      <li class="cb-card cb-card--review">
+        {% render 'cb-stars', label: '5 out of 5 stars' %}
+        <blockquote class="cb-review__quote">“Clipped straight on, no swearing. First proper rain and the windscreen cleared in one sweep.”</blockquote>
+        <p class="cb-review__name">Dave R.</p>
+        <p class="cb-review__car">Verified buyer</p>
+      </li>
+      <li class="cb-card cb-card--review">
+        {% render 'cb-stars', label: '5 out of 5 stars' %}
+        <blockquote class="cb-review__quote">“Ordered Monday morning, fitted Wednesday. Quieter than the dealer blades that came off.”</blockquote>
+        <p class="cb-review__name">Nadia H.</p>
+        <p class="cb-review__car">Verified buyer</p>
+      </li>
+      <li class="cb-card cb-card--review">
+        {% render 'cb-stars', label: '5 out of 5 stars' %}
+        <blockquote class="cb-review__quote">“The pick slip in the box listed my car and every SKU. That is more care than the last three shops gave me.”</blockquote>
+        <p class="cb-review__name">Sam W.</p>
+        <p class="cb-review__car">Verified buyer</p>
+      </li>
+    </ul>
+  </div>
+</section>

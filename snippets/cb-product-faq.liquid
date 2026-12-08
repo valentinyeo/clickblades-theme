@@ -1,0 +1,50 @@
+{%- comment -%}
+  Car specific FAQs. The vehicle name is filled by Liquid from the product
+  metafields and refreshed by assets/cb-app.js for a ?car= link.
+{%- endcomment -%}
+<section class="cb-band" id="faqs">
+  <div class="cb-container cb-faq__inner">
+    {% render 'cb-section-head',
+      eyebrow: 'FAQs',
+      heading: 'Questions about this kit',
+      lede: ''
+    %}
+
+    <div class="cb-faq">
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">Does this kit fit my <span data-cb-vehicle-name>{{ vehicle_name }}</span>?</summary>
+        <div class="cb-faq__answer">
+          <p>Yes. This kit is matched to the exact arm length and connector for the <span data-cb-vehicle-name>{{ vehicle_name }}</span>. The pick slip lists every blade and adaptor before it leaves the warehouse.</p>
+        </div>
+      </details>
+
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">Will the blades go straight onto my factory arms?</summary>
+        <div class="cb-faq__answer">
+          <p>Yes. Every kit includes the adaptor for the <span data-cb-vehicle-name>{{ vehicle_name }}</span> arm. Push until it clicks, then tug gently to prove it is seated.</p>
+        </div>
+      </details>
+
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">Should I take the front pair or front and rear?</summary>
+        <div class="cb-faq__answer">
+          <p>Front pair covers the windscreen, which is what you look through. If the <span data-cb-vehicle-name>{{ vehicle_name }}</span> has a rear wiper and it is chattering, take front and rear so every blade is replaced at once.</p>
+        </div>
+      </details>
+
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">How long does delivery take?</summary>
+        <div class="cb-faq__answer">
+          <p>Order before 2pm AEST on a business day and it ships the same day, free express. Metro addresses usually see it in one to two business days.</p>
+        </div>
+      </details>
+
+      <details class="cb-faq__item">
+        <summary class="cb-faq__question">What if they do not fit?</summary>
+        <div class="cb-faq__answer">
+          <p>Tell us within 30 days and we refund the kit in full, and pay the return post. If a blade fails inside twelve months, we replace it.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,56 @@
+{%- comment -%}
+  Collection grid.
+{%- endcomment -%}
+<section class="cb-band">
+  <div class="cb-container">
+    <h1 class="cb-section-head__title">{{ collection.title }}</h1>
+    {%- if collection.description != blank -%}
+      <p class="cb-section-head__lede">{{ collection.description | strip_html | truncate: 220 }}</p>
+    {%- endif -%}
+
+    {%- paginate collection.products by 24 -%}
+      <ul class="cb-cards cb-cards--four" role="list">
+        {%- for product in collection.products -%}
+          <li class="cb-card cb-card--product">
+            {%- if product.featured_image != blank -%}
+              <a href="{{ product.url }}" class="cb-card__image-link">
+                <img
+                  class="cb-card__image"
+                  src="{{ product.featured_image | image_url: width: 480 }}"
+                  alt="{{ product.title | escape }}"
+                  width="480"
+                  height="320"
+                  loading="lazy"
+                >
+              </a>
+            {%- endif -%}
+            <h2 class="cb-card__title"><a class="cb-link" href="{{ product.url }}">{{ product.title }}</a></h2>
+            {% render 'cb-price', price: product.price, compare_at: product.compare_at_price %}
+            {%- if product.available -%}
+              <p class="cb-note cb-note--ok">In stock, ships today</p>
+            {%- else -%}
+              <p class="cb-note">Sold out</p>
+            {%- endif -%}
+          </li>
+        {%- else -%}
+          <li class="cb-card"><p class="cb-note">{{ 'cart.empty' | t }}</p></li>
+        {%- endfor -%}
+      </ul>
+
+      {%- if paginate.pages > 1 -%}
+        <nav class="cb-pagination" aria-label="{{ 'general.pagination' | t }}">
+          {{ paginate | default_pagination }}
+        </nav>
+      {%- endif -%}
+    {%- endpaginate -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Collection grid",
+  "tag": "div",
+  "class": "cb-collection-section",
+  "settings": []
+}
+{% endschema %}

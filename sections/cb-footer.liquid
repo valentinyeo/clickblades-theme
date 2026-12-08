@@ -1,24 +1,59 @@
-{%- comment -%} Click Blades footer. {%- endcomment -%}
+{%- comment -%}
+  Click Blades footer. Blue ink on a light surface, four link columns, support,
+  warranty and the Australian shipping line.
+{%- endcomment -%}
 <footer class="cb-footer">
   <div class="cb-container">
-    <div class="cb-footer__inner">
-      <div>
-        <p class="cb-header__brand">{{ settings.brand_name | default: shop.name }}</p>
-        <p>{{ settings.brand_tagline | default: shop.name }}</p>
-        <p class="cb-note">Australian owned. Prices in AUD.</p>
+    <div class="cb-footer__top">
+      <div class="cb-footer__brand">
+        <a class="cb-footer__wordmark" href="{{ routes.root_url }}">
+          <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <path d="M5.5 25.5c5.5-13.5 23.5-13.5 29 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M5.5 31.6h29" fill="none" stroke="var(--cb-yellow)" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+          <span>{{ shop.name }}</span>
+        </a>
+        <p class="cb-footer__line">{{ section.settings.blurb }}</p>
+        <p class="cb-footer__line">Australian owned. Blades shipped from our warehouse in AUD.</p>
       </div>
 
-      {%- if section.settings.menu != blank -%}
-        <nav class="cb-footer__nav" aria-label="{{ 'general.menu' | t }}">
-          {%- for link in section.settings.menu.links -%}
-            <a href="{{ link.url }}">{{ link.title }}</a>
-          {%- endfor -%}
-        </nav>
-      {%- endif -%}
+      <nav class="cb-footer__col" aria-label="Shop">
+        <h2 class="cb-footer__heading">Shop</h2>
+        <ul role="list">
+          <li><a href="{{ routes.root_url }}pages/shop-by-make">Find Your Car</a></li>
+          <li><a href="{{ routes.root_url }}#makes">Shop by Make</a></li>
+          <li><a href="{{ routes.all_products_collection_url }}">All wiper blades</a></li>
+        </ul>
+      </nav>
+
+      <nav class="cb-footer__col" aria-label="Help">
+        <h2 class="cb-footer__heading">Help</h2>
+        <ul role="list">
+          <li><a href="{{ routes.root_url }}pages/how-to-fit">How to Fit</a></li>
+          <li><a href="{{ routes.root_url }}#faqs">FAQs</a></li>
+          <li><a href="{{ routes.root_url }}pages/warranty">12-Month Warranty</a></li>
+          <li><a href="{{ routes.root_url }}pages/shipping">Shipping in Australia</a></li>
+        </ul>
+      </nav>
+
+      <div class="cb-footer__col">
+        <h2 class="cb-footer__heading">Support</h2>
+        <ul role="list">
+          <li><a href="mailto:{{ section.settings.support_email }}">{{ section.settings.support_email }}</a></li>
+          <li>Same-day dispatch before 2pm AEST</li>
+          <li>Free express shipping, Australia wide</li>
+        </ul>
+        <p class="cb-footer__line">Not sure which blade fits? Email your rego and we will answer the same day.</p>
+      </div>
     </div>
 
     <div class="cb-footer__legal">
       <p>&copy; {{ 'now' | date: '%Y' }} {{ shop.name }}. All rights reserved.</p>
+      <ul class="cb-footer__legal-links" role="list">
+        <li><a href="{{ shop.privacy_policy.url | default: '#' }}">Privacy</a></li>
+        <li><a href="{{ shop.refund_policy.url | default: '#' }}">Refunds</a></li>
+        <li><a href="{{ shop.terms_of_service.url | default: '#' }}">Terms</a></li>
+      </ul>
     </div>
   </div>
 </footer>
@@ -30,10 +65,16 @@
   "class": "cb-footer-section",
   "settings": [
     {
-      "type": "link_list",
-      "id": "menu",
-      "label": "Footer menu",
-      "default": "footer"
+      "type": "text",
+      "id": "blurb",
+      "label": "Brand line",
+      "default": "Exact-fit wiper blades for Australian cars, utes and SUVs."
+    },
+    {
+      "type": "text",
+      "id": "support_email",
+      "label": "Support email",
+      "default": "support@clickblades.com.au"
     }
   ]
 }

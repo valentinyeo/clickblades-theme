@@ -6,7 +6,7 @@
  * store, and so the index can be proven sound before it ships.
  */
 
-import type { BladeRole, FitmentIndex, VehicleFitment } from './types.ts';
+import type { BladeRole, FitmentIndex, VehicleFitment, VehicleIdentity } from './types.ts';
 
 /** A failure in the fitment index or a lookup against it. */
 export class FitmentIndexError extends Error {
@@ -32,6 +32,33 @@ function normalise(value: string): string {
   return value.trim().toLowerCase();
 }
 
+/** Lowercase, hyphenated form used in ids and product handles. */
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+/**
+ * The public id of a vehicle fitment, derived from its identity.
+ * The compiler and the index codec share this so an id is never stored twice.
+ */
+export function vehicleId(identity: VehicleIdentity): string {
+  return slugify(
+    [
+      identity.make,
+      identity.model,
+      String(identity.yearFrom),
+      String(identity.yearTo),
+      identity.series,
+      identity.body,
+    ].join(' '),
+  );
+}
+
 function matches(value: string, needle: string | null | undefined): boolean {
   if (needle === null || needle === undefined || needle.trim() === '') {
     return true;
@@ -45,6 +72,20 @@ function matches(value: string, needle: string | null | undefined): boolean {
  */
 export function adaptorKeyFor(position: BladeRole, code: string): string {
   return `${position}:${code.trim()}`;
+}
+
+/** The product handle of a car kit page. Imported car products use this name. */
+export function kitHandle(identity: VehicleIdentity): string {
+  return slugify(
+    [
+      identity.make,
+      identity.model,
+      String(identity.yearFrom),
+      String(identity.yearTo),
+      identity.series,
+      'wiper blades',
+    ].join(' '),
+  );
 }
 
 /** The unique key of a fitment row. Two vehicles may never share one. */
@@ -129,32 +170,6 @@ export function resolveVehicle(index: FitmentIndex, id: string): VehicleFitment 
     throw new FitmentIndexError('unknown-vehicle', [`no vehicle fitment with id ${id}`]);
   }
   return found;
-}
-
-/**
- * Verify the shape of a freshly fetched index before anything reads it.
- * Tight field checks live in indexProblems; this guard only proves the outer
- * shape so the cast-free path into the typed world is honest.
- */
-export function isFitmentIndex(value: unknown): value is FitmentIndex {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const vehicles = Reflect.get(value, 'vehicles');
-  const skuCatalog = Reflect.get(value, 'skuCatalog');
-  const adaptors = Reflect.get(value, 'adaptors');
-  return (
-    Reflect.get(value, 'version') === 1 &&
-    typeof Reflect.get(value, 'store') === 'string' &&
-    Reflect.get(value, 'currency') === 'AUD' &&
-    typeof Reflect.get(value, 'sourceRows') === 'number' &&
-    Array.isArray(vehicles) &&
-    vehicles.length > 0 &&
-    typeof skuCatalog === 'object' &&
-    skuCatalog !== null &&
-    typeof adaptors === 'object' &&
-    adaptors !== null
-  );
 }
 
 function isPositiveInt(value: number): boolean {
