@@ -1,0 +1,14 @@
+{
+  "sections": {
+    "cb-hero": {
+      "type": "cb-hero",
+      "settings": {
+        "eyebrow": "Wiper blades",
+        "heading": "Blades that click into place",
+        "subheading": "Find the exact wiper blades for your vehicle, front and rear, with the right adaptor in the box.",
+        "cta_label": "Find my blades"
+      }
+    }
+  },
+  "order": ["cb-hero"]
+}

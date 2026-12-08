@@ -1,0 +1,44 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "Click Blades",
+    "theme_version": "1.0.0",
+    "theme_author": "Click Blades",
+    "theme_documentation_url": "https://shopify.dev/docs/storefronts/themes",
+    "theme_support_url": "https://help.shopify.com"
+  },
+  {
+    "name": "Brand",
+    "settings": [
+      {
+        "type": "text",
+        "id": "brand_name",
+        "label": "Brand name",
+        "default": "Click Blades"
+      },
+      {
+        "type": "text",
+        "id": "brand_tagline",
+        "label": "Tagline",
+        "default": "Wiper blades that click into place"
+      },
+      {
+        "type": "url",
+        "id": "fitment_tool_url",
+        "label": "Vehicle finder page",
+        "info": "Page that hosts the vehicle fitment finder."
+      }
+    ]
+  },
+  {
+    "name": "Cart",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "cart_show_adaptor_note",
+        "label": "Show adaptor note on cart lines",
+        "default": true
+      }
+    ]
+  }
+]

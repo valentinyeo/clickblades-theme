@@ -1,0 +1,69 @@
+/**
+ * Click Blades design tokens.
+ *
+ * This file is the only place in the theme where a colour, font stack, radius,
+ * spacing step or shadow is written literally. Every other stylesheet and every
+ * inline SVG reads these custom properties. Rule 1 of scripts/lint-theme.mjs
+ * fails the build when a hex colour appears anywhere else.
+ */
+
+:root {
+  /* Brand blue */
+  --cb-blue: #2463af;
+  --cb-blue-dark: #1a4d8f;
+  --cb-blue-focus: #1e52d4;
+  --cb-blue-soft: #eef4fc;
+
+  /* Primary call to action: yellow gradient with dark ink */
+  --cb-yellow: #ffd600;
+  --cb-yellow-top: #ffd814;
+  --cb-yellow-bottom: #f7ca00;
+  --cb-yellow-hover: #e6c100;
+  --cb-ink: #1a1a1a;
+
+  /* Text and surfaces */
+  --cb-muted: #4b5563;
+  --cb-border: #e0e0e0;
+  --cb-surface: #ffffff;
+  --cb-surface-alt: #f8f9fa;
+  --cb-success: #15803d;
+  --cb-danger: #cc0000;
+
+  /* Type */
+  --cb-font: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --cb-text-xs: 0.75rem;
+  --cb-text-sm: 0.875rem;
+  --cb-text-md: 1rem;
+  --cb-text-lg: 1.125rem;
+  --cb-text-xl: 1.5rem;
+  --cb-text-2xl: 2rem;
+  --cb-text-3xl: 2.75rem;
+  --cb-leading-tight: 1.2;
+  --cb-leading-body: 1.6;
+
+  /* Radii */
+  --cb-radius-sm: 6px;
+  --cb-radius-md: 8px;
+  --cb-radius-lg: 12px;
+  --cb-radius-pill: 999px;
+
+  /* Spacing */
+  --cb-space-1: 0.25rem;
+  --cb-space-2: 0.5rem;
+  --cb-space-3: 0.75rem;
+  --cb-space-4: 1rem;
+  --cb-space-5: 1.5rem;
+  --cb-space-6: 2rem;
+  --cb-space-7: 3rem;
+  --cb-space-8: 4rem;
+
+  /* Elevation */
+  --cb-shadow-sm: 0 1px 2px rgba(26, 26, 26, 0.06);
+  --cb-shadow-md: 0 4px 12px rgba(26, 26, 26, 0.08);
+  --cb-shadow-lg: 0 12px 32px rgba(26, 26, 26, 0.12);
+  --cb-shadow-cta: 0 2px 6px rgba(26, 26, 26, 0.18);
+
+  /* Layout */
+  --cb-container: 1180px;
+  --cb-focus-ring: 0 0 0 3px rgba(30, 82, 212, 0.35);
+}

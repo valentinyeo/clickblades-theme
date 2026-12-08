@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, build, lint, test, theme check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Compile catalogue
+        run: npm run build:data
+
+      - name: Compile storefront script
+        run: npm run build:js
+
+      - name: Lint the theme
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Generated files match the source data
+        run: git diff --exit-code -- assets/cb-fitment-index.json assets/cb-app.js docs
+
+      - name: Install Shopify CLI
+        run: npm install --global @shopify/cli@5
+
+      - name: Shopify theme check
+        run: shopify theme check --fail-level error
+
+      - name: Package the theme
+        run: npm run package
+
+      - name: Upload the theme zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: clickblades-theme
+          path: dist/clickblades-theme.zip
+          if-no-files-found: error
+          retention-days: 14

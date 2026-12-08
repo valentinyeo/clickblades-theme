@@ -1,0 +1,13 @@
+{
+  "type": "header",
+  "name": "Header group",
+  "sections": {
+    "cb-header": {
+      "type": "cb-header",
+      "settings": {
+        "menu": "main-menu"
+      }
+    }
+  },
+  "order": ["cb-header"]
+}

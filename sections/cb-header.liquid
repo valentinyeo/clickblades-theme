@@ -1,0 +1,41 @@
+{%- comment -%} Click Blades header. One nav row, cart count, no JavaScript. {%- endcomment -%}
+<header class="cb-header">
+  <div class="cb-container cb-header__inner">
+    <a class="cb-header__brand" href="{{ routes.root_url }}">
+      <svg class="cb-header__mark" viewBox="0 0 32 32" role="img" aria-label="{{ shop.name | escape }}" focusable="false">
+        <path d="M4 20c6-10 18-10 24 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        <path d="M4 26h24" fill="none" stroke="var(--cb-yellow-bottom)" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span>{{ settings.brand_name | default: shop.name }}</span>
+    </a>
+
+    <nav class="cb-header__nav" aria-label="{{ 'general.menu' | t }}">
+      {%- if section.settings.menu != blank -%}
+        {%- for link in section.settings.menu.links -%}
+          <a href="{{ link.url }}">{{ link.title }}</a>
+        {%- endfor -%}
+      {%- endif -%}
+    </nav>
+
+    <a class="cb-header__cart" href="{{ routes.cart_url }}">
+      {{ 'cart.title' | t }}
+      <span class="cb-header__count" data-cb-cart-count>{{ cart.item_count }}</span>
+    </a>
+  </div>
+</header>
+
+{% schema %}
+{
+  "name": "Header",
+  "tag": "div",
+  "class": "cb-header-section",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Menu",
+      "default": "main-menu"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,23 @@
+{
+  "name": "clickblades-theme",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Click Blades Shopify theme: strict token, TypeScript, lint and data layers",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build:data": "node scripts/build-catalog.mjs --build",
+    "build:js": "esbuild src/index.ts --bundle --format=iife --target=es2020 --outfile=assets/cb-app.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "node scripts/lint-theme.mjs",
+    "test": "node scripts/build-catalog.mjs --self-test && node scripts/lint-theme.mjs --self-test && node --test tests/*.test.mjs",
+    "package": "node scripts/package-theme.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "~5.9.3"
+  }
+}

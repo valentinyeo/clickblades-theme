@@ -1,0 +1,89 @@
+{%- comment -%}
+  Shared main content section. Product, collection, cart, page, search and 404
+  templates all render through this file until the information architecture
+  wave replaces them with dedicated sections.
+{%- endcomment -%}
+<section class="cb-container" data-cb-section="main">
+  {%- case template.name -%}
+    {%- when 'product' -%}
+      <div class="cb-card">
+        <h1 class="cb-title">{{ product.title }}</h1>
+        <p class="cb-price" data-cb-price="{{ product.price }}">
+          {{ product.price | money }}
+          {%- if product.compare_at_price > product.price -%}
+            <span class="cb-price__was">{{ product.compare_at_price | money }}</span>
+          {%- endif -%}
+        </p>
+        <div class="cb-lede">{{ product.description }}</div>
+        <p class="cb-note">{{ 'fitment.adaptor' | t }}: {{ product.metafields.custom.adaptor_code | default: '-' }}</p>
+      </div>
+    {%- when 'collection' -%}
+      <h1 class="cb-title">{{ collection.title }}</h1>
+      <div class="cb-grid">
+        {%- for product in collection.products limit: 24 -%}
+          <article class="cb-card">
+            <h2 class="cb-title"><a class="cb-link" href="{{ product.url }}">{{ product.title }}</a></h2>
+            <p class="cb-price">{{ product.price | money }}</p>
+          </article>
+        {%- else -%}
+          <p class="cb-note">{{ 'cart.empty' | t }}</p>
+        {%- endfor -%}
+      </div>
+    {%- when 'cart' -%}
+      <h1 class="cb-title">{{ 'cart.title' | t }}</h1>
+      {%- if cart.item_count == 0 -%}
+        <p class="cb-note">{{ 'cart.empty' | t }}</p>
+        <a class="cb-btn cb-btn--secondary" href="{{ routes.all_products_collection_url }}">{{ 'general.continue_shopping' | t }}</a>
+      {%- else -%}
+        <form action="{{ routes.cart_url }}" method="post" novalidate>
+          <ul class="cb-grid" role="list">
+            {%- for item in cart.items -%}
+              <li class="cb-card">
+                <p class="cb-price">{{ item.title }}</p>
+                <p class="cb-note">{{ item.variant.title }}</p>
+                <p class="cb-note">{{ item.final_line_price | money }}</p>
+                {%- for property in item.properties -%}
+                  {%- if property.last != blank -%}
+                    <p class="cb-note">{{ property.first }}: {{ property.last }}</p>
+                  {%- endif -%}
+                {%- endfor -%}
+                <label class="cb-note" for="updates-{{ item.key }}">{{ 'cart.quantity' | t }}</label>
+                <input id="updates-{{ item.key }}" type="number" name="updates[]" value="{{ item.quantity }}" min="0">
+              </li>
+            {%- endfor -%}
+          </ul>
+          <p class="cb-price">{{ 'cart.subtotal' | t }}: {{ cart.total_price | money }}</p>
+          <button class="cb-btn cb-btn--primary" type="submit" name="checkout">{{ 'cart.checkout' | t }}</button>
+        </form>
+      {%- endif -%}
+    {%- when '404' -%}
+      <h1 class="cb-title">{{ '404.title' | t }}</h1>
+      <p class="cb-lede">{{ '404.text' | t }}</p>
+      <a class="cb-btn cb-btn--secondary" href="{{ routes.root_url }}">{{ '404.back' | t }}</a>
+    {%- when 'search' -%}
+      <h1 class="cb-title">{{ 'general.search' | t }}</h1>
+      <form action="{{ routes.search_url }}" method="get" role="search">
+        <input type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ 'general.search' | t }}">
+        <button class="cb-btn cb-btn--secondary" type="submit">{{ 'general.search' | t }}</button>
+      </form>
+      <div class="cb-grid">
+        {%- for item in search.results limit: 24 -%}
+          <article class="cb-card">
+            <h2 class="cb-title"><a class="cb-link" href="{{ item.url }}">{{ item.title }}</a></h2>
+          </article>
+        {%- endfor -%}
+      </div>
+    {%- else -%}
+      <h1 class="cb-title">{{ page.title | default: page_title }}</h1>
+      <div class="cb-lede">{{ page.content }}</div>
+  {%- endcase -%}
+</section>
+
+{% schema %}
+{
+  "name": "Main content",
+  "tag": "div",
+  "class": "cb-main-section",
+  "settings": []
+}
+{% endschema %}

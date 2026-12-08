@@ -1,0 +1,9 @@
+{
+  "sections": {
+    "cb-main": {
+      "type": "cb-main",
+      "settings": {}
+    }
+  },
+  "order": ["cb-main"]
+}

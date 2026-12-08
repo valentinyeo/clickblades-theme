@@ -1,0 +1,35 @@
+{%- comment -%}
+  Click Blades theme layout.
+  Loads Poppins once, the token sheet first, then the storefront styles and the
+  compiled storefront script. Every behaviour ships in assets/cb-app.js.
+{%- endcomment -%}
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      {{ page_title }}
+      {%- if current_tags %} &ndash; {{ current_tags | join: ', ' }}{% endif -%}
+      {%- if current_page != 1 %} &ndash; {{ 'general.page' | t }} {{ current_page }}{% endif -%}
+      {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
+    </title>
+    <meta name="description" content="{{ page_description | default: shop.description | default: shop.name | escape }}">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+    {{ 'clickblades-tokens.css' | asset_url | stylesheet_tag }}
+    {{ 'cb-storefront.css' | asset_url | stylesheet_tag }}
+    <script src="{{ 'cb-app.js' | asset_url }}" defer></script>
+    {{ content_for_header }}
+  </head>
+  <body class="cb-body">
+    <a class="cb-skip-link" href="#MainContent">{{ 'accessibility.skip_to_content' | t }}</a>
+    {% sections 'header-group' %}
+    <main id="MainContent" class="cb-main" role="main">
+      {{ content_for_layout }}
+    </main>
+    {% sections 'footer-group' %}
+  </body>
+</html>

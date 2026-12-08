@@ -1,0 +1,40 @@
+{%- comment -%} Click Blades footer. {%- endcomment -%}
+<footer class="cb-footer">
+  <div class="cb-container">
+    <div class="cb-footer__inner">
+      <div>
+        <p class="cb-header__brand">{{ settings.brand_name | default: shop.name }}</p>
+        <p>{{ settings.brand_tagline | default: shop.name }}</p>
+        <p class="cb-note">Australian owned. Prices in AUD.</p>
+      </div>
+
+      {%- if section.settings.menu != blank -%}
+        <nav class="cb-footer__nav" aria-label="{{ 'general.menu' | t }}">
+          {%- for link in section.settings.menu.links -%}
+            <a href="{{ link.url }}">{{ link.title }}</a>
+          {%- endfor -%}
+        </nav>
+      {%- endif -%}
+    </div>
+
+    <div class="cb-footer__legal">
+      <p>&copy; {{ 'now' | date: '%Y' }} {{ shop.name }}. All rights reserved.</p>
+    </div>
+  </div>
+</footer>
+
+{% schema %}
+{
+  "name": "Footer",
+  "tag": "div",
+  "class": "cb-footer-section",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Footer menu",
+      "default": "footer"
+    }
+  ]
+}
+{% endschema %}

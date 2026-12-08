@@ -1,0 +1,13 @@
+{
+  "type": "footer",
+  "name": "Footer group",
+  "sections": {
+    "cb-footer": {
+      "type": "cb-footer",
+      "settings": {
+        "menu": "footer"
+      }
+    }
+  },
+  "order": ["cb-footer"]
+}
