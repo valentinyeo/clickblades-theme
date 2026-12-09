@@ -438,6 +438,10 @@ function renderSpecs(view: KitView): void {
 }
 
 function renderRelated(index: FitmentIndex, view: KitView, finderPage: string): void {
+  const heading = qs<HTMLElement>('[data-cb-related-heading]');
+  if (heading !== null) {
+    heading.textContent = `More ${view.vehicle.make} models`;
+  }
   const list = qs<HTMLElement>('[data-cb-related]');
   if (list === null) {
     return;
@@ -553,6 +557,10 @@ function renderKitChooser(view: KitView, variants: readonly KitVariant[]): void 
   if (select === null) {
     return;
   }
+  // Every kit this car has is selectable, Rear Only included, even before a
+  // Shopify Rear Only variant exists: the shopper still previews its price,
+  // blade length and pick slip. The unbound add is refused at the cart line
+  // (rule 6), never by hiding the option.
   select.replaceChildren(
     ...view.kits.map((kit) => {
       const variant = variantFor(variants, kit.key);
@@ -561,22 +569,11 @@ function renderKitChooser(view: KitView, variants: readonly KitVariant[]): void 
         attrs: {
           value: variant === undefined ? '' : String(variant.id),
           'data-cb-kit-key': kit.key,
-          ...(kit.key === 'rear' && variant === undefined ? { disabled: 'disabled' } : {}),
         },
       });
     }),
   );
-  const firstBuyable = view.kits.find(
-    (kit) => kit.key !== 'rear' || variantFor(variants, kit.key) !== undefined,
-  );
-  if (firstBuyable !== undefined) {
-    select.value = [...select.options].find(
-      (option) => option.dataset['cbKitKey'] === firstBuyable.key,
-    )?.value ?? '';
-    if (select.selectedIndex === -1) {
-      select.selectedIndex = 0;
-    }
-  }
+  select.selectedIndex = 0;
 }
 
 /** Wire the product page when its markup is on the page. */
@@ -775,10 +772,11 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     });
   }
 
-  renderPickSlipInto(view, view.kits.some((kit) => kit.key === 'front-rear') ? 'front-rear' : 'front');
+  renderPickSlipInto(view, selectedKey());
 }
 
-function renderPickSlipInto(view: KitView, key: KitKey = 'front-rear'): void {
+/** Rewrite the warehouse pick slip for one kit, so it always matches the chooser. */
+function renderPickSlipInto(view: KitView, key: KitKey): void {
   const body = qs<HTMLElement>('[data-cb-pick-slip-body]');
   if (body === null) {
     return;

@@ -2125,6 +2125,10 @@
     host.replaceChildren(...cards);
   }
   function renderRelated(index, view, finderPage) {
+    const heading = qs("[data-cb-related-heading]");
+    if (heading !== null) {
+      heading.textContent = `More ${view.vehicle.make} models`;
+    }
     const list = qs("[data-cb-related]");
     if (list === null) {
       return;
@@ -2234,23 +2238,12 @@
           text: chooserLabel(kit),
           attrs: {
             value: variant === void 0 ? "" : String(variant.id),
-            "data-cb-kit-key": kit.key,
-            ...kit.key === "rear" && variant === void 0 ? { disabled: "disabled" } : {}
+            "data-cb-kit-key": kit.key
           }
         });
       })
     );
-    const firstBuyable = view.kits.find(
-      (kit) => kit.key !== "rear" || variantFor(variants, kit.key) !== void 0
-    );
-    if (firstBuyable !== void 0) {
-      select.value = [...select.options].find(
-        (option) => option.dataset["cbKitKey"] === firstBuyable.key
-      )?.value ?? "";
-      if (select.selectedIndex === -1) {
-        select.selectedIndex = 0;
-      }
-    }
+    select.selectedIndex = 0;
   }
   function mountProductPage(index, deps) {
     const root = qs("[data-cb-product]");
@@ -2426,9 +2419,9 @@
         }
       });
     }
-    renderPickSlipInto(view, view.kits.some((kit) => kit.key === "front-rear") ? "front-rear" : "front");
+    renderPickSlipInto(view, selectedKey());
   }
-  function renderPickSlipInto(view, key = "front-rear") {
+  function renderPickSlipInto(view, key) {
     const body = qs("[data-cb-pick-slip-body]");
     if (body === null) {
       return;

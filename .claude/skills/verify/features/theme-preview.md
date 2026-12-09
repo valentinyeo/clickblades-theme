@@ -11,8 +11,12 @@ skill never touches it.
 - Push the branch to `#189884399866` without publishing it.
 - Open the 1-click preview at
   `https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview`.
-- Read the same theme server-rendered with `?preview_theme_id=189884399866`.
-- Compare what the browser boots: `assets/cb-app.js` deferred, tokens first, Poppins once.
+- Read the same theme server-rendered and read it back through the preview parameter.
+- Compare what the browser boots: `assets/cb-app.js` deferred, the token sheet
+  `assets/clickblades-tokens.css` first, `assets/cb-storefront.css` second, Poppins once,
+  and the header hooks in `sections/cb-header.liquid` on every template.
+- The header carries the vehicle search form (`[data-cb-header-search]`), the cart count
+  (`[data-cb-cart-count]`) and the cart drawer trigger (`[data-cb-drawer-open]`).
 
 ## How to get to it (user POV)
 
@@ -33,15 +37,16 @@ shopify theme push --store click-blades-v0qnjz9h.myshopify.com --theme 189884399
 
 # 3. Read the preview server-rendered and check the hooks the layout guarantees.
 curl -sL "https://click-blades-v0qnjz9h.myshopify.com/?preview_theme_id=189884399866" \
-  | grep -o 'cb-app.js\|clickblades-tokens.css\|data-cb-cart-count\|id="MainContent"' | sort | uniq -c
+  | grep -o 'cb-app.js\|clickblades-tokens.css\|cb-storefront.css\|data-cb-cart-count\|data-cb-header-search\|id="MainContent"' | sort | uniq -c
 
 # 4. Prove the page boots the same script the repo built.
 curl -sL "https://click-blades-v0qnjz9h.myshopify.com/" | grep -o 'assets/cb-app.js'
 ```
 
 Observable end state: the preview HTML carries `id="MainContent"`, the token stylesheet
-before the storefront stylesheet, `assets/cb-app.js` with `defer`, the header cart hook
-and the hero heading. A page missing the token stylesheet is a broken push.
+before `assets/cb-storefront.css`, `assets/cb-app.js` with `defer`, the header cart hook,
+the header search form and the hero heading. A page missing the token stylesheet is a
+broken push.
 
 ## Gotchas
 
@@ -52,7 +57,10 @@ and the hero heading. A page missing the token stylesheet is a broken push.
 - The theme is a single layout with header and footer groups. Pushing one section file
   (`--only sections/cb-hero.liquid`) is enough to see a section change, but pushing the
   layout needs the whole theme.
-- `assets/cb-app.js` is built from `src/` in CI, not locally. Push the committed asset;
-  if it looks stale, compare it with the bundle CI uploads rather than rebuilding here.
+- Header search runs on every page, so a broken header hides the whole shop, not one
+  section. Check `/`, `/search`, `/cart` and one product page before calling a push good.
+- `assets/cb-storefront.css` is hand-written and committed, while `assets/cb-app.js` is
+  built from `src/` in CI. Push the committed asset; if it looks stale, compare it with
+  the bundle CI uploads rather than rebuilding here.
 - The preview theme is shared with other work. Do not publish it, do not delete it, and
   do not reset it without saying so in the evidence folder.

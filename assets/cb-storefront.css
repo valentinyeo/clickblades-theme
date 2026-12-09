@@ -1497,12 +1497,12 @@
   align-items: start;
 }
 
+/* Column 1 of the car page: the stage card with its thumbnails under it. */
 .cb-product__visual {
-  background: var(--cb-surface);
-  border: 1px solid var(--cb-border);
-  border-radius: var(--cb-radius-lg);
-  padding: var(--cb-space-5);
-  box-shadow: var(--cb-shadow-sm);
+  display: grid;
+  align-content: start;
+  gap: var(--cb-space-4);
+  min-width: 0;
 }
 
 .cb-product__image {
@@ -2040,6 +2040,11 @@
 .cb-stage__sizes[hidden],
 .cb-car-preview[hidden],
 .cb-related[hidden] {
+  display: none;
+}
+
+/* One FAQ band per page: the kit FAQ replaces the generic one on a car page. */
+html[data-cb-car-preview] .cb-faq-section {
   display: none;
 }
 
@@ -2633,8 +2638,7 @@
 
   .cb-finder-card,
   .cb-split__panel,
-  .cb-product__buy,
-  .cb-product__visual {
+  .cb-product__buy {
     padding: var(--cb-space-4);
   }
 

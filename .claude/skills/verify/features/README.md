@@ -9,13 +9,20 @@ gains a surface, add it to the feature's file, not to a new skill.
 
 | Feature | Surface | File |
 | --- | --- | --- |
-| Car finder | make, model and year picker over the fitment index | `car-finder.md` |
-| Kit cart | the blade lines and adaptor note a kit adds to the Shopify cart | `kit-cart.md` |
+| Car finder | hero make, model and year picker, popular chips, header search and live search suggestions over the fitment index | `car-finder.md` |
+| Header and theme shell | the sticky header, its cart count, the header search form and the token sheet the whole storefront reads | `theme-preview.md` |
+| Live car page | `/search?car=<id>` and `/products/<handle>`: two-column kit page, blade stage, related models | `live-car-page.md` |
+| Kit cart | the blade lines, kit chooser and adaptor note a kit adds to the Shopify cart | `kit-cart.md` |
 | Theme preview | pushing a branch to preview theme `#189884399866` and reading it back | `theme-preview.md` |
 
-Harness for all three: `curl` against `https://click-blades-v0qnjz9h.myshopify.com/`
+Harness for all of them: `curl` against `https://click-blades-v0qnjz9h.myshopify.com/`
 plus plain `node` against the same TypeScript the browser runs. The preflight is
 `.claude/skills/verify/scripts/doctor.mjs`.
+
+Repo gates that back the proof: `node scripts/lint-theme.mjs` (tokens, inline scripts,
+foreign brands), `node scripts/build-catalog.mjs --self-test` (the index still compiles
+from `data/`) and `node --test tests/car-images-search.test.mjs` (car photo URL, live
+car page link, header search matching, car page layout and copy).
 
 ## Adding a feature
 
@@ -28,3 +35,5 @@ Never weaken a journey so it passes.
 
 - `.claude/skills/formal-fitment-cart/SKILL.md` proves the cart quantities and the
   variant binding across every vehicle and SKU, which a browser journey cannot.
+- `assets/clickblades-tokens.css` is the only place a colour or font exists. A page
+  that looks wrong is checked against that sheet before any style file is edited.

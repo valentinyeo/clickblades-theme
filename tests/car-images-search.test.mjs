@@ -5,6 +5,10 @@
  * the live car page link every result points at, and the vehicles the header
  * search says match. The search and the URL builder are pure functions over the
  * shipped index, so they are exercised without a browser.
+ *
+ * The live car page repaints an HTML skeleton, so its layout and heading
+ * contracts are asserted on the Liquid that ships and the TypeScript that
+ * hydrates it.
  */
 
 import assert from 'node:assert/strict';
@@ -15,11 +19,65 @@ import test from 'node:test';
 import { buildCarImageUrl, vehicleImageUrl } from '../src/car-images.ts';
 import { decodeIndex } from '../src/codec.ts';
 import { matchVehicles, MAX_HEADER_RESULTS, normaliseTerm } from '../src/header-search.ts';
+import { buildKitView } from '../src/kit.ts';
 import { previewPageHref } from '../src/preview.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SHIPPED = JSON.parse(readFileSync(`${ROOT}assets/cb-fitment-index.json`, 'utf8'));
 const INDEX = decodeIndex(SHIPPED);
+const PRODUCT_SECTION = readFileSync(`${ROOT}sections/cb-product.liquid`, 'utf8');
+const STAGE_SNIPPET = readFileSync(`${ROOT}snippets/cb-car-preview-stage.liquid`, 'utf8');
+const PRODUCT_PAGE = readFileSync(`${ROOT}src/product-page.ts`, 'utf8');
+const HERO = readFileSync(`${ROOT}sections/cb-hero.liquid`, 'utf8');
+const CSS = readFileSync(`${ROOT}assets/cb-storefront.css`, 'utf8');
+
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+
+/** The direct children of the first element whose opening tag carries `marker`. */
+function directChildren(html, marker) {
+  const start = html.indexOf(marker);
+  assert.ok(start >= 0, `no element was marked ${marker}`);
+  const tag = /<(\/?)([a-zA-Z][\w-]*)\b[^>]*?(\/?)>/g;
+  tag.lastIndex = html.indexOf('>', start) + 1;
+  const children = [];
+  let depth = 1;
+  for (let match = tag.exec(html); match !== null; match = tag.exec(html)) {
+    const [, closing, name, selfClosing] = match;
+    const voids = VOID_TAGS.has(name.toLowerCase()) || selfClosing === '/';
+    if (closing === '/') {
+      depth -= 1;
+      if (depth === 0) {
+        return children;
+      }
+      continue;
+    }
+    if (depth === 1) {
+      children.push(name.toLowerCase());
+    }
+    if (!voids) {
+      depth += 1;
+    }
+  }
+  assert.fail(`the element marked ${marker} never closed`);
+}
+
+/** The text of one top-level function in a TypeScript module. */
+function functionBody(source, name) {
+  const start = source.indexOf(`function ${name}(`);
+  assert.ok(start >= 0, `${name} is missing`);
+  const end = source.indexOf('\n}', start);
+  assert.ok(end > start, `${name} never closed`);
+  return source.slice(start, end);
+}
+
+/** Render the one Liquid conditional the related heading uses, for both cases. */
+function renderRelatedHeading(template, make) {
+  return template
+    .replace(/\{%\s*if v_make != blank\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, make === '' ? '' : '$1')
+    .replace(/\{\{\s*v_make\s*\}\}/g, make)
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 // ---------------------------------------------------------------------------
 // Car photo URL
@@ -131,4 +189,97 @@ test('a hyphenated model matches with or without the hyphen', () => {
 test('a query that matches nothing returns an empty list, never a wrong car', () => {
   assert.deepEqual(matchVehicles(INDEX, 'Toyota Hilux 1975'), []);
   assert.deepEqual(matchVehicles(INDEX, 'zzzz'), []);
+});
+
+// ---------------------------------------------------------------------------
+// Live car page: layout, heading and kit preview
+// ---------------------------------------------------------------------------
+
+test('the car page grid holds two columns: the visual column, then the buy column', () => {
+  const gridStart = PRODUCT_SECTION.indexOf('<div class="cb-product__grid">');
+  assert.ok(gridStart >= 0, 'the car page has no product grid');
+  const renderAt = PRODUCT_SECTION.indexOf("{% render 'cb-car-preview-stage'", gridStart);
+  const buyAt = PRODUCT_SECTION.indexOf('<div class="cb-product__buy">', gridStart);
+  assert.ok(renderAt > gridStart, 'the grid does not render the stage');
+  assert.ok(buyAt > renderAt, 'the buy column must follow the stage');
+  assert.equal(
+    PRODUCT_SECTION.split("{% render 'cb-car-preview-stage'").length - 1,
+    1,
+    'the stage is rendered more than once',
+  );
+  // No other raw element sits beside the buy column, so the grid has two children.
+  assert.deepEqual(directChildren(PRODUCT_SECTION, '<div class="cb-product__grid">'), ['div']);
+});
+
+test('the visual column wraps the stage and its thumbnails in one element', () => {
+  assert.equal(STAGE_SNIPPET.split('<div class="cb-product__visual">').length - 1, 1);
+  assert.deepEqual(directChildren(STAGE_SNIPPET, '<div class="cb-product__visual">'), ['div', 'ul']);
+  const wrapperAt = STAGE_SNIPPET.indexOf('<div class="cb-product__visual">');
+  const thumbsAt = STAGE_SNIPPET.indexOf('<ul class="cb-stage__thumbs"');
+  assert.ok(thumbsAt > wrapperAt, 'the thumbnails sit outside the visual column');
+});
+
+test('the visual column stacks its children instead of drawing a second card', () => {
+  const rule = /\.cb-product__visual \{([^}]*)\}/.exec(CSS);
+  assert.ok(rule !== null, 'the visual column has no style');
+  assert.match(rule[1], /display: grid/);
+  assert.doesNotMatch(rule[1], /border:|box-shadow:|background:/);
+});
+
+test('the related heading reads "More Toyota models", never "More models models"', () => {
+  const heading = /<h2[^>]*data-cb-related-heading[^>]*>([\s\S]*?)<\/h2>/.exec(PRODUCT_SECTION);
+  assert.ok(heading !== null, 'the related heading carries no data-cb-related-heading hook');
+  assert.equal(renderRelatedHeading(heading[1], 'Toyota'), 'More Toyota models');
+  assert.equal(renderRelatedHeading(heading[1], ''), 'More models');
+});
+
+test('the car page names the make in the related heading once it resolves', () => {
+  assert.match(PRODUCT_PAGE, /heading\.textContent = `More \$\{view\.vehicle\.make\} models`;/);
+});
+
+test('the first warehouse pick slip is the kit the chooser starts on', () => {
+  assert.match(PRODUCT_PAGE, /renderPickSlipInto\(view, selectedKey\(\)\);/);
+  assert.doesNotMatch(PRODUCT_PAGE, /renderPickSlipInto\(view, view\.kits\.some/);
+  assert.doesNotMatch(PRODUCT_PAGE, /renderPickSlipInto\(view, '\w/);
+});
+
+test('a car with a rear wiper can pick Rear Only and read its own price', () => {
+  const vehicle = INDEX.vehicles.find((entry) => entry.rear !== null);
+  assert.ok(vehicle !== undefined, 'no car in the index has a rear wiper');
+  const view = buildKitView(INDEX, vehicle);
+  const rear = view.kits.find((kit) => kit.key === 'rear');
+  assert.ok(rear !== undefined, `${vehicle.label} offers no Rear Only kit`);
+  assert.deepEqual(rear.skus, [vehicle.rear.bladeSku]);
+  assert.ok(rear.aud > 0, 'the Rear Only kit quotes no price');
+  const frontAndRear = view.kits.find((kit) => kit.key === 'front-rear');
+  assert.ok(frontAndRear !== undefined);
+  assert.ok(rear.aud < frontAndRear.aud, 'Rear Only must cost less than Front + Rear');
+});
+
+test('no kit option is greyed out, so the Rear Only preview is reachable', () => {
+  const chooser = functionBody(PRODUCT_PAGE, 'renderKitChooser');
+  assert.doesNotMatch(chooser, /disabled/);
+  assert.match(chooser, /'data-cb-kit-key': kit\.key/);
+});
+
+test('every popular chip in the hero names a car the index really has', () => {
+  const chips = HERO.match(/<button[^>]*data-cb-chip[^>]*>/g) ?? [];
+  assert.ok(chips.length > 0, 'the hero has no popular chips');
+  assert.doesNotMatch(HERO, /data-cb-chip[^>]*\sdata-make=/);
+  for (const tag of chips) {
+    const make = /data-cb-make="([^"]+)"/.exec(tag)?.[1];
+    const model = /data-cb-model="([^"]+)"/.exec(tag)?.[1];
+    assert.ok(make !== undefined && model !== undefined, `chip without data-cb-make/data-cb-model: ${tag}`);
+    assert.equal(
+      INDEX.vehicles.some((entry) => entry.make === make && entry.model === model),
+      true,
+      `${make} ${model} is not in the fitment index`,
+    );
+  }
+});
+
+test('the finder reads the chip attributes as the camelCase dataset keys', () => {
+  const finder = readFileSync(`${ROOT}src/finder.ts`, 'utf8');
+  assert.match(finder, /dataset\['cbMake'\]/);
+  assert.match(finder, /dataset\['cbModel'\]/);
 });
