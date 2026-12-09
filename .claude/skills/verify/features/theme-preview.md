@@ -1,0 +1,58 @@
+# Theme preview
+
+The storefront a customer sees is a Shopify theme. Nothing runs locally: Liquid needs
+the store, so verification reads a theme that has been pushed to the shared preview and
+loaded through Shopify's preview URL. The published theme is the live shop and this
+skill never touches it.
+
+## Sub-features
+
+- List the store's themes and confirm `#189884399866` is present and unpublished.
+- Push the branch to `#189884399866` without publishing it.
+- Open the 1-click preview at
+  `https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview`.
+- Read the same theme server-rendered with `?preview_theme_id=189884399866`.
+- Compare what the browser boots: `assets/cb-app.js` deferred, tokens first, Poppins once.
+
+## How to get to it (user POV)
+
+1. A merchant opens the store admin and picks the preview theme.
+2. The theme is our promotion candidate: it carries the header group, the hero section
+   and the compiled storefront script.
+3. A customer sees it only if the merchant publishes it, so the preview is the safe
+   place to look before a release.
+
+## Driving it with Node + curl
+
+```bash
+# 1. The theme is listed and unpublished.
+shopify theme list --store click-blades-v0qnjz9h.myshopify.com
+
+# 2. Push the branch to the preview theme only.
+shopify theme push --store click-blades-v0qnjz9h.myshopify.com --theme 189884399866
+
+# 3. Read the preview server-rendered and check the hooks the layout guarantees.
+curl -sL "https://click-blades-v0qnjz9h.myshopify.com/?preview_theme_id=189884399866" \
+  | grep -o 'cb-app.js\|clickblades-tokens.css\|data-cb-cart-count\|id="MainContent"' | sort | uniq -c
+
+# 4. Prove the page boots the same script the repo built.
+curl -sL "https://click-blades-v0qnjz9h.myshopify.com/" | grep -o 'assets/cb-app.js'
+```
+
+Observable end state: the preview HTML carries `id="MainContent"`, the token stylesheet
+before the storefront stylesheet, `assets/cb-app.js` with `defer`, the header cart hook
+and the hero heading. A page missing the token stylesheet is a broken push.
+
+## Gotchas
+
+- The admin preview URL needs a merchant session. Without one it can land on the
+  published theme instead, so prove which theme answered by checking for a change only
+  this branch carries, never by the URL alone.
+- `shopify theme push` without `--theme` targets the published theme. Always pass the id.
+- The theme is a single layout with header and footer groups. Pushing one section file
+  (`--only sections/cb-hero.liquid`) is enough to see a section change, but pushing the
+  layout needs the whole theme.
+- `assets/cb-app.js` is built from `src/` in CI, not locally. Push the committed asset;
+  if it looks stale, compare it with the bundle CI uploads rather than rebuilding here.
+- The preview theme is shared with other work. Do not publish it, do not delete it, and
+  do not reset it without saying so in the evidence folder.
