@@ -1,0 +1,43 @@
+{%- comment -%}
+  Search results.
+{%- endcomment -%}
+<section class="cb-band">
+  <div class="cb-container">
+    <h1 class="cb-section-head__title">{{ 'general.search' | t }}</h1>
+
+    <form class="cb-search-form" action="{{ routes.search_url }}" method="get" role="search">
+      <label class="cb-field cb-field--search">
+        <span class="cb-field__label">{{ 'general.search' | t }}</span>
+        <input type="search" name="q" value="{{ search.terms | escape }}" placeholder="Search blades, cars or pages">
+      </label>
+      <button class="cb-btn cb-btn--primary" type="submit">{{ 'general.search' | t }}</button>
+    </form>
+
+    {%- if search.performed -%}
+      {%- if search.results_count == 0 -%}
+        <p class="cb-note">No results for “{{ search.terms | escape }}”. Try your car make and model, or <a class="cb-link" href="{{ routes.root_url }}pages/shop-by-make">use the finder</a>.</p>
+      {%- else -%}
+        <p class="cb-note">{{ search.results_count }} results for “{{ search.terms | escape }}”.</p>
+        <ul class="cb-cards cb-cards--four" role="list">
+          {%- for item in search.results limit: 48 -%}
+            <li class="cb-card">
+              <h2 class="cb-card__title"><a class="cb-link" href="{{ item.url }}">{{ item.title }}</a></h2>
+              {%- if item.price != blank -%}
+                {% render 'cb-price', price: item.price %}
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Search results",
+  "tag": "div",
+  "class": "cb-search-section",
+  "settings": []
+}
+{% endschema %}

@@ -1,0 +1,49 @@
+{%- comment -%}
+  Two-minute install steps.
+{%- endcomment -%}
+<section class="cb-band">
+  <div class="cb-container">
+    {% render 'cb-section-head',
+      eyebrow: 'How to fit',
+      heading: 'Fits in Under 2 Minutes. No Tools.',
+      lede: 'Every Click Blades kit uses the factory arm. Lift, click, drop. That is the whole job.',
+      centre: true
+    %}
+
+    <ol class="cb-steps" role="list">
+      <li class="cb-step">
+        <span class="cb-step__number">1</span>
+        <h3 class="cb-step__title">Lift the arm</h3>
+        <p class="cb-step__text">Pull the wiper arm away from the glass until it stands on its own. Some cars need the ignition off for the service position.</p>
+      </li>
+      <li class="cb-step">
+        <span class="cb-step__number">2</span>
+        <h3 class="cb-step__title">Click the blade on</h3>
+        <p class="cb-step__text">Match the adaptor printed on your pick slip, push until it clicks, then tug gently to prove it is seated.</p>
+      </li>
+      <li class="cb-step">
+        <span class="cb-step__number">3</span>
+        <h3 class="cb-step__title">Drop it down</h3>
+        <p class="cb-step__text">Lower the arm onto the glass by hand, never let it snap back. Run the wipers once and check for a clean sweep.</p>
+      </li>
+    </ol>
+
+    <p class="cb-steps__cta">
+      <a class="cb-btn cb-btn--secondary" href="{{ routes.root_url }}pages/how-to-fit">Read the full fitting guide</a>
+    </p>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Install steps",
+  "tag": "div",
+  "class": "cb-install-steps-section",
+  "settings": [],
+  "presets": [
+    {
+      "name": "Install steps"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,72 @@
+{%- comment -%}
+  Cart page. The slide-over drawer is the fast path; this page is the full cart
+  with quantity fields and the checkout button.
+{%- endcomment -%}
+<section class="cb-band">
+  <div class="cb-container">
+    <h1 class="cb-section-head__title">{{ 'cart.title' | t }}</h1>
+
+    {%- if cart.item_count == 0 -%}
+      <p class="cb-note">{{ 'cart.empty' | t }}</p>
+      <a class="cb-btn cb-btn--primary" href="{{ routes.root_url }}#find-your-car">Find your blades</a>
+    {%- else -%}
+      <form action="{{ routes.cart_url }}" method="post" novalidate class="cb-cart-page">
+        <table class="cb-cart-table">
+          <caption class="cb-cart-table__caption">{{ cart.item_count }} items in your cart</caption>
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">{{ 'cart.quantity' | t }}</th>
+              <th scope="col">Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            {%- for item in cart.items -%}
+              <tr>
+                <th scope="row">
+                  <a class="cb-link" href="{{ item.url }}">{{ item.product_title }}</a>
+                  {%- if item.variant.title != 'Default Title' -%}
+                    <p class="cb-note">{{ item.variant.title }}</p>
+                  {%- endif -%}
+                  {%- for property in item.properties -%}
+                    {%- if property.last != blank -%}
+                      <p class="cb-note">{{ property.first }}: {{ property.last }}</p>
+                    {%- endif -%}
+                  {%- endfor -%}
+                </th>
+                <td>
+                  <label class="cb-cart-table__qty" for="updates-{{ item.key }}">
+                    <span class="cb-visually-hidden">{{ 'cart.quantity' | t }}</span>
+                    <input id="updates-{{ item.key }}" type="number" name="updates[]" value="{{ item.quantity }}" min="0">
+                  </label>
+                </td>
+                <td class="cb-cart-table__price">{{ item.final_line_price | money }}</td>
+              </tr>
+            {%- endfor -%}
+          </tbody>
+        </table>
+
+        <div class="cb-cart-page__foot">
+          <p class="cb-cart-page__subtotal">
+            <span>{{ 'cart.subtotal' | t }}</span>
+            <strong>{{ cart.total_price | money }}</strong>
+          </p>
+          <p class="cb-note">Free express shipping in Australia. Taxes included.</p>
+          <div class="cb-cart-page__actions">
+            <button class="cb-btn cb-btn--secondary" type="submit" name="update">{{ 'cart.update' | t }}</button>
+            <button class="cb-btn cb-btn--primary" type="submit" name="checkout">{{ 'cart.checkout' | t }}</button>
+          </div>
+        </div>
+      </form>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Cart page",
+  "tag": "div",
+  "class": "cb-cart-page-section",
+  "settings": []
+}
+{% endschema %}

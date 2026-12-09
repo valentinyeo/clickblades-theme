@@ -15,6 +15,12 @@
       {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
     </title>
     <meta name="description" content="{{ page_description | default: shop.description | default: shop.name | escape }}">
+    {%- comment -%}
+      The ONE place the fitment index URL is published. assets/cb-app.js reads
+      this meta tag, so the index is fetched from Shopify's CDN. A hand-written
+      /assets/ path is a 404 on a live store and the theme linter blocks it.
+    {%- endcomment -%}
+    <meta name="cb-fitment-index-url" content="{{ 'cb-fitment-index.json' | asset_url }}">
     <link rel="canonical" href="{{ canonical_url }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

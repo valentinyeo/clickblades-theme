@@ -1,0 +1,73 @@
+{%- comment -%}
+  Direct to consumer value: our price against the dealership and the generic
+  auto store, on the things that actually differ.
+{%- endcomment -%}
+<section class="cb-band">
+  <div class="cb-container">
+    {% render 'cb-section-head',
+      eyebrow: 'Direct pricing',
+      heading: 'Premium Quality. Direct-to-Consumer Prices.',
+      lede: 'Same blade, three shops, three prices. We sell our own product with no middleman, so the money goes into the rubber instead of a shelf.',
+      centre: true
+    %}
+
+    <div class="cb-compare" role="table" aria-label="Click Blades compared with a dealership and a generic auto store">
+      <div class="cb-compare__row cb-compare__row--head" role="row">
+        <span class="cb-compare__cell cb-compare__cell--label" role="columnheader"></span>
+        <span class="cb-compare__cell cb-compare__cell--us" role="columnheader">Click Blades</span>
+        <span class="cb-compare__cell" role="columnheader">Dealership</span>
+        <span class="cb-compare__cell" role="columnheader">Generic auto store</span>
+      </div>
+      <div class="cb-compare__row" role="row">
+        <span class="cb-compare__cell cb-compare__cell--label" role="rowheader">Price for a front pair</span>
+        <span class="cb-compare__cell cb-compare__cell--us" role="cell">From $46.90</span>
+        <span class="cb-compare__cell" role="cell">$120 and up</span>
+        <span class="cb-compare__cell" role="cell">$55 to $90</span>
+      </div>
+      <div class="cb-compare__row" role="row">
+        <span class="cb-compare__cell cb-compare__cell--label" role="rowheader">Blade design</span>
+        <span class="cb-compare__cell cb-compare__cell--us" role="cell">Frameless beam</span>
+        <span class="cb-compare__cell" role="cell">Beam, branded</span>
+        <span class="cb-compare__cell" role="cell">Often conventional</span>
+      </div>
+      <div class="cb-compare__row" role="row">
+        <span class="cb-compare__cell cb-compare__cell--label" role="rowheader">Fitment lookup</span>
+        <span class="cb-compare__cell cb-compare__cell--us" role="cell">Exact by rego or model</span>
+        <span class="cb-compare__cell" role="cell">By VIN, in person</span>
+        <span class="cb-compare__cell" role="cell">Guesswork</span>
+      </div>
+      <div class="cb-compare__row" role="row">
+        <span class="cb-compare__cell cb-compare__cell--label" role="rowheader">Adaptor included</span>
+        <span class="cb-compare__cell cb-compare__cell--us" role="cell">Always</span>
+        <span class="cb-compare__cell" role="cell">Usually</span>
+        <span class="cb-compare__cell" role="cell">Sometimes, extra</span>
+      </div>
+      <div class="cb-compare__row" role="row">
+        <span class="cb-compare__cell cb-compare__cell--label" role="rowheader">Delivery</span>
+        <span class="cb-compare__cell cb-compare__cell--us" role="cell">Free express AU</span>
+        <span class="cb-compare__cell" role="cell">Pickup or paid</span>
+        <span class="cb-compare__cell" role="cell">Pickup only</span>
+      </div>
+      <div class="cb-compare__row" role="row">
+        <span class="cb-compare__cell cb-compare__cell--label" role="rowheader">Warranty</span>
+        <span class="cb-compare__cell cb-compare__cell--us" role="cell">12 months streak-free</span>
+        <span class="cb-compare__cell" role="cell">12 months, dealer terms</span>
+        <span class="cb-compare__cell" role="cell">3 months typical</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Direct value",
+  "tag": "div",
+  "class": "cb-direct-value-section",
+  "settings": [],
+  "presets": [
+    {
+      "name": "Direct value"
+    }
+  ]
+}
+{% endschema %}

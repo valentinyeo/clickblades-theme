@@ -1,0 +1,60 @@
+{%- comment -%}
+  Blade types: conventional, hybrid and the frameless beam we ship.
+{%- endcomment -%}
+<section class="cb-band cb-band--surface">
+  <div class="cb-container">
+    {% render 'cb-section-head',
+      eyebrow: 'Blade types',
+      heading: 'Which Wiper Blade is Right for You?',
+      lede: 'Three designs are sold in Australia. One of them is worth your money on a modern car.',
+      centre: true
+    %}
+
+    <ul class="cb-cards" role="list">
+      <li class="cb-card cb-card--type">
+        <span class="cb-badge cb-badge--muted">Older cars</span>
+        <h3 class="cb-card__title">Conventional</h3>
+        <p class="cb-card__text">A metal frame with a few pressure points. Cheap to make, and it lifts at speed once the joints wear.</p>
+        <ul class="cb-list cb-list--tight" role="list">
+          <li>{% render 'cb-icon', name: 'check' %} Good on flat, older windscreens</li>
+          <li>{% render 'cb-icon', name: 'check' %} Lighter on the wallet</li>
+          <li class="cb-list__con">Uneven pressure, noisier in heavy rain</li>
+        </ul>
+      </li>
+      <li class="cb-card cb-card--type">
+        <span class="cb-badge cb-badge--muted">Mixed use</span>
+        <h3 class="cb-card__title">Hybrid</h3>
+        <p class="cb-card__text">A beam blade with a cover and a small frame. Better than conventional, still more parts to fail in UV.</p>
+        <ul class="cb-list cb-list--tight" role="list">
+          <li>{% render 'cb-icon', name: 'check' %} Handles curved glass well</li>
+          <li>{% render 'cb-icon', name: 'check' %} Available in most sizes</li>
+          <li class="cb-list__con">The cover traps dust and breaks down in the sun</li>
+        </ul>
+      </li>
+      <li class="cb-card cb-card--type cb-card--featured">
+        <span class="cb-badge">Our standard</span>
+        <h3 class="cb-card__title">Beam / Frameless</h3>
+        <p class="cb-card__text">One continuous spring-steel beam with a graphite rubber edge. No joints, no cover, no wind lift. This is what every Click Blades kit ships.</p>
+        <ul class="cb-list cb-list--tight" role="list">
+          <li>{% render 'cb-icon', name: 'check' %} Even pressure across the whole blade</li>
+          <li>{% render 'cb-icon', name: 'check' %} Quiet at 110km/h in a storm</li>
+          <li>{% render 'cb-icon', name: 'check' %} UV-stable rubber, 12-month warranty</li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Blade types",
+  "tag": "div",
+  "class": "cb-blade-types-section",
+  "settings": [],
+  "presets": [
+    {
+      "name": "Blade types"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,47 @@
+{%- comment -%}
+  Makes grid. Every Australian make in the fitment index, hydrated by
+  assets/cb-app.js. Choosing one hands the make to the finder on this page.
+{%- endcomment -%}
+<section class="cb-band cb-band--surface" id="makes">
+  <div class="cb-container">
+    {% render 'cb-section-head',
+      eyebrow: 'Shop by make',
+      heading: 'Wiper Blades for Every Make & Model',
+      lede: 'From the Toyota Hilux to the BYD Atto 3. Every make we carry is listed, and every model in that make is a tap away.',
+      centre: true
+    %}
+
+    <div
+      class="cb-makes"
+      data-cb-makes
+      data-cb-finder-page="{{ routes.root_url }}pages/shop-by-make"
+    >
+      <p class="cb-makes__summary">
+        <strong data-cb-makes-count>82</strong> makes covered across
+        <strong>2,505</strong> Australian vehicles.
+      </p>
+      <ul class="cb-makes__grid" data-cb-makes-list role="list" hidden></ul>
+      <noscript>
+        <p class="cb-note">
+          Turn on JavaScript to browse all 82 makes, or
+          <a class="cb-link" href="{{ routes.root_url }}pages/shop-by-make">open the finder</a>.
+        </p>
+      </noscript>
+      <p class="cb-makes__hint">Pick a make and we will jump you to the finder with it selected.</p>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Makes grid",
+  "tag": "div",
+  "class": "cb-makes-section",
+  "settings": [],
+  "presets": [
+    {
+      "name": "Makes grid"
+    }
+  ]
+}
+{% endschema %}

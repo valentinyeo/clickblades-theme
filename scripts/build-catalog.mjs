@@ -18,7 +18,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { adaptorKeyFor, indexProblems } from '../src/fitment.ts';
+import { encodeIndex } from '../src/codec.ts';
+import { adaptorKeyFor, indexProblems, kitHandle, vehicleId } from '../src/fitment.ts';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const ROOT = join(HERE, '..');
@@ -37,8 +38,17 @@ export const EXPECTED = {
   topCars: 50,
 };
 
+/** Hard budget for the shipped fitment index, in bytes. */
+export const MAX_INDEX_BYTES = 550 * 1024;
+
 /** Adaptor code used when the arm is not pinned yet. */
 export const STAFF_CHECK_CODE = 'tbc';
+
+/**
+ * Stock shipped with every generated product row. The dev store needs stock on
+ * hand so a customer can add a blade and watch 100 become 99.
+ */
+export const INVENTORY_QTY = 100;
 
 /** Google product category for every wiper blade product. */
 const GOOGLE_CATEGORY =
@@ -250,38 +260,6 @@ function bodyOf(row) {
 // Serialisation
 // ---------------------------------------------------------------------------
 
-function objectBlock(entries, indent) {
-  const pad = ' '.repeat(indent);
-  const inner = entries.map(([key, value]) => `${pad}  ${JSON.stringify(key)}: ${JSON.stringify(value)}`);
-  return `{\n${inner.join(',\n')}\n${pad}}`;
-}
-
-/** Serialise the index with one record per line so diffs stay readable. */
-export function serialiseIndex(index) {
-  const head = [
-    ['version', index.version],
-    ['store', index.store],
-    ['currency', index.currency],
-    ['sourceRows', index.sourceRows],
-  ]
-    .map(([key, value]) => `  ${JSON.stringify(key)}: ${JSON.stringify(value)}`)
-    .join(',\n');
-
-  const skus = objectBlock(Object.entries(index.skuCatalog), 2);
-  const adaptors = objectBlock(Object.entries(index.adaptors), 2);
-  const vehicles = index.vehicles.map((vehicle) => `    ${JSON.stringify(vehicle)}`).join(',\n');
-
-  return `{
-${head},
-  "skuCatalog": ${skus},
-  "adaptors": ${adaptors},
-  "vehicles": [
-${vehicles}
-  ]
-}
-`;
-}
-
 // ---------------------------------------------------------------------------
 // Compiler
 // ---------------------------------------------------------------------------
@@ -322,6 +300,8 @@ function loadAdaptors(rootDir) {
     if (Object.hasOwn(adaptors, key)) {
       throw new Error(`data/clickblades-adaptors.csv repeats ${key}`);
     }
+    const kitImageUrl = (row.matt_kit_image_url ?? '').trim();
+    const videoUrl = (row.matt_fitting_video_url ?? '').trim() || (row.reference_video_url ?? '').trim();
     adaptors[key] = {
       code,
       sku: row.adaptor_sku.trim(),
@@ -329,6 +309,8 @@ function loadAdaptors(rootDir) {
       position,
       arm: row.arm_code.trim(),
       needsStaffCheck: code === STAFF_CHECK_CODE,
+      kitImageUrl: kitImageUrl === '' ? null : kitImageUrl,
+      videoUrl: videoUrl === '' ? null : videoUrl,
     };
   }
   return adaptors;
@@ -417,9 +399,10 @@ export function compileCatalog({ rootDir = ROOT } = {}) {
     const yearTo = integerOr(row.year_end, 0);
     const front = frontFitment(row, skuCatalog);
     const rear = rearFitment(row, skuCatalog);
-    const id = slug([make, model, String(yearFrom), String(yearTo), series, body].join(' '));
+    const identity = { make, model, series, body, yearFrom, yearTo };
+    const id = vehicleId(identity);
 
-    const vehicle = { id, make, model, series, body, yearFrom, yearTo, label, front, rear };
+    const vehicle = { id, ...identity, label, front, rear };
     const key = [make, model, series, body, String(yearFrom), String(yearTo)].join('|');
     const previous = byKey.get(key);
 
@@ -442,11 +425,23 @@ export function compileCatalog({ rootDir = ROOT } = {}) {
     }
   }
 
+  // The curated cars are the only vehicles with a kit product page on the
+  // store today, so their handles travel with the index. The finder links a
+  // car to /products/<handle> only when the handle is in this list.
+  const topCars = resolveTopCars({ vehicles });
+  const kitProductHandles = topCars.map((vehicle) => kitHandle(vehicle));
+  // A handle is make, model, years and series, so two trims of one model share
+  // it. Each kit product is built for exactly one of them, so the index also
+  // names that trim. The finder links a car only when its own id is in here.
+  const kitProductVehicleIds = topCars.map((vehicle) => vehicle.id);
+
   const index = {
     version: 1,
     store: STORE,
     currency: 'AUD',
     sourceRows: rows.length,
+    kitProductHandles,
+    kitProductVehicleIds,
     skuCatalog,
     adaptors,
     vehicles,
@@ -466,17 +461,17 @@ export function compileCatalog({ rootDir = ROOT } = {}) {
     staffCheck: staffChecks.length,
     rearUnmapped: rearUnmapped.length,
     duplicates: duplicates.length,
-    topCars: resolveTopCars(index).length,
+    topCars: topCars.length,
   };
 
   const skusCsv = buildSkusCsv(index);
-  const top50Csv = buildTopCarsCsv(index);
+  const top50Csv = buildTopCarsCsv(index, topCars);
   const adaptorMapCsv = buildAdaptorMapCsv(rootDir);
   const staffReviewCsv = buildStaffReviewCsv(index, staffChecks, rearUnmapped, duplicates);
 
   return {
     index,
-    indexJson: serialiseIndex(index),
+    indexJson: encodeIndex(index),
     skusCsv,
     top50Csv,
     adaptorMapCsv,
@@ -563,7 +558,7 @@ function buildSkusCsv(index) {
       entry.sku,
       '0',
       'shopify',
-      '0',
+      String(INVENTORY_QTY),
       'deny',
       'manual',
       money(entry.priceAud),
@@ -618,7 +613,7 @@ function adaptorLabel(index, position, code) {
   return adaptor;
 }
 
-function buildTopCarsCsv(index) {
+function buildTopCarsCsv(index, topCars) {
   const header = [
     'Handle',
     'Title',
@@ -668,11 +663,9 @@ function buildTopCarsCsv(index) {
 
   const rows = [];
 
-  for (const vehicle of resolveTopCars(index)) {
+  for (const vehicle of topCars) {
     const { make, model } = vehicle;
-    const handle = slug(
-      `${make} ${model} ${String(vehicle.yearFrom)} ${String(vehicle.yearTo)} ${vehicle.series} wiper blades`,
-    );
+    const handle = kitHandle(vehicle);
     const seriesSuffix = vehicle.series === '' ? '' : ` (${vehicle.series})`;
     const vehicleName = `${String(vehicle.yearFrom)}-${String(vehicle.yearTo)} ${make} ${model}${seriesSuffix}`;
     const frontAdaptor = adaptorLabel(index, 'front', vehicle.front.adaptorCode);
@@ -722,7 +715,7 @@ function buildTopCarsCsv(index) {
     const variantTail = (price) => [
       '0',
       'shopify',
-      '0',
+      String(INVENTORY_QTY),
       'continue',
       'manual',
       money(price),
@@ -974,6 +967,35 @@ function assertExpected(stats) {
   return failures;
 }
 
+/** The fitment id each generated kit product was built for, in CSV order. */
+function topCarsFitmentIds(text) {
+  const rows = parseCsv(text);
+  const at = rows[0].indexOf('Metafield: custom.fitment_id [single_line_text_field]');
+  return [...new Set(rows.slice(1).map((cells) => cells[at]).filter((id) => id !== ''))];
+}
+
+/** Every generated product row must carry the declared stock. */
+function assertInventory(text, label) {
+  const rows = parseCsv(text);
+  const header = rows[0];
+  if (header === undefined) {
+    return [`${label} has no header`];
+  }
+  const at = header.indexOf('Variant Inventory Qty');
+  if (at === -1) {
+    return [`${label} has no Variant Inventory Qty column`];
+  }
+  const failures = [];
+  rows.slice(1).forEach((row, index) => {
+    if (row[at] !== String(INVENTORY_QTY)) {
+      failures.push(
+        `${label} row ${String(index + 1)} ships ${String(row[at])} units, expected ${String(INVENTORY_QTY)}`,
+      );
+    }
+  });
+  return failures;
+}
+
 function assertCsvShape(text, label) {
   const rows = parseCsv(text);
   const header = rows[0];
@@ -1089,6 +1111,17 @@ function selfTest(rootDir = ROOT) {
       fixture.stats.topCars === 2,
       `fixture: expected 2 curated cars with fitment in the fixture, found ${String(fixture.stats.topCars)}`,
     );
+    check(
+      JSON.stringify(fixture.index.kitProductHandles) ===
+        JSON.stringify([
+          ...new Set(parseCsv(fixture.top50Csv).slice(1).map((cells) => cells[0])),
+        ]),
+      'fixture: the index kit product handles do not match the top cars CSV handles',
+    );
+    check(
+      JSON.stringify(fixture.index.kitProductVehicleIds) === JSON.stringify(topCarsFitmentIds(fixture.top50Csv)),
+      'fixture: the index kit product vehicle ids do not match the top cars CSV fitment ids',
+    );
 
     // A different pair of vehicles sharing one fitment key must fail loudly.
     writeFileSync(
@@ -1119,6 +1152,17 @@ function selfTest(rootDir = ROOT) {
   if (parseCsv(real.staffReviewCsv).length - 1 !== EXPECTED.sourceRows) {
     failures.push('real data: staff review sheet does not carry every source row');
   }
+  failures.push(...assertInventory(real.skusCsv, 'skus csv'));
+  failures.push(...assertInventory(real.top50Csv, 'top cars csv'));
+  const shippedBytes = Buffer.byteLength(real.indexJson, 'utf8');
+  if (shippedBytes > MAX_INDEX_BYTES) {
+    failures.push(
+      `real data: fitment index is ${String(shippedBytes)} bytes, budget is ${String(MAX_INDEX_BYTES)}`,
+    );
+  }
+  if (real.indexJson.includes('"id"')) {
+    failures.push('real data: the index still stores a derived vehicle id');
+  }
   const second = compileCatalog({ rootDir });
   if (second.indexJson !== real.indexJson) {
     failures.push('real data: compiler output is not deterministic');
@@ -1126,6 +1170,30 @@ function selfTest(rootDir = ROOT) {
   const topRows = parseCsv(real.top50Csv).length - 1;
   if (topRows < EXPECTED.topCars) {
     failures.push(`real data: top cars CSV has ${String(topRows)} rows, expected at least ${String(EXPECTED.topCars)}`);
+  }
+  const csvHandles = [
+    ...new Set(
+      parseCsv(real.top50Csv)
+        .slice(1)
+        .map((cells) => cells[0])
+        .filter((handle) => handle !== ''),
+    ),
+  ];
+  if (JSON.stringify(real.index.kitProductHandles) !== JSON.stringify(csvHandles)) {
+    failures.push('real data: the index kit product handles do not match the top cars CSV handles');
+  }
+  if (real.index.kitProductHandles.length !== EXPECTED.topCars) {
+    failures.push(
+      `real data: the index ships ${String(real.index.kitProductHandles.length)} kit product handles, expected ${String(EXPECTED.topCars)}`,
+    );
+  }
+  if (JSON.stringify(real.index.kitProductVehicleIds) !== JSON.stringify(topCarsFitmentIds(real.top50Csv))) {
+    failures.push('real data: the index kit product vehicle ids do not match the top cars CSV fitment ids');
+  }
+  if (real.index.kitProductVehicleIds.length !== EXPECTED.topCars) {
+    failures.push(
+      `real data: the index ships ${String(real.index.kitProductVehicleIds.length)} kit product vehicle ids, expected ${String(EXPECTED.topCars)}`,
+    );
   }
 
   return failures;

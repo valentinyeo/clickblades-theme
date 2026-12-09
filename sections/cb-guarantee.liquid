@@ -1,0 +1,30 @@
+{%- comment -%}
+  Fit guarantee and warranty band, in brand blue.
+{%- endcomment -%}
+<section class="cb-guarantee">
+  <div class="cb-container cb-guarantee__inner">
+    <div>
+      <p class="cb-eyebrow cb-eyebrow--light">The Click Blades guarantee</p>
+      <h2 class="cb-guarantee__title">Exact fit, or your money back.</h2>
+      <p class="cb-guarantee__text">If the blades we send do not fit your car, tell us within 30 days and we refund you in full and pay the return post. Every kit also carries a 12-month streak-free warranty.</p>
+    </div>
+    <div class="cb-guarantee__actions">
+      <a class="cb-btn cb-btn--primary" href="{{ routes.root_url }}#find-your-car">Find my blades</a>
+      <a class="cb-btn cb-btn--ghost" href="{{ routes.root_url }}pages/warranty">Warranty details</a>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Guarantee",
+  "tag": "div",
+  "class": "cb-guarantee-section",
+  "settings": [],
+  "presets": [
+    {
+      "name": "Guarantee"
+    }
+  ]
+}
+{% endschema %}

@@ -8,6 +8,8 @@
  */
 
 import { adaptorKeyFor } from './fitment.ts';
+import { KIT_LABELS, kitFor } from './kit.ts';
+import type { KitKey, KitView } from './kit.ts';
 import type {
   Adaptor,
   BladePosition,
@@ -18,9 +20,11 @@ import type {
   CartNote,
   CartOptions,
   FitmentIndex,
+  KitLineProperties,
   ShopifyVariantId,
   VehicleFitment,
 } from './types.ts';
+import { isShopifyVariantId } from './types.ts';
 
 /** The adaptor code used when our data does not pin the arm yet. */
 export const STAFF_CHECK_ADAPTOR_CODE = 'tbc';
@@ -38,10 +42,8 @@ export class CartError extends Error {
   }
 }
 
-/** Verify that a raw index value is a usable Shopify variant id. */
-export function isShopifyVariantId(value: unknown): value is ShopifyVariantId {
-  return typeof value === 'number' && Number.isInteger(value) && value > 0;
-}
+/** Re-exported so cart callers import one module. The guard lives with the brand. */
+export { isShopifyVariantId };
 
 /** Widen a raw index value into a variant id, refusing anything unbound. */
 export function toVariantId(raw: number | null, sku: string): ShopifyVariantId {
@@ -193,5 +195,67 @@ export function buildCartAdd(
     payload: { items: lines },
     notes,
     subtotalAud: roundMoney(subtotalAud),
+  };
+}
+
+/**
+ * Build the cart body for a car kit product.
+ *
+ * A car product page knows its own Shopify variant, so the kit is one line on
+ * that variant and the exact blade SKUs ride along as line item properties. The
+ * warehouse reads the SKUs off the order; the customer sees one kit. This is the
+ * path that works before the 174 blade variant ids are bound, and the multi-SKU
+ * path takes over the moment they are.
+ */
+export function buildKitProductAdd(view: KitView, variantId: number, kitKey: KitKey): CartAddResult {
+  if (!isShopifyVariantId(variantId)) {
+    throw new CartError('unbound-variant', 'the car kit product has no usable variant id');
+  }
+  const kit = kitFor(view, kitKey);
+  const frontLines = view.lines.filter((entry) => entry.role === 'front');
+  const rearLine = view.lines.find((entry) => entry.role === 'rear');
+
+  const driver = frontLines[0];
+  const passenger = frontLines[1];
+  const adaptor = view.frontAdaptor?.label ?? 'Needs staff check';
+
+  const properties: KitLineProperties = {
+    'Fits Vehicle': view.vehicle.label,
+    Kit: KIT_LABELS[kitKey],
+    'Driver SKU': driver?.sku ?? '',
+    Adaptor: adaptor,
+    ...(passenger === undefined ? {} : { 'Passenger SKU': passenger.sku }),
+    ...(rearLine === undefined || kit.key === 'front' ? {} : { 'Rear SKU': rearLine.sku }),
+  };
+
+  const notes: CartNote[] = [];
+  if (view.staffCheck) {
+    notes.push(staffCheckNote('Driver'));
+  }
+  if (view.kits.every((entry) => entry.lineCount === 0)) {
+    throw new CartError('no-front-fitment', `vehicle ${view.vehicle.id} has no blade to sell`);
+  }
+
+  return {
+    payload: { items: [{ id: variantId, quantity: 1, properties }] },
+    notes,
+    subtotalAud: kit.aud,
+  };
+}
+
+/** Build a single line for the rear blade alone, for a car that has one. */
+export function buildRearAdd(index: FitmentIndex, vehicle: VehicleFitment): CartAddResult {
+  if (vehicle.rear === null) {
+    throw new CartError('no-front-fitment', `vehicle ${vehicle.id} has no rear blade`);
+  }
+  const built = buildLine(index, vehicle, { sku: vehicle.rear.bladeSku }, 'Rear', vehicle.rear.adaptorCode);
+  const notes: CartNote[] = [];
+  if (readAdaptor(index, vehicle.rear.adaptorCode, 'Rear').needsStaffCheck) {
+    notes.push(staffCheckNote('Rear'));
+  }
+  return {
+    payload: { items: [built.line] },
+    notes,
+    subtotalAud: roundMoney(built.priceAud),
   };
 }

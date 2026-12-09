@@ -1,9 +1,9 @@
 {
   "sections": {
-    "cb-main": {
-      "type": "cb-main",
+    "cb-product": {
+      "type": "cb-product",
       "settings": {}
     }
   },
-  "order": ["cb-main"]
+  "order": ["cb-product"]
 }

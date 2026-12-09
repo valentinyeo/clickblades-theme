@@ -1,25 +1,47 @@
-{%- comment -%} Click Blades header. One nav row, cart count, no JavaScript. {%- endcomment -%}
+{%- comment -%}
+  Click Blades header: announcement bar, wordmark, navigation and the cart button
+  that opens the slide-over drawer. The cart link still works without
+  JavaScript, where it lands on the cart page.
+{%- endcomment -%}
+<div class="cb-announce">
+  <div class="cb-container cb-announce__inner">
+    <ul class="cb-announce__list" role="list">
+      <li class="cb-announce__item">Free Express AU Shipping</li>
+      <li class="cb-announce__item">Exact Fit Guarantee</li>
+      <li class="cb-announce__item">Same-Day Dispatch</li>
+    </ul>
+  </div>
+</div>
+
 <header class="cb-header">
   <div class="cb-container cb-header__inner">
-    <a class="cb-header__brand" href="{{ routes.root_url }}">
-      <svg class="cb-header__mark" viewBox="0 0 32 32" role="img" aria-label="{{ shop.name | escape }}" focusable="false">
-        <path d="M4 20c6-10 18-10 24 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-        <path d="M4 26h24" fill="none" stroke="var(--cb-yellow-bottom)" stroke-width="3" stroke-linecap="round"/>
+    <a class="cb-header__brand" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }} home">
+      <svg class="cb-header__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+        <path d="M5.5 25.5c5.5-13.5 23.5-13.5 29 0" fill="none" stroke="var(--cb-blue)" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M5.5 31.6h29" fill="none" stroke="var(--cb-yellow-bottom)" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M12.5 20.6c2.4-5.6 12.6-5.6 15 0" fill="none" stroke="var(--cb-blue-focus)" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
       </svg>
-      <span>{{ settings.brand_name | default: shop.name }}</span>
+      <span class="cb-wordmark">
+        <span class="cb-wordmark__first">{{ section.settings.brand_first | default: 'Click' }}</span>
+        <span class="cb-wordmark__last">{{ section.settings.brand_last | default: 'Blades' }}</span>
+      </span>
     </a>
 
-    <nav class="cb-header__nav" aria-label="{{ 'general.menu' | t }}">
-      {%- if section.settings.menu != blank -%}
-        {%- for link in section.settings.menu.links -%}
-          <a href="{{ link.url }}">{{ link.title }}</a>
-        {%- endfor -%}
-      {%- endif -%}
+    <nav class="cb-header__desktop" aria-label="Main">
+      {% render 'cb-nav', menu: section.settings.menu %}
     </nav>
 
-    <a class="cb-header__cart" href="{{ routes.cart_url }}">
-      {{ 'cart.title' | t }}
-      <span class="cb-header__count" data-cb-cart-count>{{ cart.item_count }}</span>
+    <details class="cb-header__mobile-menu">
+      <summary class="cb-header__mobile-summary">Menu</summary>
+      <nav class="cb-header__mobile-panel" aria-label="Main">
+        {% render 'cb-nav', menu: section.settings.menu %}
+      </nav>
+    </details>
+
+    <a class="cb-header__cart" href="{{ routes.cart_url }}" data-cb-drawer-open>
+      {% render 'cb-icon', name: 'cart' %}
+      <span class="cb-header__cart-label">Cart</span>
+      <span class="cb-header__count" data-cb-cart-count aria-label="{{ 'accessibility.cart_count' | t }}">{{ cart.item_count }}</span>
     </a>
   </div>
 </header>
@@ -34,7 +56,20 @@
       "type": "link_list",
       "id": "menu",
       "label": "Menu",
-      "default": "main-menu"
+      "default": "main-menu",
+      "info": "Leave on main-menu to use the Click Blades navigation."
+    },
+    {
+      "type": "text",
+      "id": "brand_first",
+      "label": "Wordmark first word",
+      "default": "Click"
+    },
+    {
+      "type": "text",
+      "id": "brand_last",
+      "label": "Wordmark second word",
+      "default": "Blades"
     }
   ]
 }

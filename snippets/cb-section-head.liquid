@@ -1,0 +1,15 @@
+{%- comment -%}
+  Section heading block.
+  Usage: {% render 'cb-section-head', eyebrow: 'Why us', heading: 'Heading', lede: 'One line', centre: true %}
+{%- endcomment -%}
+<div class="cb-section-head{% if centre %} cb-section-head--centre{% endif %}">
+  {%- if eyebrow != blank -%}
+    <p class="cb-eyebrow">{{ eyebrow }}</p>
+  {%- endif -%}
+  {%- if heading != blank -%}
+    <h2 class="cb-section-head__title">{{ heading }}</h2>
+  {%- endif -%}
+  {%- if lede != blank -%}
+    <p class="cb-section-head__lede">{{ lede }}</p>
+  {%- endif -%}
+</div>

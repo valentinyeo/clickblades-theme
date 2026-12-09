@@ -1,0 +1,9 @@
+{
+  "sections": {
+    "cb-shop-by-make": {
+      "type": "cb-shop-by-make",
+      "settings": {}
+    }
+  },
+  "order": ["cb-shop-by-make"]
+}
