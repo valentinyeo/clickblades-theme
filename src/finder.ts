@@ -3,13 +3,13 @@
  *
  * One component mounts everywhere the shop asks a customer for their car: the
  * homepage hero and the Shop by Make page. Make, model and year come from the
- * shipped fitment index, the search box matches any of the 2,506 rows, and the
+ * shipped fitment index, the search box matches every mapped vehicle, and the
  * result panel shows the exact blades before anything is added to the cart.
  */
 
 import { make, money, onClick, qs, qsa, setData, show } from './dom.ts';
-import { findVehicles, kitHandle, listMakes, listModels, listYears } from './fitment.ts';
-import { buildKitView, sizeSummary } from './kit.ts';
+import { findVehicles, listMakes, listModels, listYears } from './fitment.ts';
+import { buildKitView, kitCall, sizeSummary } from './kit.ts';
 import type { KitView } from './kit.ts';
 import type { FitmentIndex, VehicleFitment } from './types.ts';
 
@@ -53,11 +53,12 @@ function selectLabel(text: string, control: HTMLElement): HTMLLabelElement {
 }
 
 /** Render the matched kit into the result panel. */
-function renderResult(view: KitView, deps: FinderDeps): HTMLElement {
+function renderResult(index: FitmentIndex, view: KitView, deps: FinderDeps): HTMLElement {
   const { vehicle } = view;
   const frontKit = view.kits[0];
   const fullKit = view.kits.find((entry) => entry.key === 'front-rear');
   const note = make('p', { class: 'cb-finder__note' });
+  const notice = make('p', { class: 'cb-note cb-note--warn cb-finder__notice' });
 
   const lineItems = view.lines.map((entry) =>
     make('li', {
@@ -121,18 +122,26 @@ function renderResult(view: KitView, deps: FinderDeps): HTMLElement {
       }
     }
   } else {
-    actions.append(
-      make('a', {
-        class: 'cb-btn cb-btn--primary',
-        text: 'Open the kit page',
-        attrs: { href: `/products/${kitHandle(vehicle)}` },
-      }),
-    );
-    note.textContent = 'Online checkout for this kit opens with its product page.';
+    // The blades have no Shopify variant yet, so only a handle the store really
+    // published becomes a product link. Everything else keeps the exact sizes
+    // on screen and asks for the order, because a guessed handle is a 404.
+    const call = kitCall(index, view);
+    if (call !== null) {
+      actions.append(
+        make('a', {
+          class: 'cb-btn cb-btn--primary',
+          text: call.label,
+          attrs: { href: call.href },
+        }),
+      );
+      if (call.kind === 'request') {
+        notice.textContent = call.notice;
+      }
+    }
   }
 
   if (frontKit !== undefined) {
-    note.textContent = note.textContent === '' ? `From ${money(frontKit.aud)} AUD, delivered in Australia.` : note.textContent;
+    note.textContent = `From ${money(frontKit.aud)} AUD, delivered in Australia.`;
   }
 
   const card = make('div', {
@@ -150,9 +159,22 @@ function renderResult(view: KitView, deps: FinderDeps): HTMLElement {
         : null,
       actions,
       note,
+      notice.textContent === '' ? null : notice,
     ],
   });
   return card;
+}
+
+/**
+ * Show a plain failure message inside every finder on the page.
+ * The cart drawer can be closed, so a load failure has to land where the
+ * customer is already looking: the finder itself.
+ */
+export function showFinderStatus(message: string): void {
+  for (const status of qsa<HTMLElement>('[data-cb-status]')) {
+    status.textContent = message;
+    show(status, true);
+  }
 }
 
 /** Mount every finder on the page. Safe to call more than once. */
@@ -202,7 +224,7 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps): void {
         clearResult();
         return;
       }
-      result.replaceChildren(renderResult(buildKitView(index, vehicle), deps));
+      result.replaceChildren(renderResult(index, buildKitView(index, vehicle), deps));
       show(result, true);
     };
 

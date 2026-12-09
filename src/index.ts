@@ -8,9 +8,9 @@
  */
 
 import { buildCartAdd } from './cart.ts';
-import { loadFitmentIndex, postCartAdd } from './cart-api.ts';
+import { loadFitmentIndex, postCartAdd, readIndexUrl } from './cart-api.ts';
 import { createCartDrawer } from './cart-drawer.ts';
-import { mountFinder } from './finder.ts';
+import { mountFinder, showFinderStatus } from './finder.ts';
 import { findVehicles, listMakes, listModels, listYears } from './fitment.ts';
 import { mountMakes } from './makes.ts';
 import { mountProductPage } from './product-page.ts';
@@ -38,6 +38,23 @@ function needsIndex(): boolean {
   return document.querySelector('[data-cb-finder],[data-cb-makes],[data-cb-product]') !== null;
 }
 
+/**
+ * The CDN URL the theme layout published for the fitment index.
+ * Only Liquid knows it, so there is no fallback path to fall back to.
+ */
+function indexUrl(): string {
+  const url = readIndexUrl();
+  if (url === null) {
+    throw new Error('the theme layout published no cb-fitment-index-url meta tag');
+  }
+  return url;
+}
+
+/** Load the index through the published URL. */
+function loadIndex(): Promise<FitmentIndex> {
+  return loadFitmentIndex(indexUrl());
+}
+
 /** Register the global API and mount every surface this page carries. */
 export function boot(): void {
   if (typeof document === 'undefined') {
@@ -46,7 +63,7 @@ export function boot(): void {
   const drawer = createCartDrawer();
 
   const addKit = async (vehicle: VehicleFitment, includeRear: boolean): Promise<void> => {
-    const index = await loadFitmentIndex();
+    const index = await loadIndex();
     const result = buildCartAdd(index, vehicle, { includeRear });
     await postCartAdd(result.payload);
     drawer.refresh();
@@ -59,9 +76,9 @@ export function boot(): void {
     listModels,
     listYears,
     buildCartAdd,
-    loadIndex: () => loadFitmentIndex(),
+    loadIndex: () => loadIndex(),
     addToCart: async (vehicle, includeRear) => {
-      const index = await loadFitmentIndex();
+      const index = await loadIndex();
       const result = buildCartAdd(index, vehicle, { includeRear });
       await postCartAdd(result.payload);
       drawer.refresh();
@@ -75,7 +92,7 @@ export function boot(): void {
     if (!needsIndex()) {
       return;
     }
-    loadFitmentIndex()
+    loadIndex()
       .then((index) => {
         mountMakes(index);
         mountFinder(index, {
@@ -88,7 +105,10 @@ export function boot(): void {
         });
       })
       .catch(() => {
-        drawer.fail('We could not load the vehicle list. Refresh the page or call us and we will help.');
+        const message =
+          'We could not load the vehicle list. Refresh the page, or call us and we will find your blades.';
+        showFinderStatus(message);
+        drawer.fail(message);
       });
   };
 

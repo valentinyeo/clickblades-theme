@@ -1,33 +1,31 @@
 {%- comment -%}
   Short review block for a car kit page.
+
+  Nothing here invents a rating, a review count or a customer quote. Until a
+  review app is connected the block says so plainly, and the highlights stay
+  factual. The homepage Customer reviews section carries the app blocks where a
+  connected review widget renders.
 {%- endcomment -%}
 <section class="cb-band cb-band--surface">
   <div class="cb-container">
     <div class="cb-reviews__head">
-      {% render 'cb-section-head', eyebrow: 'Verified reviews', heading: 'What Australian drivers say', lede: '' %}
-      <div class="cb-reviews__score">
-        {% render 'cb-stars', label: 'Rated 4.9 out of 5 from verified Australian orders' %}
-        <p class="cb-reviews__score-line"><strong>4.9</strong> from 1,284 verified orders</p>
-      </div>
+      {% render 'cb-section-head', eyebrow: 'Reviews', heading: 'What Australian Drivers Say', lede: '' %}
     </div>
+
+    <p class="cb-note">Verified Australian customer reviews appear here once connected to Loox or Judge.me in Theme Customizer.</p>
+
     <ul class="cb-cards" role="list">
-      <li class="cb-card cb-card--review">
-        {% render 'cb-stars', label: '5 out of 5 stars' %}
-        <blockquote class="cb-review__quote">“Clipped straight on, no swearing. First proper rain and the windscreen cleared in one sweep.”</blockquote>
-        <p class="cb-review__name">Dave R.</p>
-        <p class="cb-review__car">Verified buyer</p>
+      <li class="cb-card">
+        <h3 class="cb-card__title">Exact fit guarantee</h3>
+        <p class="cb-note">Blades that do not fit the car you picked are refunded in full.</p>
       </li>
-      <li class="cb-card cb-card--review">
-        {% render 'cb-stars', label: '5 out of 5 stars' %}
-        <blockquote class="cb-review__quote">“Ordered Monday morning, fitted Wednesday. Quieter than the dealer blades that came off.”</blockquote>
-        <p class="cb-review__name">Nadia H.</p>
-        <p class="cb-review__car">Verified buyer</p>
+      <li class="cb-card">
+        <h3 class="cb-card__title">Same-day dispatch</h3>
+        <p class="cb-note">Order before the daily cut-off and the kit leaves our Australian warehouse the same day.</p>
       </li>
-      <li class="cb-card cb-card--review">
-        {% render 'cb-stars', label: '5 out of 5 stars' %}
-        <blockquote class="cb-review__quote">“The pick slip in the box listed my car and every SKU. That is more care than the last three shops gave me.”</blockquote>
-        <p class="cb-review__name">Sam W.</p>
-        <p class="cb-review__car">Verified buyer</p>
+      <li class="cb-card">
+        <h3 class="cb-card__title">12-month warranty</h3>
+        <p class="cb-note">Every blade is covered for 12 months against a streak, a chatter or a split.</p>
       </li>
     </ul>
   </div>

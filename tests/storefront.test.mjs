@@ -15,7 +15,7 @@ import { compileCatalog, EXPECTED, INVENTORY_QTY, MAX_INDEX_BYTES, parseCsv } fr
 import { buildCartAdd, buildKitProductAdd, buildRearAdd, CartError } from '../src/cart.ts';
 import { decodeIndex, encodeIndex, ROW_WIDTH } from '../src/codec.ts';
 import { FitmentIndexError, kitHandle } from '../src/fitment.ts';
-import { buildKitView, KIT_LABELS, kitFor } from '../src/kit.ts';
+import { buildKitView, KIT_LABELS, kitCall, kitFor } from '../src/kit.ts';
 
 const REAL = compileCatalog();
 const SHIPPED = JSON.parse(REAL.indexJson);
@@ -141,6 +141,59 @@ test('the car handle matches the product name the importer writes', () => {
     yearTo: 2025,
   });
   assert.equal(handle, 'toyota-hilux-2015-2025-an120-wiper-blades');
+});
+
+// ---------------------------------------------------------------------------
+// No dead product links
+// ---------------------------------------------------------------------------
+
+/** The unique product handles the Shopify import writes, in file order. */
+function importedHandles(csv) {
+  const rows = parseCsv(csv);
+  const at = rows[0].indexOf('Handle');
+  return [...new Set(rows.slice(1).map((row) => row[at]).filter((handle) => handle !== ''))];
+}
+
+test('the index names exactly the vehicles that have a kit product page', () => {
+  assert.deepEqual(INDEX.kitProductHandles, importedHandles(REAL.top50Csv));
+  assert.equal(INDEX.kitProductHandles.length, EXPECTED.topCars);
+  assert.equal(new Set(INDEX.kitProductHandles).size, INDEX.kitProductHandles.length);
+  const resolved = new Set(
+    INDEX.vehicles
+      .filter((vehicle) => INDEX.kitProductHandles.includes(kitHandle(vehicle)))
+      .map((vehicle) => kitHandle(vehicle)),
+  );
+  assert.equal(resolved.size, EXPECTED.topCars, 'a kit handle names no vehicle in the index');
+});
+
+test('an unbound car with a kit page links to it, and one without never links a 404', () => {
+  const withPage = INDEX.vehicles.find((vehicle) => INDEX.kitProductHandles.includes(kitHandle(vehicle)));
+  const withoutPage = INDEX.vehicles.find((vehicle) => !INDEX.kitProductHandles.includes(kitHandle(vehicle)));
+  assert.ok(withPage !== undefined, 'expected a vehicle with a kit product page');
+  assert.ok(withoutPage !== undefined, 'expected a vehicle without a kit product page');
+
+  const pageView = buildKitView(INDEX, withPage);
+  assert.equal(pageView.bound, false);
+  const pageCall = kitCall(INDEX, pageView);
+  assert.equal(pageCall.kind, 'kit-page');
+  assert.equal(pageCall.href, `/products/${kitHandle(withPage)}`);
+
+  const bareView = buildKitView(INDEX, withoutPage);
+  assert.equal(bareView.bound, false);
+  // The blade sizes, SKUs and adaptor are still shown in full for this car.
+  assert.ok(bareView.lines.length > 0);
+  assert.ok(bareView.lines.every((line) => line.sku !== '' && line.sizeIn > 0));
+
+  const bareCall = kitCall(INDEX, bareView);
+  assert.equal(bareCall.kind, 'request');
+  assert.equal(bareCall.href.includes('/products/'), false);
+  assert.equal(bareCall.href, `/pages/contact?vehicle=${encodeURIComponent(withoutPage.label)}`);
+  assert.ok(bareCall.notice.includes('Exact sizes confirmed'));
+});
+
+test('a car whose blades are bound gets no extra action at all', () => {
+  const bound = bindVariants(INDEX);
+  assert.equal(kitCall(bound, buildKitView(bound, FULL_KIT_CAR)), null);
 });
 
 // ---------------------------------------------------------------------------

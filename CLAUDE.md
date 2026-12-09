@@ -15,7 +15,7 @@ enforces it. Run that command, not a hand check.
 | --- | --- | --- |
 | 1. Design tokens | `assets/clickblades-tokens.css` is the only place a colour, font, radius or shadow exists | `npm run lint` (rule 1) |
 | 2. Strict TypeScript | `src/` compiles to `assets/cb-app.js`; no JavaScript lives in Liquid | `npm run typecheck` (plus `npm run build:js`) |
-| 3. Static linter | `scripts/lint-theme.mjs` blocks hardcoded hex, foreign brands, Liquid concat footguns, bad JSON and inline scripts | `npm run lint` |
+| 3. Static linter | `scripts/lint-theme.mjs` blocks hardcoded hex, foreign brands, Liquid concat footguns, bad JSON, inline scripts and hand-written `/assets/` URLs | `npm run lint` |
 | 4. Data compiler + CI | `scripts/build-catalog.mjs` turns `data/*.csv` into the fitment index and Shopify CSVs; GitHub Actions runs every gate | `npm run build:data` and `npm test` |
 
 Store handle: `click-blades-v0qnjz9h.myshopify.com`.
@@ -65,7 +65,7 @@ npm ci            # install the pinned toolchain
 npm run typecheck # tsc --noEmit, strict
 npm run build:js  # src/index.ts -> assets/cb-app.js
 npm run build:data# data/*.csv -> assets/cb-fitment-index.json + docs/*.csv
-npm run lint      # theme linter (5 rules); --self-test proves each rule catches a fixture
+npm run lint      # theme linter (6 rules); --self-test proves each rule catches a fixture
 npm test          # linter self-test, compiler self-test, fitment and cart tests
 npm run package   # dist/clickblades-theme.zip
 shopify theme check --fail-level error

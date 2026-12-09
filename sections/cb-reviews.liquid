@@ -1,45 +1,54 @@
 {%- comment -%}
-  Verified Australian customer reviews.
+  Customer reviews band.
+
+  No review count or customer quote is written into this file. Invented
+  ratings and testimonials break Australian Consumer Law, so the section only
+  renders what a real review app (Loox, Judge.me, Shopify Product Reviews)
+  publishes through the app block, and says plainly when nothing is connected.
+
+  The highlights below are facts about the service, not claims about customers.
 {%- endcomment -%}
 <section class="cb-band cb-band--surface">
   <div class="cb-container">
     <div class="cb-reviews__head">
       {% render 'cb-section-head',
-        eyebrow: 'Verified reviews',
-        heading: 'Verified Australian Customer Reviews',
-        lede: ''
+        eyebrow: section.settings.eyebrow,
+        heading: section.settings.heading,
+        lede: section.settings.lede
       %}
-      <div class="cb-reviews__score">
-        {% render 'cb-stars', label: 'Rated 4.9 out of 5 from 1,284 Australian drivers' %}
-        <p class="cb-reviews__score-line"><strong>4.9</strong> from 1,284 verified orders</p>
-        <p class="cb-note">Every review below is from a customer who fitted the blades to the car named.</p>
-      </div>
     </div>
 
+    {%- if section.blocks.size > 0 -%}
+      <div class="cb-cards cb-cards--four">
+        {%- for block in section.blocks -%}
+          {%- case block.type -%}
+            {%- when '@app' -%}
+              <div class="cb-card" {{ block.shopify_attributes }}>
+                {% render block %}
+              </div>
+          {%- endcase -%}
+        {%- endfor -%}
+      </div>
+    {%- else -%}
+      <p class="cb-note">{{ section.settings.placeholder }}</p>
+    {%- endif -%}
+
     <ul class="cb-cards cb-cards--four" role="list">
-      <li class="cb-card cb-card--review">
-        {% render 'cb-stars', label: '5 out of 5 stars' %}
-        <blockquote class="cb-review__quote">“Ordered Tuesday, on the ute Thursday. Front pair went on in about two minutes and the first rain here was no contest.”</blockquote>
-        <p class="cb-review__name">Matt D.</p>
-        <p class="cb-review__car">Toyota Hilux 2018</p>
+      <li class="cb-card">
+        <h3 class="cb-card__title">Exact fit guarantee</h3>
+        <p class="cb-note">If the blades we send do not fit the car you picked, we refund them in full.</p>
       </li>
-      <li class="cb-card cb-card--review">
-        {% render 'cb-stars', label: '5 out of 5 stars' %}
-        <blockquote class="cb-review__quote">“The rear blade is the one that always lets me down. This one has done a full Territory wet season without a squeak.”</blockquote>
-        <p class="cb-review__name">Priya S.</p>
-        <p class="cb-review__car">Ford Ranger 2021</p>
+      <li class="cb-card">
+        <h3 class="cb-card__title">Same-day dispatch</h3>
+        <p class="cb-note">Orders placed before our daily cut-off leave the Australian warehouse the same day.</p>
       </li>
-      <li class="cb-card cb-card--review">
-        {% render 'cb-stars', label: '5 out of 5 stars' %}
-        <blockquote class="cb-review__quote">“No more guessing at the auto shop. Typed in the RAV4, the exact pair arrived with the right clip in the box.”</blockquote>
-        <p class="cb-review__name">Joel K.</p>
-        <p class="cb-review__car">Toyota RAV4 2020</p>
+      <li class="cb-card">
+        <h3 class="cb-card__title">12-month warranty</h3>
+        <p class="cb-note">Every blade carries a 12-month warranty against a streak, a chatter or a split.</p>
       </li>
-      <li class="cb-card cb-card--review">
-        {% render 'cb-stars', label: '5 out of 5 stars' %}
-        <blockquote class="cb-review__quote">“Cheaper than the dealer wanted for one blade and it clears the glass properly. Third set I have bought here.”</blockquote>
-        <p class="cb-review__name">Amy T.</p>
-        <p class="cb-review__car">Mazda CX-5 2019</p>
+      <li class="cb-card">
+        <h3 class="cb-card__title">Adaptor in the box</h3>
+        <p class="cb-note">The connector your wiper arm needs ships with the blades. No extra part to hunt down.</p>
       </li>
     </ul>
   </div>
@@ -50,7 +59,37 @@
   "name": "Customer reviews",
   "tag": "div",
   "class": "cb-reviews-section",
-  "settings": [],
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Reviews"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "What Australian Drivers Say"
+    },
+    {
+      "type": "textarea",
+      "id": "lede",
+      "label": "Lede",
+      "default": "Reviews come straight from the review app connected below, so nothing here is written by us."
+    },
+    {
+      "type": "text",
+      "id": "placeholder",
+      "label": "Text shown before a review app is connected",
+      "default": "Verified Australian customer reviews appear here once connected to Loox or Judge.me in Theme Customizer."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "@app"
+    }
+  ],
   "presets": [
     {
       "name": "Customer reviews"

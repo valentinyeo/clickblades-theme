@@ -107,12 +107,15 @@ export interface VehicleFitment extends VehicleIdentity {
 /**
  * The compiled fitment index shipped as assets/cb-fitment-index.json.
  * `adaptors` is keyed by adaptorKeyFor(position, code), for example "front:aero".
+ * `kitProductHandles` names only the vehicles that really have a kit product
+ * page on the store, so the shop never links a customer to a 404.
  */
 export interface FitmentIndex {
   readonly version: 1;
   readonly store: string;
   readonly currency: 'AUD';
   readonly sourceRows: number;
+  readonly kitProductHandles: readonly string[];
   readonly skuCatalog: Readonly<Record<string, BladeSku>>;
   readonly adaptors: Readonly<Record<string, Adaptor>>;
   readonly vehicles: readonly VehicleFitment[];

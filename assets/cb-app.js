@@ -197,6 +197,21 @@
   function sizeSummary(view) {
     return view.lines.map((entry) => `${entry.position} ${String(entry.sizeIn)} in`).join(" \xB7 ");
   }
+  function kitCall(index, view) {
+    if (view.bound) {
+      return null;
+    }
+    const handle = kitHandle(view.vehicle);
+    if (index.kitProductHandles.includes(handle)) {
+      return { kind: "kit-page", label: "Open the kit page", href: `/products/${handle}` };
+    }
+    return {
+      kind: "request",
+      label: "Request exact-fit order",
+      href: `/pages/contact?vehicle=${encodeURIComponent(view.vehicle.label)}`,
+      notice: "Exact sizes confirmed. Live SKU checkout activates once blade inventory is linked."
+    };
+  }
 
   // src/types.ts
   function isShopifyVariantId(value) {
@@ -564,6 +579,7 @@
       problems.push("currency must be AUD");
     }
     const sourceRows = readNumber(source["sourceRows"], "sourceRows", problems);
+    const kitProductHandles = readStringArray(source, "kitProductHandles", problems);
     const makes = readStringArray(source, "makes", problems);
     const models = readStringArray(source, "models", problems);
     const series = readStringArray(source, "series", problems);
@@ -629,6 +645,7 @@
       store,
       currency: "AUD",
       sourceRows,
+      kitProductHandles,
       skuCatalog,
       adaptors,
       vehicles
@@ -636,12 +653,29 @@
   }
 
   // src/cart-api.ts
-  var FITMENT_INDEX_URL = "/assets/cb-fitment-index.json";
   var CART_ADD_URL = "/cart/add.js";
+  var INDEX_URL_META = 'meta[name="cb-fitment-index-url"]';
+  var INDEX_URL_ATTR = "[data-cb-index-url]";
   var indexPromise = null;
-  function loadFitmentIndex(url = FITMENT_INDEX_URL) {
+  function readIndexUrl(root = document) {
+    const meta = root.querySelector(INDEX_URL_META);
+    const fromMeta = meta instanceof HTMLMetaElement ? meta.content.trim() : "";
+    if (fromMeta !== "") {
+      return fromMeta;
+    }
+    const host = root.querySelector(INDEX_URL_ATTR);
+    const fromAttr = host instanceof HTMLElement ? (host.dataset["cbIndexUrl"] ?? "").trim() : "";
+    if (fromAttr !== "") {
+      return fromAttr;
+    }
+    return null;
+  }
+  function loadFitmentIndex(url) {
     if (indexPromise !== null) {
       return indexPromise;
+    }
+    if (url.trim() === "") {
+      return Promise.reject(new Error("the theme layout published no fitment index URL"));
     }
     indexPromise = fetch(url, { headers: { Accept: "application/json" } }).then((response) => {
       if (!response.ok) {
@@ -1017,11 +1051,12 @@
       ...values.map((value) => make("option", { text: value, attrs: { value } }))
     );
   }
-  function renderResult(view, deps) {
+  function renderResult(index, view, deps) {
     const { vehicle } = view;
     const frontKit = view.kits[0];
     const fullKit = view.kits.find((entry) => entry.key === "front-rear");
     const note = make("p", { class: "cb-finder__note" });
+    const notice = make("p", { class: "cb-note cb-note--warn cb-finder__notice" });
     const lineItems = view.lines.map(
       (entry) => make("li", {
         class: "cb-kit__line",
@@ -1078,17 +1113,22 @@
         }
       }
     } else {
-      actions.append(
-        make("a", {
-          class: "cb-btn cb-btn--primary",
-          text: "Open the kit page",
-          attrs: { href: `/products/${kitHandle(vehicle)}` }
-        })
-      );
-      note.textContent = "Online checkout for this kit opens with its product page.";
+      const call = kitCall(index, view);
+      if (call !== null) {
+        actions.append(
+          make("a", {
+            class: "cb-btn cb-btn--primary",
+            text: call.label,
+            attrs: { href: call.href }
+          })
+        );
+        if (call.kind === "request") {
+          notice.textContent = call.notice;
+        }
+      }
     }
     if (frontKit !== void 0) {
-      note.textContent = note.textContent === "" ? `From ${money(frontKit.aud)} AUD, delivered in Australia.` : note.textContent;
+      note.textContent = `From ${money(frontKit.aud)} AUD, delivered in Australia.`;
     }
     const card = make("div", {
       class: "cb-kit",
@@ -1102,10 +1142,17 @@
           text: "Our team confirms this adaptor before the order ships, at no extra cost."
         }) : null,
         actions,
-        note
+        note,
+        notice.textContent === "" ? null : notice
       ]
     });
     return card;
+  }
+  function showFinderStatus(message) {
+    for (const status of qsa("[data-cb-status]")) {
+      status.textContent = message;
+      show(status, true);
+    }
   }
   function mountFinder(index, deps) {
     const suggestions = [];
@@ -1147,7 +1194,7 @@
           clearResult();
           return;
         }
-        result.replaceChildren(renderResult(buildKitView(index, vehicle), deps));
+        result.replaceChildren(renderResult(index, buildKitView(index, vehicle), deps));
         show(result, true);
       };
       const fillModels = (makeName, modelName) => {
@@ -1857,13 +1904,23 @@
   function needsIndex() {
     return document.querySelector("[data-cb-finder],[data-cb-makes],[data-cb-product]") !== null;
   }
+  function indexUrl() {
+    const url = readIndexUrl();
+    if (url === null) {
+      throw new Error("the theme layout published no cb-fitment-index-url meta tag");
+    }
+    return url;
+  }
+  function loadIndex() {
+    return loadFitmentIndex(indexUrl());
+  }
   function boot() {
     if (typeof document === "undefined") {
       return;
     }
     const drawer = createCartDrawer();
     const addKit = async (vehicle, includeRear) => {
-      const index = await loadFitmentIndex();
+      const index = await loadIndex();
       const result = buildCartAdd(index, vehicle, { includeRear });
       await postCartAdd(result.payload);
       drawer.refresh();
@@ -1875,9 +1932,9 @@
       listModels,
       listYears,
       buildCartAdd,
-      loadIndex: () => loadFitmentIndex(),
+      loadIndex: () => loadIndex(),
       addToCart: async (vehicle, includeRear) => {
-        const index = await loadFitmentIndex();
+        const index = await loadIndex();
         const result = buildCartAdd(index, vehicle, { includeRear });
         await postCartAdd(result.payload);
         drawer.refresh();
@@ -1890,7 +1947,7 @@
       if (!needsIndex()) {
         return;
       }
-      loadFitmentIndex().then((index) => {
+      loadIndex().then((index) => {
         mountMakes(index);
         mountFinder(index, {
           addKit,
@@ -1901,7 +1958,9 @@
           refreshCart: drawer.refresh
         });
       }).catch(() => {
-        drawer.fail("We could not load the vehicle list. Refresh the page or call us and we will help.");
+        const message = "We could not load the vehicle list. Refresh the page, or call us and we will find your blades.";
+        showFinderStatus(message);
+        drawer.fail(message);
       });
     };
     if (document.readyState === "loading") {

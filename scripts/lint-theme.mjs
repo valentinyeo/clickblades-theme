@@ -2,7 +2,7 @@
 /**
  * Click Blades theme linter.
  *
- * Five rules, no dependencies, Node 22 ESM. Run it with no arguments to lint
+ * Six rules, no dependencies, Node 22 ESM. Run it with no arguments to lint
  * this repository, or with --self-test to prove every rule catches a real
  * broken fixture.
  *
@@ -11,6 +11,7 @@
  * Rule 3  no `.products | concat:` in Liquid
  * Rule 4  every JSON file and every Liquid schema block parses
  * Rule 5  no inline <script> logic in Liquid (external src or JSON data only)
+ * Rule 6  no hand-written /assets/ runtime URL (Liquid `asset_url` builds it)
  */
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -29,6 +30,7 @@ export const RULES = [
   'products-concat',
   'json-schema',
   'inline-script',
+  'asset-url',
 ];
 
 /** Words that may never reach a storefront file. Matched case-insensitively. */
@@ -251,6 +253,38 @@ function checkInlineScripts(root) {
   return problems;
 }
 
+// Rule 6: a runtime asset URL is built by Liquid, never typed by hand.
+
+/**
+ * A hand-written `/assets/...` path works on a preview theme and 404s on a live
+ * store, because Shopify serves theme assets from a versioned CDN directory.
+ * Only `{{ 'file.css' | asset_url }}` knows that URL, so the literal may never
+ * appear as a runtime destination in the script or the markup.
+ */
+const HARDCODED_ASSET_URL = /(['"`])\/assets\//;
+
+function checkAssetUrls(root) {
+  const problems = [];
+  const files = filesIn(root, ['src', 'sections', 'snippets', 'layout'], ['.ts', '.js', '.liquid']);
+
+  for (const file of files) {
+    linesOf(file).forEach((line, index) => {
+      if (!HARDCODED_ASSET_URL.test(line)) {
+        return;
+      }
+      problems.push(
+        violation(
+          'asset-url',
+          relativeTo(root, file),
+          index + 1,
+          'hand-written /assets/ URL; publish it from Liquid with `asset_url` and read that value',
+        ),
+      );
+    });
+  }
+  return problems;
+}
+
 /** Run every rule over a theme root. */
 export function lintTheme(root = ROOT) {
   const violations = [
@@ -259,6 +293,7 @@ export function lintTheme(root = ROOT) {
     ...checkProductsConcat(root),
     ...checkJson(root),
     ...checkInlineScripts(root),
+    ...checkAssetUrls(root),
   ];
   return violations.sort(
     (a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.rule.localeCompare(b.rule),
@@ -343,6 +378,12 @@ function brokenThemeFixture(root) {
     'sections/cb-script.liquid',
     '<div></div>\n<script>console.log("hello")</script>\n',
   );
+  // Rule 6: a runtime asset URL typed by hand instead of built by Liquid.
+  writeFixture(
+    root,
+    'src/cb-index-url.ts',
+    "export const INDEX_URL = '/assets/cb-fitment-index.json';\n",
+  );
 }
 
 /** Prove every rule fires on a broken fixture and stays quiet on a clean one. */
@@ -377,6 +418,7 @@ export function selfTest() {
       ['json-schema', 'templates/broken.json'],
       ['json-schema', 'sections/cb-bad-schema.liquid'],
       ['inline-script', 'sections/cb-script.liquid'],
+      ['asset-url', 'src/cb-index-url.ts'],
     ];
     for (const [rule, file] of expected) {
       const hit = brokenProblems.some((problem) => problem.rule === rule && problem.file === file);

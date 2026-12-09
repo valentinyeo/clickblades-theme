@@ -1,7 +1,7 @@
 /**
  * Fitment index codec.
  *
- * The browser ships one JSON file with 2,506 vehicles in it, so the file is a
+ * The browser ships one JSON file with every vehicle in it, so the file is a
  * compact wire layout and this module is the only thing that knows it. The
  * in-memory model stays the readable `FitmentIndex` from types.ts; everything
  * that reads or writes the asset goes through `encodeIndex` / `decodeIndex`.
@@ -11,7 +11,8 @@
  * Repeated strings live once in a dictionary (`makes`, `models`, `series`,
  * `bodies`, `videoSlots`, `skuKeys`, `adaptorKeys`) and each vehicle row stores
  * the dictionary position instead. A vehicle id and its display label are
- * derived, never stored twice.
+ * derived, never stored twice. `kitProductHandles` is a flat list of the
+ * vehicles that own a kit product page on the store.
  *
  * Every row is exactly ROW_WIDTH numbers and strings, in this order:
  *
@@ -69,6 +70,7 @@ export interface CompactIndexFile {
   readonly store: string;
   readonly currency: 'AUD';
   readonly sourceRows: number;
+  readonly kitProductHandles: readonly string[];
   readonly makes: readonly string[];
   readonly models: readonly string[];
   readonly series: readonly string[];
@@ -206,6 +208,7 @@ export function encodeIndex(index: FitmentIndex): string {
 
   return `{
 ${head},
+  "kitProductHandles": ${writeDictionary(index.kitProductHandles, '  ')},
   "makes": ${writeDictionary(makes, '  ')},
   "models": ${writeDictionary(models, '  ')},
   "series": ${writeDictionary(series, '  ')},
@@ -463,6 +466,7 @@ export function decodeIndex(raw: unknown): FitmentIndex {
     problems.push('currency must be AUD');
   }
   const sourceRows = readNumber(source['sourceRows'], 'sourceRows', problems);
+  const kitProductHandles = readStringArray(source, 'kitProductHandles', problems);
 
   const makes = readStringArray(source, 'makes', problems);
   const models = readStringArray(source, 'models', problems);
@@ -536,6 +540,7 @@ export function decodeIndex(raw: unknown): FitmentIndex {
     store,
     currency: 'AUD',
     sourceRows,
+    kitProductHandles,
     skuCatalog,
     adaptors,
     vehicles,

@@ -425,11 +425,18 @@ export function compileCatalog({ rootDir = ROOT } = {}) {
     }
   }
 
+  // The curated cars are the only vehicles with a kit product page on the
+  // store today, so their handles travel with the index. The finder links a
+  // car to /products/<handle> only when the handle is in this list.
+  const topCars = resolveTopCars({ vehicles });
+  const kitProductHandles = topCars.map((vehicle) => kitHandle(vehicle));
+
   const index = {
     version: 1,
     store: STORE,
     currency: 'AUD',
     sourceRows: rows.length,
+    kitProductHandles,
     skuCatalog,
     adaptors,
     vehicles,
@@ -449,11 +456,11 @@ export function compileCatalog({ rootDir = ROOT } = {}) {
     staffCheck: staffChecks.length,
     rearUnmapped: rearUnmapped.length,
     duplicates: duplicates.length,
-    topCars: resolveTopCars(index).length,
+    topCars: topCars.length,
   };
 
   const skusCsv = buildSkusCsv(index);
-  const top50Csv = buildTopCarsCsv(index);
+  const top50Csv = buildTopCarsCsv(index, topCars);
   const adaptorMapCsv = buildAdaptorMapCsv(rootDir);
   const staffReviewCsv = buildStaffReviewCsv(index, staffChecks, rearUnmapped, duplicates);
 
@@ -601,7 +608,7 @@ function adaptorLabel(index, position, code) {
   return adaptor;
 }
 
-function buildTopCarsCsv(index) {
+function buildTopCarsCsv(index, topCars) {
   const header = [
     'Handle',
     'Title',
@@ -651,7 +658,7 @@ function buildTopCarsCsv(index) {
 
   const rows = [];
 
-  for (const vehicle of resolveTopCars(index)) {
+  for (const vehicle of topCars) {
     const { make, model } = vehicle;
     const handle = kitHandle(vehicle);
     const seriesSuffix = vehicle.series === '' ? '' : ` (${vehicle.series})`;
@@ -1092,6 +1099,13 @@ function selfTest(rootDir = ROOT) {
       fixture.stats.topCars === 2,
       `fixture: expected 2 curated cars with fitment in the fixture, found ${String(fixture.stats.topCars)}`,
     );
+    check(
+      JSON.stringify(fixture.index.kitProductHandles) ===
+        JSON.stringify([
+          ...new Set(parseCsv(fixture.top50Csv).slice(1).map((cells) => cells[0])),
+        ]),
+      'fixture: the index kit product handles do not match the top cars CSV handles',
+    );
 
     // A different pair of vehicles sharing one fitment key must fail loudly.
     writeFileSync(
@@ -1140,6 +1154,22 @@ function selfTest(rootDir = ROOT) {
   const topRows = parseCsv(real.top50Csv).length - 1;
   if (topRows < EXPECTED.topCars) {
     failures.push(`real data: top cars CSV has ${String(topRows)} rows, expected at least ${String(EXPECTED.topCars)}`);
+  }
+  const csvHandles = [
+    ...new Set(
+      parseCsv(real.top50Csv)
+        .slice(1)
+        .map((cells) => cells[0])
+        .filter((handle) => handle !== ''),
+    ),
+  ];
+  if (JSON.stringify(real.index.kitProductHandles) !== JSON.stringify(csvHandles)) {
+    failures.push('real data: the index kit product handles do not match the top cars CSV handles');
+  }
+  if (real.index.kitProductHandles.length !== EXPECTED.topCars) {
+    failures.push(
+      `real data: the index ships ${String(real.index.kitProductHandles.length)} kit product handles, expected ${String(EXPECTED.topCars)}`,
+    );
   }
 
   return failures;

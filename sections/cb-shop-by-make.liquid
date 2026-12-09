@@ -11,7 +11,7 @@
       centre: true
     %}
 
-    <div class="cb-finder-card cb-finder-card--wide" data-cb-finder data-cb-read-params="true">
+    <div class="cb-finder-card cb-finder-card--wide" data-cb-finder data-cb-read-params="true" data-cb-index-url="{{ 'cb-fitment-index.json' | asset_url }}">
       <form class="cb-finder" data-cb-finder-form novalidate>
         <label class="cb-field">
           <span class="cb-field__label">{{ 'fitment.make' | t }}</span>
@@ -37,6 +37,7 @@
       </div>
 
       <div class="cb-finder__result" data-cb-result aria-live="polite" hidden></div>
+      <p class="cb-note cb-note--warn cb-finder__status" data-cb-status role="status" hidden></p>
     </div>
   </div>
 </section>

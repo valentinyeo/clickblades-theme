@@ -13,6 +13,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
+import { EXPECTED } from '../scripts/build-catalog.mjs';
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const MARKUP_DIRS = ['sections', 'snippets', 'layout'];
 
@@ -82,8 +84,7 @@ test('every JSON template points at a section that exists', () => {
   assert.deepEqual(problems, []);
 });
 
-test('every section carries a schema block', () => {
-  const problems = filesIn('sections', '.liquid')
+test('every section carries a schema block', () => {  const problems = filesIn('sections', '.liquid')
     .filter((file) => !read(file).includes('{% schema %}'))
     .map((file) => file.slice(ROOT.length));
   assert.deepEqual(problems, []);
@@ -104,9 +105,55 @@ test('no Liquid file carries an inline script with logic', () => {
   assert.deepEqual(problems, []);
 });
 
+test('no page claims a review count or a star average we cannot prove', () => {
+  const patterns = [
+    /\b\d\.\d\s*(?:\/|out of)\s*5\b/i,
+    /\b\d[\d,]*\s+verified\s+(?:orders|customers|reviews|buyers)\b/i,
+    /\b\d[\d,]*\s+(?:five|5)[- ]star\s+reviews\b/i,
+  ];
+  const problems = [];
+  for (const file of LIQUID) {
+    for (const pattern of patterns) {
+      if (pattern.test(file.text)) {
+        problems.push(`${file.path.slice(ROOT.length)}: ${pattern.source}`);
+      }
+    }
+  }
+  assert.deepEqual(problems, [], 'invented review numbers break Australian Consumer Law');
+});
+
 test('the storefront script is built from source and matches it', () => {
   const bundle = read(join(ROOT, 'assets', 'cb-app.js'));
   assert.ok(bundle.includes('ClickBlades'), 'the bundle does not register the storefront API');
   assert.ok(bundle.includes('/cart/change.js'), 'the bundle has no cart drawer call');
-  assert.ok(bundle.includes('cb-fitment-index.json'), 'the bundle does not load the fitment index');
+  assert.ok(bundle.includes('cb-fitment-index-url'), 'the bundle does not read the index URL meta tag');
+  assert.equal(
+    bundle.includes('/assets/'),
+    false,
+    'the bundle carries a hand-written /assets/ URL instead of the asset_url Shopify publishes',
+  );
+});
+
+test('the layout publishes the fitment index through asset_url and nothing guesses the path', () => {
+  const layout = read(join(ROOT, 'layout', 'theme.liquid'));
+  const tag = /<meta\s+name="cb-fitment-index-url"\s+content="\{\{\s*'cb-fitment-index\.json'\s*\|\s*asset_url\s*\}\}">/;
+  assert.ok(tag.test(layout), 'layout/theme.liquid does not build the index URL with asset_url');
+
+  const guessed = SOURCE.filter((file) => /['"`]\/assets\//.test(file.text)).map((file) =>
+    file.path.slice(ROOT.length),
+  );
+  assert.deepEqual(guessed, [], 'source still hardcodes an /assets/ URL');
+});
+
+test('every vehicle count the shop shows is the count the index actually holds', () => {
+  const claims = [];
+  for (const file of LIQUID) {
+    for (const match of file.text.matchAll(/([\d][\d,]*)\s+(?:[A-Za-z]+\s+){0,2}(?:vehicles|fitments)\b/gi)) {
+      claims.push({ file: file.path.slice(ROOT.length), number: match[1], text: match[0] });
+    }
+  }
+  assert.ok(claims.length > 0, 'expected at least one vehicle count in the markup');
+  const expected = EXPECTED.vehicles.toLocaleString('en-AU');
+  const wrong = claims.filter((claim) => claim.number !== expected);
+  assert.deepEqual(wrong, [], `a section claims a vehicle count other than ${expected}`);
 });

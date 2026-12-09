@@ -1,6 +1,7 @@
 {%- comment -%}
   Five star rating.
-  Usage: {% render 'cb-stars', label: 'Rated 4.9 out of 5' %}
+  Only render this with a rating a connected review app actually published.
+  Usage: {% render 'cb-stars', label: '5 out of 5 stars' %}
 {%- endcomment -%}
 <span class="cb-stars" role="img" aria-label="{{ label | default: '5 out of 5 stars' }}">
   {%- for star in (1..5) -%}

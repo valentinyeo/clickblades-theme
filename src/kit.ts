@@ -7,7 +7,7 @@
  * so the screen can never disagree with the cart payload.
  */
 
-import { adaptorKeyFor } from './fitment.ts';
+import { adaptorKeyFor, kitHandle } from './fitment.ts';
 import type { Adaptor, BladeRole, FitmentIndex, VehicleFitment } from './types.ts';
 
 /** Where a blade sits on the car, as the customer reads it. */
@@ -169,4 +169,37 @@ export function sizeSummary(view: KitView): string {
   return view.lines
     .map((entry) => `${entry.position} ${String(entry.sizeIn)} in`)
     .join(' · ');
+}
+
+/**
+ * What the shop offers a vehicle whose blade variants are not bound yet.
+ *
+ * `kit-page` means the store really published that product handle.
+ * `request` is the honest fallback: no link that could 404, just the exact
+ * sizes already on screen and a way to ask our team for the order.
+ */
+export type KitCall =
+  | { readonly kind: 'kit-page'; readonly label: string; readonly href: string }
+  | {
+      readonly kind: 'request';
+      readonly label: string;
+      readonly href: string;
+      readonly notice: string;
+    };
+
+/** The honest next step for a vehicle the cart cannot take yet. */
+export function kitCall(index: FitmentIndex, view: KitView): KitCall | null {
+  if (view.bound) {
+    return null;
+  }
+  const handle = kitHandle(view.vehicle);
+  if (index.kitProductHandles.includes(handle)) {
+    return { kind: 'kit-page', label: 'Open the kit page', href: `/products/${handle}` };
+  }
+  return {
+    kind: 'request',
+    label: 'Request exact-fit order',
+    href: `/pages/contact?vehicle=${encodeURIComponent(view.vehicle.label)}`,
+    notice: 'Exact sizes confirmed. Live SKU checkout activates once blade inventory is linked.',
+  };
 }

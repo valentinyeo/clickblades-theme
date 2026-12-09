@@ -200,6 +200,23 @@ export function indexProblems(index: FitmentIndex): string[] {
   const ids = new Set<string>();
   const keys = new Set<string>();
 
+  // Defensive: a hand-built index in a test may predate the field, but a
+  // decoded asset must carry a sound list of published kit product handles.
+  const kitProductHandles: readonly string[] = Array.isArray(index.kitProductHandles)
+    ? index.kitProductHandles
+    : [];
+  const handles = new Set<string>();
+  for (const handle of kitProductHandles) {
+    if (handle.trim() === '') {
+      problems.push('kitProductHandles holds an empty handle');
+      continue;
+    }
+    if (handles.has(handle)) {
+      problems.push(`duplicate kit product handle ${handle}`);
+    }
+    handles.add(handle);
+  }
+
   for (const vehicle of index.vehicles) {
     const where = vehicle.id === '' ? vehicle.label : vehicle.id;
     if (vehicle.id === '') {
