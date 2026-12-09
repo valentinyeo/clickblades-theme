@@ -70,3 +70,23 @@ npm test          # linter self-test, compiler self-test, fitment and cart tests
 npm run package   # dist/clickblades-theme.zip
 shopify theme check --fail-level error
 ```
+
+## Rule table
+
+Every rule above has one enforcer. Run the enforcer, not a hand check. A rule with no
+enforcer is a repeat correction waiting to happen, so fix it at the highest level in the
+same change that adds the rule.
+
+| Rule | Enforcer |
+| --- | --- |
+| 1. Tokens only | `npm run lint` (rule `token-colour`) |
+| 2. Blue and yellow only | No automated check. Any new colour must be a token in `assets/clickblades-tokens.css`, and adding one is a design review |
+| 3. Poppins only | No automated check. `--cb-font` in the token sheet is the only family, loaded once in `layout/theme.liquid` |
+| 4. No JavaScript in Liquid | `npm run lint` (rule `inline-script`) |
+| 5. No foreign brands | `npm run lint` (rule `foreign-brand`) |
+| 6. Never trust an unbound variant | `npm run typecheck`, `tests/fitment-cart.test.mjs` |
+| 7. Data is generated | CI runs `npm run build:data`, then `git diff --exit-code -- assets/cb-fitment-index.json docs` |
+| 8. One section, one job | `npm run lint` (rule `json-schema`) proves every schema parses. The 300-line cap has no automated check |
+| 9. Test the observable | Review of `tests/` in the PR; a test that passes when the behaviour breaks is a bug |
+| 10. Package, do not hand-zip | `npm run package` |
+| 11. Direct 1-click preview link on every visual update | `npm run push`, `npm run preview-link`, `tests/preview-link.test.mjs` (never send bare dev-store URLs, `?preview_theme_id=`, or ask for storefront passwords) |
