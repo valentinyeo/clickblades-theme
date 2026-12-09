@@ -109,6 +109,9 @@ export interface VehicleFitment extends VehicleIdentity {
  * `adaptors` is keyed by adaptorKeyFor(position, code), for example "front:aero".
  * `kitProductHandles` names only the vehicles that really have a kit product
  * page on the store, so the shop never links a customer to a 404.
+ * `kitProductVehicleIds` names the exact trim each of those kit products was
+ * built for. Two trims of one model share a handle, so a handle alone cannot
+ * say whether the kit on the page carries this car's blades and adaptor.
  */
 export interface FitmentIndex {
   readonly version: 1;
@@ -116,6 +119,7 @@ export interface FitmentIndex {
   readonly currency: 'AUD';
   readonly sourceRows: number;
   readonly kitProductHandles: readonly string[];
+  readonly kitProductVehicleIds: readonly string[];
   readonly skuCatalog: Readonly<Record<string, BladeSku>>;
   readonly adaptors: Readonly<Record<string, Adaptor>>;
   readonly vehicles: readonly VehicleFitment[];

@@ -217,6 +217,21 @@ export function indexProblems(index: FitmentIndex): string[] {
     handles.add(handle);
   }
 
+  const kitProductVehicleIds: readonly string[] = Array.isArray(index.kitProductVehicleIds)
+    ? index.kitProductVehicleIds
+    : [];
+  const kitVehicleIds = new Set<string>();
+  for (const id of kitProductVehicleIds) {
+    if (id.trim() === '') {
+      problems.push('kitProductVehicleIds holds an empty id');
+      continue;
+    }
+    if (kitVehicleIds.has(id)) {
+      problems.push(`duplicate kit product vehicle id ${id}`);
+    }
+    kitVehicleIds.add(id);
+  }
+
   for (const vehicle of index.vehicles) {
     const where = vehicle.id === '' ? vehicle.label : vehicle.id;
     if (vehicle.id === '') {
@@ -289,6 +304,12 @@ export function indexProblems(index: FitmentIndex): string[] {
       if (vehicle.rear.rearIn <= 0 || vehicle.rear.rearMm <= 0) {
         problems.push(`vehicle ${where} has a rear blade with no size`);
       }
+    }
+  }
+
+  for (const id of kitVehicleIds) {
+    if (!ids.has(id)) {
+      problems.push(`kit product vehicle id ${id} names no vehicle in the index`);
     }
   }
 

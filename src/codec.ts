@@ -12,7 +12,10 @@
  * `bodies`, `videoSlots`, `skuKeys`, `adaptorKeys`) and each vehicle row stores
  * the dictionary position instead. A vehicle id and its display label are
  * derived, never stored twice. `kitProductHandles` is a flat list of the
- * vehicles that own a kit product page on the store.
+ * product handles that have a kit page on the store, and
+ * `kitProductVehicleIds` is the matching list of vehicle ids those kit
+ * products were built for. Both are flat because neither is worth a
+ * dictionary: the compiler derives them from one curated list.
  *
  * Every row is exactly ROW_WIDTH numbers and strings, in this order:
  *
@@ -71,6 +74,7 @@ export interface CompactIndexFile {
   readonly currency: 'AUD';
   readonly sourceRows: number;
   readonly kitProductHandles: readonly string[];
+  readonly kitProductVehicleIds: readonly string[];
   readonly makes: readonly string[];
   readonly models: readonly string[];
   readonly series: readonly string[];
@@ -209,6 +213,7 @@ export function encodeIndex(index: FitmentIndex): string {
   return `{
 ${head},
   "kitProductHandles": ${writeDictionary(index.kitProductHandles, '  ')},
+  "kitProductVehicleIds": ${writeDictionary(index.kitProductVehicleIds, '  ')},
   "makes": ${writeDictionary(makes, '  ')},
   "models": ${writeDictionary(models, '  ')},
   "series": ${writeDictionary(series, '  ')},
@@ -467,6 +472,7 @@ export function decodeIndex(raw: unknown): FitmentIndex {
   }
   const sourceRows = readNumber(source['sourceRows'], 'sourceRows', problems);
   const kitProductHandles = readStringArray(source, 'kitProductHandles', problems);
+  const kitProductVehicleIds = readStringArray(source, 'kitProductVehicleIds', problems);
 
   const makes = readStringArray(source, 'makes', problems);
   const models = readStringArray(source, 'models', problems);
@@ -541,6 +547,7 @@ export function decodeIndex(raw: unknown): FitmentIndex {
     currency: 'AUD',
     sourceRows,
     kitProductHandles,
+    kitProductVehicleIds,
     skuCatalog,
     adaptors,
     vehicles,

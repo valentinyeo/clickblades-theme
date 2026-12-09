@@ -174,9 +174,10 @@ export function sizeSummary(view: KitView): string {
 /**
  * What the shop offers a vehicle whose blade variants are not bound yet.
  *
- * `kit-page` means the store really published that product handle.
- * `request` is the honest fallback: no link that could 404, just the exact
- * sizes already on screen and a way to ask our team for the order.
+ * `kit-page` means the store published a kit product for this exact trim.
+ * `request` is the honest fallback: no link that could 404 or land on another
+ * trim's kit, just the exact sizes already on screen and a way to ask our team
+ * for the order.
  */
 export type KitCall =
   | { readonly kind: 'kit-page'; readonly label: string; readonly href: string }
@@ -192,14 +193,20 @@ export function kitCall(index: FitmentIndex, view: KitView): KitCall | null {
   if (view.bound) {
     return null;
   }
-  const handle = kitHandle(view.vehicle);
-  if (index.kitProductHandles.includes(handle)) {
-    return { kind: 'kit-page', label: 'Open the kit page', href: `/products/${handle}` };
+  // The curated trim, not the handle: two trims of one model share a handle,
+  // and the kit product on the other end carries only one of their blades.
+  if (index.kitProductVehicleIds.includes(view.vehicle.id)) {
+    return {
+      kind: 'kit-page',
+      label: 'Open the kit page',
+      href: `/products/${kitHandle(view.vehicle)}`,
+    };
   }
   return {
     kind: 'request',
     label: 'Request exact-fit order',
     href: `/pages/contact?vehicle=${encodeURIComponent(view.vehicle.label)}`,
-    notice: 'Exact sizes confirmed. Live SKU checkout activates once blade inventory is linked.',
+    notice:
+      'Need help ordering this exact kit? Send your vehicle details and our Australian team will confirm and dispatch your blades.',
   };
 }

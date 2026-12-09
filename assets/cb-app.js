@@ -201,15 +201,18 @@
     if (view.bound) {
       return null;
     }
-    const handle = kitHandle(view.vehicle);
-    if (index.kitProductHandles.includes(handle)) {
-      return { kind: "kit-page", label: "Open the kit page", href: `/products/${handle}` };
+    if (index.kitProductVehicleIds.includes(view.vehicle.id)) {
+      return {
+        kind: "kit-page",
+        label: "Open the kit page",
+        href: `/products/${kitHandle(view.vehicle)}`
+      };
     }
     return {
       kind: "request",
       label: "Request exact-fit order",
       href: `/pages/contact?vehicle=${encodeURIComponent(view.vehicle.label)}`,
-      notice: "Exact sizes confirmed. Live SKU checkout activates once blade inventory is linked."
+      notice: "Need help ordering this exact kit? Send your vehicle details and our Australian team will confirm and dispatch your blades."
     };
   }
 
@@ -580,6 +583,7 @@
     }
     const sourceRows = readNumber(source["sourceRows"], "sourceRows", problems);
     const kitProductHandles = readStringArray(source, "kitProductHandles", problems);
+    const kitProductVehicleIds = readStringArray(source, "kitProductVehicleIds", problems);
     const makes = readStringArray(source, "makes", problems);
     const models = readStringArray(source, "models", problems);
     const series = readStringArray(source, "series", problems);
@@ -646,6 +650,7 @@
       currency: "AUD",
       sourceRows,
       kitProductHandles,
+      kitProductVehicleIds,
       skuCatalog,
       adaptors,
       vehicles
@@ -1911,7 +1916,7 @@
     }
     return url;
   }
-  function loadIndex() {
+  async function loadIndex() {
     return loadFitmentIndex(indexUrl());
   }
   function boot() {

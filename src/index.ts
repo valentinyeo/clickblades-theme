@@ -50,8 +50,14 @@ function indexUrl(): string {
   return url;
 }
 
-/** Load the index through the published URL. */
-function loadIndex(): Promise<FitmentIndex> {
+/**
+ * Load the index through the published URL.
+ *
+ * Async on purpose: a layout that forgot the meta tag then fails through the
+ * same rejected promise as a broken fetch, so the shopper sees the finder
+ * status message instead of an uncaught error and an empty finder.
+ */
+async function loadIndex(): Promise<FitmentIndex> {
   return loadFitmentIndex(indexUrl());
 }
 

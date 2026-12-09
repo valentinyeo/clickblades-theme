@@ -430,6 +430,10 @@ export function compileCatalog({ rootDir = ROOT } = {}) {
   // car to /products/<handle> only when the handle is in this list.
   const topCars = resolveTopCars({ vehicles });
   const kitProductHandles = topCars.map((vehicle) => kitHandle(vehicle));
+  // A handle is make, model, years and series, so two trims of one model share
+  // it. Each kit product is built for exactly one of them, so the index also
+  // names that trim. The finder links a car only when its own id is in here.
+  const kitProductVehicleIds = topCars.map((vehicle) => vehicle.id);
 
   const index = {
     version: 1,
@@ -437,6 +441,7 @@ export function compileCatalog({ rootDir = ROOT } = {}) {
     currency: 'AUD',
     sourceRows: rows.length,
     kitProductHandles,
+    kitProductVehicleIds,
     skuCatalog,
     adaptors,
     vehicles,
@@ -962,6 +967,13 @@ function assertExpected(stats) {
   return failures;
 }
 
+/** The fitment id each generated kit product was built for, in CSV order. */
+function topCarsFitmentIds(text) {
+  const rows = parseCsv(text);
+  const at = rows[0].indexOf('Metafield: custom.fitment_id [single_line_text_field]');
+  return [...new Set(rows.slice(1).map((cells) => cells[at]).filter((id) => id !== ''))];
+}
+
 /** Every generated product row must carry the declared stock. */
 function assertInventory(text, label) {
   const rows = parseCsv(text);
@@ -1106,6 +1118,10 @@ function selfTest(rootDir = ROOT) {
         ]),
       'fixture: the index kit product handles do not match the top cars CSV handles',
     );
+    check(
+      JSON.stringify(fixture.index.kitProductVehicleIds) === JSON.stringify(topCarsFitmentIds(fixture.top50Csv)),
+      'fixture: the index kit product vehicle ids do not match the top cars CSV fitment ids',
+    );
 
     // A different pair of vehicles sharing one fitment key must fail loudly.
     writeFileSync(
@@ -1169,6 +1185,14 @@ function selfTest(rootDir = ROOT) {
   if (real.index.kitProductHandles.length !== EXPECTED.topCars) {
     failures.push(
       `real data: the index ships ${String(real.index.kitProductHandles.length)} kit product handles, expected ${String(EXPECTED.topCars)}`,
+    );
+  }
+  if (JSON.stringify(real.index.kitProductVehicleIds) !== JSON.stringify(topCarsFitmentIds(real.top50Csv))) {
+    failures.push('real data: the index kit product vehicle ids do not match the top cars CSV fitment ids');
+  }
+  if (real.index.kitProductVehicleIds.length !== EXPECTED.topCars) {
+    failures.push(
+      `real data: the index ships ${String(real.index.kitProductVehicleIds.length)} kit product vehicle ids, expected ${String(EXPECTED.topCars)}`,
     );
   }
 
