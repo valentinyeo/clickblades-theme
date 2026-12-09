@@ -1,9 +1,21 @@
 {
   "sections": {
+    "cb-product": {
+      "type": "cb-product",
+      "settings": {}
+    },
     "cb-search": {
       "type": "cb-search",
       "settings": {}
+    },
+    "cb-how-it-works": {
+      "type": "cb-install-steps",
+      "settings": {}
+    },
+    "cb-faq": {
+      "type": "cb-faq",
+      "settings": {}
     }
   },
-  "order": ["cb-search"]
+  "order": ["cb-product", "cb-search", "cb-how-it-works", "cb-faq"]
 }

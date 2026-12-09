@@ -1,0 +1,30 @@
+{%- comment -%}
+  The fitting guide modal. assets/cb-app.js opens it from the video thumbnail
+  and fills the three steps with this car's exact front and rear adaptor. The
+  dialog element handles Escape and focus trapping natively; the video slot
+  stays empty until our data carries a real fitting video for the arm.
+{%- endcomment -%}
+<dialog class="cb-modal" data-cb-video-modal aria-labelledby="cb-video-modal-title">
+  <div class="cb-modal__panel">
+    <div class="cb-modal__head">
+      <h2 class="cb-modal__title" id="cb-video-modal-title" data-cb-fitting-title>
+        Fitting guide{% if vehicle_name != blank %} for {{ vehicle_name }}{% endif %}
+      </h2>
+      <button class="cb-modal__close" type="button" data-cb-video-close aria-label="Close fitting guide">×</button>
+    </div>
+
+    <div class="cb-video__slot cb-modal__video" data-cb-video>
+      <div class="cb-video__placeholder">
+        <span class="cb-card__icon">{% render 'cb-icon', name: 'tools' %}</span>
+        <p class="cb-video__placeholder-title" data-cb-video-label>Adaptor fitting</p>
+        <p class="cb-note">No tools. Click the blade onto the arm and lower it by hand.</p>
+      </div>
+    </div>
+
+    <ol class="cb-steps" data-cb-fitting-steps role="list">
+      <li>Lift the wiper arm and release the old blade.</li>
+      <li>Click the new front connector onto the arm until it locks.</li>
+      <li>Lower the blade to the glass and run the wipers once.</li>
+    </ol>
+  </div>
+</dialog>

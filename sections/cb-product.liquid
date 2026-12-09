@@ -1,9 +1,11 @@
 {%- comment -%}
   Car kit product page.
   Renders the full kit from the product metafields so it works without
-  JavaScript, then assets/cb-app.js upgrades it from the fitment index: millimetre
-  lengths, adaptor labels, the proportional blade diagram, the warehouse pick
-  slip, the third kit and related models.
+  JavaScript, then assets/cb-app.js upgrades it from the fitment index.
+  The same section is the live car page: on /search?car=<fitment id> the wrapper
+  starts hidden, the script resolves the car from the index, unhides it and
+  hides the generic search form. A car page therefore works before its Shopify
+  product is imported, and imported kit products use the same layout.
 {%- endcomment -%}
 {%- assign mf = product.metafields.custom -%}
 {%- assign v_make = mf.vehicle_make.value -%}
@@ -22,6 +24,10 @@
 {%- if adaptor_front == 'tbc' or adaptor_rear == 'tbc' -%}
   {%- assign needs_staff = true -%}
 {%- endif -%}
+{%- assign is_product_page = false -%}
+{%- if product != blank -%}
+  {%- assign is_product_page = true -%}
+{%- endif -%}
 
 {%- capture vehicle_name -%}{{ product.title }}{%- endcapture -%}
 {%- if v_make != blank and v_model != blank -%}
@@ -29,231 +35,213 @@
 {%- endif -%}
 {%- assign vehicle_name = vehicle_name | strip -%}
 
-<section
-  class="cb-product"
-  data-cb-product
-  data-cb-fitment="{{ fitment_id }}"
-  data-cb-handle="{{ product.handle }}"
-  data-cb-finder-page="{{ routes.root_url }}pages/shop-by-make"
->
-  <script type="application/json" data-cb-product-json>
-    {
-      "variants": [
-        {%- for variant in product.variants -%}
-          {
-            "id": {{ variant.id }},
-            "title": {{ variant.title | json }},
-            "price": {{ variant.price | divided_by: 100.0 }}
-          }{%- unless forloop.last -%},{%- endunless -%}
-        {%- endfor -%}
-      ],
-      "fitmentId": {{ fitment_id | default: '' | json }},
-      "handle": {{ product.handle | json }}
-    }
-  </script>
+<div class="cb-car-preview" data-cb-car-preview-host{% unless is_product_page %} hidden{% endunless %}>
+  <section
+    class="cb-product"
+    data-cb-product
+    data-cb-fitment="{{ fitment_id }}"
+    data-cb-handle="{{ product.handle }}"
+    data-cb-finder-page="{{ routes.root_url }}pages/shop-by-make"
+  >
+    <script type="application/json" data-cb-product-json>
+      {
+        "variants": [
+          {%- for variant in product.variants -%}
+            {
+              "id": {{ variant.id }},
+              "title": {{ variant.title | json }},
+              "price": {{ variant.price | divided_by: 100.0 }},
+              "compareAt": {%- if variant.compare_at_price > variant.price -%}{{ variant.compare_at_price | divided_by: 100.0 }}{%- else -%}0{%- endif -%}
+            }{%- unless forloop.last -%},{%- endunless -%}
+          {%- endfor -%}
+        ],
+        "fitmentId": {{ fitment_id | default: '' | json }},
+        "handle": {{ product.handle | default: '' | json }}
+      }
+    </script>
 
-  <div class="cb-container">
-    <nav class="cb-breadcrumb" aria-label="Breadcrumb">
-      <ol role="list">
-        <li><a href="{{ routes.root_url }}">Home</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">Wiper Blades</a></li>
-        {%- if v_make != blank -%}
-          <li><a href="{{ routes.root_url }}pages/shop-by-make?make={{ v_make | url_encode }}">{{ v_make }}</a></li>
-        {%- endif -%}
-        <li aria-current="page">{{ v_model | default: product.title }}</li>
-      </ol>
-    </nav>
+    <div class="cb-container">
+      <nav class="cb-breadcrumb" aria-label="Breadcrumb" data-cb-breadcrumb>
+        <ol role="list">
+          <li><a href="{{ routes.root_url }}">Home</a></li>
+          {%- if v_make != blank -%}
+            <li><a href="{{ routes.root_url }}pages/shop-by-make?make={{ v_make | url_encode }}">{{ v_make }}</a></li>
+          {%- endif -%}
+          <li aria-current="page">{{ vehicle_name | default: 'Your car' }}</li>
+        </ol>
+      </nav>
 
-    <div class="cb-product__head">
-      <h1 class="cb-product__title" data-cb-kit-title>Wiper Blades for {{ vehicle_name }}</h1>
-      <p class="cb-product__rating">
-        <span class="cb-product__rating-text">Exact fit guarantee · same-day AU dispatch · 12-month warranty</span>
-      </p>
-    </div>
+      <div class="cb-product__grid">
+        {% render 'cb-car-preview-stage', vehicle_name: vehicle_name %}
 
-    <div class="cb-product__grid">
-      <div class="cb-product__visual">
-        {%- if product.featured_image != blank -%}
-          <img
-            class="cb-product__image"
-            src="{{ product.featured_image | image_url: width: 900 }}"
-            alt="{{ vehicle_name | escape }} wiper blades"
-            width="900"
-            height="600"
-            loading="eager"
-          >
-        {%- else -%}
-          <div class="cb-bladediagram__frame" data-cb-kit-image>
-            <svg class="cb-bladediagram" viewBox="0 0 300 150" role="img" aria-labelledby="cb-bladediagram-title">
-              <title id="cb-bladediagram-title">Blade lengths for this vehicle</title>
-              <g data-cb-diagram-row="driver" transform="translate(0 0)">
-                <text class="cb-bladediagram__label" x="0" y="16" data-cb-diagram-label="driver">Front driver</text>
-                <rect class="cb-bladediagram__bar" x="0" y="24" width="0" height="14" rx="7" data-cb-diagram-bar="driver"></rect>
-                <text class="cb-bladediagram__value" x="0" y="50" data-cb-diagram-value="driver"></text>
-              </g>
-              <g data-cb-diagram-row="passenger" transform="translate(0 46)">
-                <text class="cb-bladediagram__label" x="0" y="16" data-cb-diagram-label="passenger">Front passenger</text>
-                <rect class="cb-bladediagram__bar cb-bladediagram__bar--soft" x="0" y="24" width="0" height="14" rx="7" data-cb-diagram-bar="passenger"></rect>
-                <text class="cb-bladediagram__value" x="0" y="50" data-cb-diagram-value="passenger"></text>
-              </g>
-              <g data-cb-diagram-row="rear" transform="translate(0 92)">
-                <text class="cb-bladediagram__label" x="0" y="16" data-cb-diagram-label="rear">Rear</text>
-                <rect class="cb-bladediagram__bar cb-bladediagram__bar--rear" x="0" y="24" width="0" height="14" rx="7" data-cb-diagram-bar="rear"></rect>
-                <text class="cb-bladediagram__value" x="0" y="50" data-cb-diagram-value="rear"></text>
-              </g>
-            </svg>
+        <div class="cb-product__buy">
+          <div class="cb-vehicle-card">
+            <div class="cb-vehicle-card__thumb" data-cb-car-thumb></div>
+            <div class="cb-vehicle-card__copy">
+              <p class="cb-vehicle-card__label">Fits your selected vehicle</p>
+              <p class="cb-vehicle-card__name" data-cb-vehicle-card-title>{{ vehicle_name | default: 'Your car' }}</p>
+              <a class="cb-vehicle-card__change" href="{{ routes.root_url }}#find-your-car">Change Car</a>
+            </div>
+            <p class="cb-seal">Exact Fit Guarantee</p>
           </div>
-        {%- endif -%}
-        <p class="cb-product__visual-note">Bars are drawn to the real blade length for this vehicle.</p>
+
+          <h1 class="cb-product__title" data-cb-kit-title>Wiper Blades for {{ vehicle_name | default: 'your car' }}</h1>
+          <p class="cb-product__rating">
+            <span class="cb-product__rating-text">Same-day AU dispatch · 12-month warranty</span>
+          </p>
+
+          <p class="cb-price-row">
+            <span class="cb-price-row__now" data-cb-price>{% if is_product_page %}{{ product.price | money }}{% endif %}</span>
+            <s class="cb-price-row__was" data-cb-compare hidden></s>
+            <span class="cb-save-pill" data-cb-save hidden></span>
+          </p>
+          <p class="cb-price-row__note">Free delivery and GST included</p>
+
+          <ul class="cb-trust-box" role="list">
+            <li>{% render 'cb-icon', name: 'shield' %} Perfect Fit Guaranteed or Your Money Back</li>
+            <li>{% render 'cb-icon', name: 'truck' %} Free AusPost Delivery</li>
+          </ul>
+
+          <form class="cb-buy" action="{{ routes.cart_add_url }}" method="post" data-cb-form>
+            <input type="hidden" name="form_type" value="product">
+            <input type="hidden" name="utf8" value="✓">
+            <input type="hidden" name="quantity" value="1">
+            <input type="hidden" name="properties[Fits Vehicle]" value="{{ vehicle_name | escape }}">
+            <input type="hidden" name="properties[Adaptor]" value="{{ adaptor_front | default: 'TBC' | escape }}">
+            {%- if sku_driver != blank -%}
+              <input type="hidden" name="properties[Driver SKU]" value="{{ sku_driver | escape }}">
+            {%- endif -%}
+            {%- if sku_passenger != blank -%}
+              <input type="hidden" name="properties[Passenger SKU]" value="{{ sku_passenger | escape }}">
+            {%- endif -%}
+            {%- if sku_rear != blank -%}
+              <input type="hidden" name="properties[Rear SKU]" value="{{ sku_rear | escape }}">
+            {%- endif -%}
+
+            <div class="cb-kit-row">
+              <label class="cb-field cb-field--kit">
+                <span class="cb-field__label">Choose your kit</span>
+                <select class="cb-kit-row__select" name="id" data-cb-kit-select>
+                  {%- for variant in product.variants -%}
+                    {%- assign variant_title_down = variant.title | downcase -%}
+                    {%- if variant_title_down contains 'rear only' -%}
+                      {%- assign kit_key = 'rear' -%}
+                    {%- elsif variant_title_down contains 'rear' -%}
+                      {%- assign kit_key = 'front-rear' -%}
+                    {%- else -%}
+                      {%- assign kit_key = 'front' -%}
+                    {%- endif -%}
+                    <option value="{{ variant.id }}" data-cb-kit-key="{{ kit_key }}">
+                      {{ variant.title }} · {{ variant.price | money }}
+                    </option>
+                  {%- endfor -%}
+                  {%- if is_product_page == false -%}
+                    <option value="" data-cb-kit-key="front">Front Only</option>
+                  {%- endif -%}
+                </select>
+              </label>
+              <button class="cb-btn cb-btn--primary cb-buy__add" type="submit" data-cb-add>Add to cart</button>
+            </div>
+            <p class="cb-buy__status cb-note" data-cb-status hidden></p>
+          </form>
+
+          <div class="cb-spec-box">
+            <h2 class="cb-spec-box__title">Blades and adaptors in this kit</h2>
+            <div class="cb-spec-grid" data-cb-spec-body>
+              {%- if sku_driver != blank -%}
+                <div class="cb-spec">
+                  <span class="cb-spec__name">Driver</span>
+                  <span><code>{{ sku_driver }}</code></span>
+                </div>
+              {%- endif -%}
+              {%- if sku_passenger != blank -%}
+                <div class="cb-spec">
+                  <span class="cb-spec__name">Passenger</span>
+                  <span><code>{{ sku_passenger }}</code></span>
+                </div>
+              {%- endif -%}
+              {%- if sku_rear != blank -%}
+                <div class="cb-spec">
+                  <span class="cb-spec__name">Rear</span>
+                  <span><code>{{ sku_rear }}</code></span>
+                </div>
+              {%- endif -%}
+              {%- if adaptor_front != blank -%}
+                <div class="cb-spec">
+                  <span class="cb-spec__name">Front adaptor</span>
+                  <span><code>{{ adaptor_front | upcase }}</code></span>
+                </div>
+              {%- endif -%}
+            </div>
+            {%- if needs_staff -%}
+              <p class="cb-note cb-note--warn" data-cb-staff-check>
+                Needs staff check: our team confirms this adaptor before the order ships, at no extra cost.
+              </p>
+            {%- else -%}
+              <p class="cb-note cb-note--warn" data-cb-staff-check hidden></p>
+            {%- endif -%}
+          </div>
+
+          <details class="cb-pickslip-details">
+            <summary>Warehouse pick slip preview</summary>
+            <div data-cb-pick-slip-body>
+              <p class="cb-pickslip__ref">Pick for {{ vehicle_name | default: 'your car' }}</p>
+              <ul class="cb-list cb-list--tight" role="list">
+                {%- if sku_driver != blank -%}<li>Driver: <code>{{ sku_driver }}</code></li>{%- endif -%}
+                {%- if sku_passenger != blank -%}<li>Passenger: <code>{{ sku_passenger }}</code></li>{%- endif -%}
+                {%- if sku_rear != blank -%}<li>Rear: <code>{{ sku_rear }}</code></li>{%- endif -%}
+              </ul>
+            </div>
+          </details>
+        </div>
       </div>
 
-      <div class="cb-product__buy">
-        <p class="cb-product__price" data-cb-price>{{ product.price | money }}</p>
-        <p class="cb-note">Free express shipping in Australia. Prices in AUD.</p>
-
-        <form class="cb-buy" action="{{ routes.cart_add_url }}" method="post" data-cb-form>
-          <input type="hidden" name="form_type" value="product">
-          <input type="hidden" name="utf8" value="✓">
-          <input type="hidden" name="quantity" value="1">
-          <input type="hidden" name="properties[Fits Vehicle]" value="{{ vehicle_name | escape }}">
-          <input type="hidden" name="properties[Adaptor]" value="{{ adaptor_front | default: 'TBC' | escape }}">
-          {%- if sku_driver != blank -%}
-            <input type="hidden" name="properties[Driver SKU]" value="{{ sku_driver | escape }}">
-          {%- endif -%}
-          {%- if sku_passenger != blank -%}
-            <input type="hidden" name="properties[Passenger SKU]" value="{{ sku_passenger | escape }}">
-          {%- endif -%}
-          {%- if sku_rear != blank -%}
-            <input type="hidden" name="properties[Rear SKU]" value="{{ sku_rear | escape }}">
-          {%- endif -%}
-
-          <fieldset class="cb-kit-select">
-            <legend class="cb-kit-select__legend">Choose your kit</legend>
-            <div class="cb-kit-select__cards" data-cb-kits>
-              {%- for variant in product.variants -%}
-                {%- assign variant_title_down = variant.title | downcase -%}
-                {%- if variant_title_down contains 'rear only' -%}
-                  {%- assign kit_key = 'rear' -%}
-                {%- elsif variant_title_down contains 'rear' -%}
-                  {%- assign kit_key = 'front-rear' -%}
-                {%- else -%}
-                  {%- assign kit_key = 'front' -%}
-                {%- endif -%}
-                <div class="cb-kit-card">
-                  <input
-                    class="cb-kit-card__input"
-                    type="radio"
-                    name="id"
-                    id="cb-kit-{{ forloop.index }}"
-                    value="{{ variant.id }}"
-                    data-cb-kit-key="{{ kit_key }}"
-                    {% if variant == product.selected_or_first_available_variant %}checked{% endif %}
-                  >
-                  <label class="cb-kit-card__body" for="cb-kit-{{ forloop.index }}">
-                    <span class="cb-kit-card__title">
-                      {%- if variant.title == 'Default Title' -%}Front Pair{%- else -%}{{ variant.title }}{%- endif -%}
-                    </span>
-                    <span class="cb-kit-card__meta">
-                      {%- if sku_rear != blank -%}Front and rear blades{%- else -%}Front blades{%- endif -%}
-                    </span>
-                    <span class="cb-kit-card__price">{{ variant.price | money }}</span>
-                  </label>
-                </div>
-              {%- endfor -%}
-            </div>
-          </fieldset>
-
-          <button class="cb-btn cb-btn--primary cb-buy__add" type="submit" data-cb-add>
-            Add to Cart
-          </button>
-          <p class="cb-buy__status cb-note" data-cb-status hidden></p>
-        </form>
-
-        <ul class="cb-buy__assurances" role="list">
-          <li>{% render 'cb-icon', name: 'check' %} Exact fit guarantee</li>
-          <li>{% render 'cb-icon', name: 'check' %} Same-day dispatch</li>
-          <li>{% render 'cb-icon', name: 'check' %} 12-month warranty</li>
-        </ul>
-
-        <details class="cb-pickslip-details">
-          <summary>Warehouse pick slip preview</summary>
-          <div data-cb-pick-slip-body>
-            <p class="cb-pickslip__ref">Pick for {{ vehicle_name }}</p>
+      <div class="cb-product__detail">
+        <div class="cb-card">
+          <h2 class="cb-card__title">Sizes and SKUs</h2>
+          <div data-cb-kit-sizes>
             <ul class="cb-list cb-list--tight" role="list">
-              {%- if sku_driver != blank -%}<li>Driver: <code>{{ sku_driver }}</code></li>{%- endif -%}
-              {%- if sku_passenger != blank -%}<li>Passenger: <code>{{ sku_passenger }}</code></li>{%- endif -%}
+              {%- if sku_driver != blank -%}<li>Front driver: <code>{{ sku_driver }}</code></li>{%- endif -%}
+              {%- if sku_passenger != blank -%}<li>Front passenger: <code>{{ sku_passenger }}</code></li>{%- endif -%}
               {%- if sku_rear != blank -%}<li>Rear: <code>{{ sku_rear }}</code></li>{%- endif -%}
             </ul>
           </div>
-        </details>
-      </div>
-    </div>
-
-    <div class="cb-product__detail">
-      <div class="cb-card">
-        <h2 class="cb-card__title">Sizes and SKUs</h2>
-        <div data-cb-kit-sizes>
-          <ul class="cb-list cb-list--tight" role="list">
-            {%- if sku_driver != blank -%}<li>Front driver: <code>{{ sku_driver }}</code></li>{%- endif -%}
-            {%- if sku_passenger != blank -%}<li>Front passenger: <code>{{ sku_passenger }}</code></li>{%- endif -%}
-            {%- if sku_rear != blank -%}<li>Rear: <code>{{ sku_rear }}</code></li>{%- endif -%}
-          </ul>
         </div>
-      </div>
 
-      <div class="cb-card cb-adaptor">
-        <h2 class="cb-card__title">Connector and adaptor</h2>
-        <div class="cb-adaptor__body">
-          <svg class="cb-adaptor__svg" viewBox="0 0 96 64" role="img" aria-label="Wiper arm connector">
-            <rect x="4" y="24" width="52" height="12" rx="6" fill="none" stroke="var(--cb-blue)" stroke-width="3"></rect>
-            <path d="M56 30h16a12 12 0 0 1 0 24H44" fill="none" stroke="var(--cb-blue)" stroke-width="3" stroke-linecap="round"></path>
-            <circle cx="76" cy="30" r="5" fill="var(--cb-yellow-bottom)" stroke="var(--cb-blue)" stroke-width="2.5"></circle>
-          </svg>
-          <div>
-            <p class="cb-adaptor__label" data-cb-adaptor-label>Adaptor</p>
-            <p class="cb-note">Connector code <code data-cb-adaptor-code>{{ adaptor_front | default: 'TBC' }}</code></p>
-            {%- if sku_rear != blank -%}
-              <p class="cb-note">Rear connector <code>{{ adaptor_rear | default: 'TBC' }}</code></p>
-            {%- endif -%}
-          </div>
-        </div>
-        <p class="cb-note cb-note--warn" data-cb-staff-check {% unless needs_staff %}hidden{% endunless %}>
-          Needs staff check: our team confirms this adaptor before the order ships, at no extra cost.
-        </p>
-      </div>
-    </div>
-  </div>
-
-  <div class="cb-band cb-band--surface">
-    <div class="cb-container">
-      <div class="cb-video">
-        <div class="cb-video__copy">
-          <p class="cb-eyebrow">Fitting video</p>
-          <h2 class="cb-video__title">Fits in Under 2 Minutes — No Tools</h2>
-          <p class="cb-video__text">The kit reuses your factory arm. Watch the fitting for this connector, or follow the three photos on the card in the box.</p>
-        </div>
-        <div class="cb-video__slot" data-cb-video>
-          <div class="cb-video__placeholder">
-            <span class="cb-card__icon">{% render 'cb-icon', name: 'tools' %}</span>
-            <p class="cb-video__placeholder-title" data-cb-video-label>Adaptor fitting</p>
-            <p class="cb-note">No tools. Click the blade onto the arm and lower it by hand.</p>
+        <div class="cb-card cb-adaptor">
+          <h2 class="cb-card__title">Connector and adaptor</h2>
+          <div class="cb-adaptor__body">
+            <svg class="cb-adaptor__svg" viewBox="0 0 96 64" role="img" aria-label="Wiper arm connector">
+              <rect x="4" y="24" width="52" height="12" rx="6" fill="none" stroke="var(--cb-blue)" stroke-width="3"></rect>
+              <path d="M56 30h16a12 12 0 0 1 0 24H44" fill="none" stroke="var(--cb-blue)" stroke-width="3" stroke-linecap="round"></path>
+              <circle cx="76" cy="30" r="5" fill="var(--cb-yellow-bottom)" stroke="var(--cb-blue)" stroke-width="2.5"></circle>
+            </svg>
+            <div>
+              <p class="cb-adaptor__label" data-cb-adaptor-label>Adaptor</p>
+              <p class="cb-note">Connector code <code data-cb-adaptor-code>{{ adaptor_front | default: 'TBC' }}</code></p>
+              {%- if sku_rear != blank -%}
+                <p class="cb-note">Rear connector <code>{{ adaptor_rear | default: 'TBC' }}</code></p>
+              {%- endif -%}
+            </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  {% render 'cb-product-why' %}
-  {% render 'cb-product-reviews' %}
-  {% render 'cb-product-faq', vehicle_name: vehicle_name %}
+    {% render 'cb-product-why' %}
+    {% render 'cb-product-reviews' %}
+    {% render 'cb-product-faq', vehicle_name: vehicle_name %}
 
-  <div class="cb-band">
-    <div class="cb-container">
-      <h2 class="cb-section-head__title">More {{ v_make | default: 'models' }} models</h2>
-      <ul class="cb-related" data-cb-related role="list" hidden></ul>
+    <div class="cb-band">
+      <div class="cb-container">
+        <h2 class="cb-section-head__title">More {{ v_make | default: 'models' }} models</h2>
+        <ul class="cb-related" data-cb-related role="list" hidden></ul>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+</div>
+
+{% render 'cb-car-video-modal', vehicle_name: vehicle_name %}
 
 {% schema %}
 {

@@ -7,10 +7,12 @@
  * result panel shows the exact blades before anything is added to the cart.
  */
 
+import { createCarThumb, readCarImagesKey } from './car-images.ts';
 import { make, money, onClick, qs, qsa, setData, show } from './dom.ts';
 import { findVehicles, listMakes, listModels, listYears } from './fitment.ts';
 import { buildKitView, kitCall, sizeSummary } from './kit.ts';
 import type { KitView } from './kit.ts';
+import { previewPageHref } from './preview.ts';
 import type { FitmentIndex, VehicleFitment } from './types.ts';
 
 /** What the finder needs from the rest of the page. */
@@ -144,6 +146,14 @@ function renderResult(index: FitmentIndex, view: KitView, deps: FinderDeps): HTM
     note.textContent = `From ${money(frontKit.aud)} AUD, delivered in Australia.`;
   }
 
+  // Every car has a live page at `/search?car=<id>`, product import or not, so
+  // the shopper can always open the full product page from the finder result.
+  const fullPage = make('a', {
+    class: 'cb-btn cb-btn--primary cb-kit__full-page',
+    text: 'View Full Product Page',
+    attrs: { href: previewPageHref(vehicle), 'data-cb-full-page': vehicle.id },
+  });
+
   const card = make('div', {
     class: 'cb-kit',
     children: [
@@ -158,6 +168,7 @@ function renderResult(index: FitmentIndex, view: KitView, deps: FinderDeps): HTM
           })
         : null,
       actions,
+      fullPage,
       note,
       notice.textContent === '' ? null : notice,
     ],
@@ -205,6 +216,8 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps): void {
     const search = qs<HTMLInputElement>('[data-cb-search]', root);
     const list = qs<HTMLElement>('[data-cb-suggestions]', root);
     const form = qs<HTMLFormElement>('[data-cb-finder-form]', root);
+    const yearVisual = qs<HTMLElement>('[data-cb-year-visual]', root);
+    const carImageKey = readCarImagesKey();
 
     if (makeSelect === null || modelSelect === null || yearSelect === null || result === null) {
       continue;
@@ -242,11 +255,79 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps): void {
       if (year !== '' && years.map(String).includes(year)) {
         yearSelect.value = year;
       }
+      renderGenerations();
+    };
+
+    /**
+     * The visual step 3 list: every generation on sale for the chosen model,
+     * newest first, each with its car thumbnail on the right. Clicking a row
+     * picks that exact car and skips the year dropdown entirely.
+     */
+    const renderGenerations = (): void => {
+      if (yearVisual === null) {
+        return;
+      }
+      if (makeSelect.value === '' || modelSelect.value === '') {
+        yearVisual.replaceChildren();
+        show(yearVisual, false);
+        return;
+      }
+      const generations = findVehicles(index, {
+        make: makeSelect.value,
+        model: modelSelect.value,
+      })
+        .slice()
+        .sort(
+          (a, b) =>
+            b.yearTo - a.yearTo || b.yearFrom - a.yearFrom || a.label.localeCompare(b.label),
+        );
+      if (generations.length === 0) {
+        yearVisual.replaceChildren();
+        show(yearVisual, false);
+        return;
+      }
+      yearVisual.replaceChildren(
+        ...generations.map((vehicle) => {
+          const button = make('button', {
+            class: 'cb-generation',
+            attrs: { type: 'button', 'data-cb-generation': vehicle.id },
+          });
+          button.append(
+            make('span', {
+              class: 'cb-generation__body',
+              children: [
+                make('span', { class: 'cb-generation__name', text: vehicle.label }),
+                make('span', {
+                  class: 'cb-generation__sizes',
+                  text: sizeSummary(buildKitView(index, vehicle)),
+                }),
+              ],
+            }),
+            createCarThumb(vehicle, carImageKey, 96),
+          );
+          button.addEventListener('click', () => {
+            selectGeneration(vehicle);
+          });
+          return make('li', { class: 'cb-generation__item', children: [button] });
+        }),
+      );
+      show(yearVisual, true);
+    };
+
+    const selectGeneration = (vehicle: VehicleFitment): void => {
+      const years = [...yearSelect.options].map((option) => option.value);
+      const newest = String(vehicle.yearTo);
+      if (years.includes(newest)) {
+        yearSelect.value = newest;
+      }
+      showVehicle(vehicle);
+      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
 
     fillSelect(makeSelect, makes, makePlaceholder);
     fillSelect(modelSelect, [], modelPlaceholder);
     fillSelect(yearSelect, [], yearPlaceholder);
+    renderGenerations();
 
     makeSelect.addEventListener('change', () => {
       fillModels(makeSelect.value, '');

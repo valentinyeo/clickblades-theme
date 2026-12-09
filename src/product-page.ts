@@ -3,21 +3,28 @@
  *
  * One Liquid section renders a skeleton that works with no JavaScript. This
  * module upgrades it from the fitment index: the exact blade sizes and SKUs, the
- * adaptor, the warehouse pick slip, the three kits and the related models. It
- * also handles a direct `?car=<fitment id>` link.
+ * adaptor, the warehouse pick slip, the kits and the related models.
  *
- * Adding to the cart has two speeds. When the 174 blade variant ids are bound it
+ * The same section is the live car page. `?car=<fitment id>` resolves a vehicle
+ * straight from the index, unhides the page, hides the generic search form and
+ * fills every block, so a shopper can open a full product page before its
+ * Shopify product exists. Imported kit products keep their `/products/<handle>`
+ * URL and resolve through the embedded product payload instead.
+ *
+ * Adding to the cart has two speeds. When the blade variant ids are bound it
  * posts one line per physical blade. Until then it posts the car kit product's
  * own variant with the exact SKUs as line item properties, so the shop can sell
- * from the day it opens and upgrades itself when the ids are filled in.
+ * from the day it opens and upgrades itself when the ids are filled in. A car
+ * page with no product behind it says so plainly instead of faking a cart line.
  */
 
 import { buildCartAdd, buildKitProductAdd, buildRearAdd } from './cart.ts';
 import { postCartAdd } from './cart-api.ts';
+import { createCarThumb, readCarImagesKey } from './car-images.ts';
 import { data, make, money, onClick, qs, qsa, show } from './dom.ts';
 import { kitHandle } from './fitment.ts';
-import { buildKitView, KIT_LABELS } from './kit.ts';
-import type { KitKey, KitPosition, KitView } from './kit.ts';
+import { buildKitView } from './kit.ts';
+import type { KitKey, KitPosition, KitPrice, KitView } from './kit.ts';
 import type { CartAddPayload, FitmentIndex, VehicleFitment } from './types.ts';
 
 /** A car kit variant as the section rendered it. */
@@ -25,6 +32,8 @@ interface KitVariant {
   readonly id: number;
   readonly title: string;
   readonly price: number;
+  /** The was-price Shopify carries, or 0 when the variant has none. */
+  readonly compareAt: number;
 }
 
 /** The JSON payload embedded by the section. */
@@ -40,6 +49,28 @@ export interface ProductDeps {
   readonly refreshCart: () => void;
 }
 
+/** How a page resolved the car it should show. */
+interface Resolution {
+  readonly vehicle: VehicleFitment | null;
+  /** The `?car=` value the visitor asked for, empty when none was given. */
+  readonly requestedId: string;
+  /** True when `?car=` itself resolved, so this is a live car page visit. */
+  readonly matchedRequest: boolean;
+}
+
+/** The customer-facing name of a kit, for the chooser. */
+const KIT_CHOOSER_LABELS: Readonly<Record<KitKey, string>> = {
+  front: 'Front Only',
+  'front-rear': 'Front + Rear',
+  rear: 'Rear Only',
+};
+
+const KIT_PILL_LABELS: Readonly<Record<KitKey, string>> = {
+  front: 'Front only kit',
+  'front-rear': 'Front + rear kit',
+  rear: 'Rear only kit',
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -54,7 +85,13 @@ function readVariant(raw: unknown): KitVariant | null {
   if (typeof id !== 'number' || typeof title !== 'string' || typeof price !== 'number') {
     return null;
   }
-  return { id, title, price };
+  const compareAt = raw['compareAt'];
+  return {
+    id,
+    title,
+    price,
+    compareAt: typeof compareAt === 'number' && compareAt > price ? compareAt : 0,
+  };
 }
 
 /** Parse the embedded product payload, refusing anything unexpected. */
@@ -92,21 +129,32 @@ function kitKeyOf(title: string): KitKey {
   return 'front';
 }
 
-function resolveVehicle(index: FitmentIndex, payload: ProductPayload): VehicleFitment | null {
-  const wanted = new URLSearchParams(window.location.search).get('car') ?? payload.fitmentId;
-  if (wanted !== '') {
-    const byId = index.vehicles.find((vehicle) => vehicle.id === wanted);
+/**
+ * Resolve the car this page shows: an explicit `?car=` id first, then the kit
+ * product's own fitment, then the imported handle. The requested id is returned
+ * either way so an unknown car can be reported instead of silently dropped.
+ */
+function resolveVehicle(index: FitmentIndex, payload: ProductPayload): Resolution {
+  const requestedId = new URLSearchParams(window.location.search).get('car')?.trim() ?? '';
+  if (requestedId !== '') {
+    const byId = index.vehicles.find((vehicle) => vehicle.id === requestedId);
     if (byId !== undefined) {
-      return byId;
+      return { vehicle: byId, requestedId, matchedRequest: true };
+    }
+  }
+  if (payload.fitmentId !== '') {
+    const byFitment = index.vehicles.find((vehicle) => vehicle.id === payload.fitmentId);
+    if (byFitment !== undefined) {
+      return { vehicle: byFitment, requestedId, matchedRequest: false };
     }
   }
   if (payload.handle !== '') {
     const byHandle = index.vehicles.find((vehicle) => kitHandle(vehicle) === payload.handle);
     if (byHandle !== undefined) {
-      return byHandle;
+      return { vehicle: byHandle, requestedId, matchedRequest: false };
     }
   }
-  return null;
+  return { vehicle: null, requestedId, matchedRequest: false };
 }
 
 function renderSizes(view: KitView): HTMLElement {
@@ -165,7 +213,8 @@ function renderDiagram(view: KitView): void {
       : {
           sizeIn: found.sizeIn,
           mm: found.mm,
-          label: position === 'Driver' ? 'Front driver' : position === 'Passenger' ? 'Front passenger' : 'Rear',
+          label:
+            position === 'Driver' ? 'Front driver' : position === 'Passenger' ? 'Front passenger' : 'Rear',
         };
   };
   const rows: Record<string, { sizeIn: number; mm: number; label: string } | null> = {
@@ -184,9 +233,8 @@ function renderDiagram(view: KitView): void {
       continue;
     }
     group.removeAttribute('hidden');
-    const width = row.sizeIn <= 0
-      ? 0
-      : Math.round(Math.min(1, row.sizeIn / DIAGRAM_MAX_IN) * DIAGRAM_WIDTH);
+    const width =
+      row.sizeIn <= 0 ? 0 : Math.round(Math.min(1, row.sizeIn / DIAGRAM_MAX_IN) * DIAGRAM_WIDTH);
     group.querySelector('[data-cb-diagram-bar]')?.setAttribute('width', String(width));
     const label = group.querySelector('[data-cb-diagram-label]');
     if (label !== null) {
@@ -198,6 +246,30 @@ function renderDiagram(view: KitView): void {
     }
     const index = DIAGRAM_ROWS[name] ?? 0;
     group.setAttribute('transform', `translate(0 ${String(index * 46)})`);
+  }
+}
+
+/** The size chips laid over the blade stage. */
+function renderStageSizes(view: KitView): void {
+  const host = qs<HTMLElement>('[data-cb-stage-sizes]');
+  if (host === null) {
+    return;
+  }
+  host.replaceChildren(
+    ...view.lines.map((line) =>
+      make('span', {
+        class: 'cb-stage__size',
+        text: `${line.position} ${String(line.sizeIn)} in / ${String(line.mm)} mm`,
+      }),
+    ),
+  );
+  show(host, view.lines.length > 0);
+}
+
+function renderKitPill(view: KitView, key: KitKey): void {
+  const pill = qs<HTMLElement>('[data-cb-kit-pill]');
+  if (pill !== null) {
+    pill.textContent = KIT_PILL_LABELS[key];
   }
 }
 
@@ -305,6 +377,66 @@ function renderVideo(view: KitView): void {
   slot.replaceChildren(frame);
 }
 
+/** The three fitting steps, named for this car's exact front and rear adaptor. */
+function renderFittingSteps(view: KitView): void {
+  const list = qs<HTMLElement>('[data-cb-fitting-steps]');
+  if (list !== null) {
+    const front = view.frontAdaptor;
+    const rear = view.rearAdaptor;
+    const frontName = front === null ? 'front connector' : `${front.label} (${front.code.toUpperCase()})`;
+    const steps = [
+      `Lift the wiper arm off the glass and press the release tab to slide the old blade off.`,
+      `Click the ${frontName} front connector onto the arm until it locks. No tools.`,
+      rear === null
+        ? 'Lower the blade to the glass and run the wipers once before you drive.'
+        : `Repeat at the rear with the ${rear.label} (${rear.code.toUpperCase()}) connector, then run the wipers once.`,
+    ];
+    list.replaceChildren(...steps.map((text) => make('li', { text })));
+  }
+  const title = qs<HTMLElement>('[data-cb-fitting-title]');
+  if (title !== null) {
+    title.textContent = `Fitting guide for ${view.vehicle.label}`;
+  }
+}
+
+/** The physical specification box: dimensions, SKUs and both adaptor codes. */
+function renderSpecs(view: KitView): void {
+  const host = qs<HTMLElement>('[data-cb-spec-body]');
+  if (host === null) {
+    return;
+  }
+  const cards: HTMLElement[] = view.lines.map((line) =>
+    make('div', {
+      class: 'cb-spec',
+      children: [
+        make('span', { class: 'cb-spec__name', text: line.position }),
+        make('span', { text: `${String(line.sizeIn)} in / ${String(line.mm)} mm` }),
+        make('span', { children: [make('code', { text: line.sku })] }),
+      ],
+    }),
+  );
+  const adaptorCard = (name: string, code: string, label: string): HTMLElement =>
+    make('div', {
+      class: 'cb-spec',
+      children: [
+        make('span', { class: 'cb-spec__name', text: name }),
+        make('span', { text: label }),
+        make('span', { children: [make('code', { text: code === '' ? 'TBC' : code.toUpperCase() })] }),
+      ],
+    });
+  cards.push(
+    adaptorCard(
+      'Front adaptor',
+      view.frontAdaptor?.code ?? '',
+      view.frontAdaptor?.label ?? 'Needs staff check',
+    ),
+  );
+  if (view.rearAdaptor !== null) {
+    cards.push(adaptorCard('Rear adaptor', view.rearAdaptor.code, view.rearAdaptor.label));
+  }
+  host.replaceChildren(...cards);
+}
+
 function renderRelated(index: FitmentIndex, view: KitView, finderPage: string): void {
   const list = qs<HTMLElement>('[data-cb-related]');
   if (list === null) {
@@ -346,74 +478,105 @@ function renderVehicleName(view: KitView): void {
   }
 }
 
-function renderKitCards(view: KitView, variants: readonly KitVariant[]): void {
-  const container = qs<HTMLElement>('[data-cb-kits]');
-  if (container === null) {
+/** `Home / BMW / 2 Series / BMW 2 Series Wipers`. */
+function renderBreadcrumb(view: KitView, finderPage: string): void {
+  const nav = qs<HTMLElement>('[data-cb-breadcrumb]');
+  if (nav === null) {
     return;
   }
-  const variantFor = (key: KitKey): KitVariant | undefined =>
-    variants.find((variant) => kitKeyOf(variant.title) === key);
-  const priceFor = (key: KitKey): number => {
-    const variant = variantFor(key);
-    if (variant !== undefined) {
-      return variant.price;
-    }
-    return view.kits.find((kit) => kit.key === key)?.aud ?? 0;
-  };
-  const detailFor = (key: KitKey): string => {
-    const kit = view.kits.find((entry) => entry.key === key);
-    if (kit === undefined) {
-      return '';
-    }
-    return `${String(kit.lineCount)} blade${kit.lineCount === 1 ? '' : 's'}`;
-  };
+  const { make: makeName, model } = view.vehicle;
+  nav.replaceChildren(
+    make('ol', {
+      attrs: { role: 'list' },
+      children: [
+        make('li', {
+          children: [make('a', { text: 'Home', attrs: { href: '/' } })],
+        }),
+        make('li', {
+          children: [
+            make('a', {
+              text: makeName,
+              attrs: { href: `${finderPage}?make=${encodeURIComponent(makeName)}` },
+            }),
+          ],
+        }),
+        make('li', {
+          children: [
+            make('a', {
+              text: model,
+              attrs: {
+                href: `${finderPage}?make=${encodeURIComponent(makeName)}&model=${encodeURIComponent(model)}`,
+              },
+            }),
+          ],
+        }),
+        make('li', {
+          text: `${makeName} ${model} Wipers`,
+          attrs: { 'aria-current': 'page' },
+        }),
+      ],
+    }),
+  );
+}
 
-  const cards: HTMLElement[] = [];
-  for (const kit of view.kits) {
-    const variant = variantFor(kit.key);
-    const rearOnly = kit.key === 'rear';
-    if (!rearOnly && !view.bound && variant === undefined) {
-      continue;
-    }
-    // Rear only is a single blade line, so it can only be bought once that
-    // blade's variant is bound. The card still shows what it costs and says
-    // plainly when it becomes available.
-    const locked = rearOnly && !view.bound;
-    const inputId = `cb-kit-${kit.key}`;
-    const checked = cards.length === 0 && !locked;
-    cards.push(
-      make('div', {
-        class: locked ? 'cb-kit-card cb-kit-card--locked' : 'cb-kit-card',
-        children: [
-          make('input', {
-            class: 'cb-kit-card__input',
-            attrs: {
-              type: 'radio',
-              name: 'id',
-              id: inputId,
-              value: variant === undefined ? '' : String(variant.id),
-              'data-cb-kit-key': kit.key,
-              ...(checked ? { checked: 'checked' } : {}),
-              ...(locked ? { disabled: 'disabled' } : {}),
-            },
-          }),
-          make('label', {
-            class: 'cb-kit-card__body',
-            attrs: { for: inputId },
-            children: [
-              make('span', { class: 'cb-kit-card__title', text: KIT_LABELS[kit.key] }),
-              make('span', {
-                class: 'cb-kit-card__meta',
-                text: locked ? 'Ships with the front and rear kit for now' : detailFor(kit.key),
-              }),
-              make('span', { class: 'cb-kit-card__price', text: money(priceFor(kit.key)) }),
-            ],
-          }),
-        ],
-      }),
-    );
+/** The "Fits your selected vehicle" card above the price. */
+function renderVehicleCard(view: KitView): void {
+  const thumb = qs<HTMLElement>('[data-cb-car-thumb]');
+  if (thumb !== null) {
+    thumb.replaceChildren(createCarThumb(view.vehicle, readCarImagesKey(), 320));
   }
-  container.replaceChildren(...cards);
+  const title = qs<HTMLElement>('[data-cb-vehicle-card-title]');
+  if (title !== null) {
+    title.textContent = view.vehicle.label;
+  }
+}
+
+function variantFor(variants: readonly KitVariant[], key: KitKey): KitVariant | undefined {
+  return variants.find((variant) => kitKeyOf(variant.title) === key);
+}
+
+function priceFor(view: KitView, variants: readonly KitVariant[], key: KitKey): number {
+  const variant = variantFor(variants, key);
+  if (variant !== undefined) {
+    return variant.price;
+  }
+  return view.kits.find((kit) => kit.key === key)?.aud ?? 0;
+}
+
+function chooserLabel(kit: KitPrice): string {
+  return `${KIT_CHOOSER_LABELS[kit.key]} · ${money(kit.aud)}`;
+}
+
+/** Fill the kit chooser. Rear options only exist when the car has a rear blade. */
+function renderKitChooser(view: KitView, variants: readonly KitVariant[]): void {
+  const select = qs<HTMLSelectElement>('[data-cb-kit-select]');
+  if (select === null) {
+    return;
+  }
+  select.replaceChildren(
+    ...view.kits.map((kit) => {
+      const variant = variantFor(variants, kit.key);
+      return make('option', {
+        text: chooserLabel(kit),
+        attrs: {
+          value: variant === undefined ? '' : String(variant.id),
+          'data-cb-kit-key': kit.key,
+          ...(kit.key === 'rear' && variant === undefined ? { disabled: 'disabled' } : {}),
+        },
+      });
+    }),
+  );
+  const firstBuyable = view.kits.find(
+    (kit) => kit.key !== 'rear' || variantFor(variants, kit.key) !== undefined,
+  );
+  if (firstBuyable !== undefined) {
+    select.value = [...select.options].find(
+      (option) => option.dataset['cbKitKey'] === firstBuyable.key,
+    )?.value ?? '';
+    if (select.selectedIndex === -1) {
+      select.selectedIndex = 0;
+    }
+  }
 }
 
 /** Wire the product page when its markup is on the page. */
@@ -441,12 +604,34 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     return;
   }
 
-  const vehicle = resolveVehicle(index, payload);
-  if (vehicle === null) {
+  const resolution = resolveVehicle(index, payload);
+  const host = qs<HTMLElement>('[data-cb-car-preview-host]');
+  const searchSection = qs<HTMLElement>('[data-cb-search-section]');
+
+  if (resolution.vehicle === null) {
+    if (resolution.requestedId !== '') {
+      // An unknown car keeps the generic search usable and says what happened.
+      show(host, false);
+      show(searchSection, true);
+      const note = qs<HTMLElement>('[data-cb-car-preview-note]');
+      if (note !== null) {
+        note.textContent = `We could not find that car (${resolution.requestedId}). Search by make, model or year below, or use Find Your Car.`;
+        show(note, true);
+      }
+    }
     return;
   }
+
+  const vehicle = resolution.vehicle;
   const view = buildKitView(index, vehicle);
   const finderPage = data(root, 'cbFinderPage') || '/pages/shop-by-make';
+
+  // A `?car=` visit is the live car page: show it and retire the search form.
+  if (resolution.matchedRequest) {
+    show(host, true);
+    show(searchSection, false);
+    document.documentElement.dataset['cbCarPreview'] = vehicle.id;
+  }
 
   const title = qs<HTMLElement>('[data-cb-kit-title]');
   if (title !== null) {
@@ -457,8 +642,13 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     sizes.replaceChildren(renderSizes(view));
   }
   renderDiagram(view);
+  renderStageSizes(view);
   renderVehicleName(view);
-  renderKitCards(view, payload.variants);
+  renderVehicleCard(view);
+  renderBreadcrumb(view, finderPage);
+  renderSpecs(view);
+  renderFittingSteps(view);
+  renderKitChooser(view, payload.variants);
   renderKitImage(view);
   renderVideo(view);
   renderRelated(index, view, finderPage);
@@ -481,27 +671,39 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     }
   };
   const price = qs<HTMLElement>('[data-cb-price]');
+  const compare = qs<HTMLElement>('[data-cb-compare]');
+  const save = qs<HTMLElement>('[data-cb-save]');
+  const select = qs<HTMLSelectElement>('[data-cb-kit-select]');
+
   const selectedKey = (): KitKey => {
-    const checked = qs<HTMLInputElement>('[data-cb-kits] input[name="id"]:checked', root);
-    const key = checked?.dataset['cbKitKey'];
+    const key = select?.selectedOptions[0]?.dataset['cbKitKey'];
     return key === 'front-rear' || key === 'rear' ? key : 'front';
   };
   const selectedVariantId = (): number => {
-    const checked = qs<HTMLInputElement>('[data-cb-kits] input[name="id"]:checked', root);
-    const parsed = Number.parseInt(checked?.value ?? '', 10);
+    const parsed = Number.parseInt(select?.value ?? '', 10);
     return Number.isInteger(parsed) ? parsed : 0;
   };
   const showPrice = (): void => {
-    if (price === null) {
-      return;
-    }
     const key = selectedKey();
-    const variant = payload.variants.find((entry) => kitKeyOf(entry.title) === key);
-    const amount = variant?.price ?? view.kits.find((kit) => kit.key === key)?.aud ?? 0;
-    price.textContent = money(amount);
+    const amount = priceFor(view, payload.variants, key);
+    if (price !== null) {
+      price.textContent = money(amount);
+    }
+    const variant = variantFor(payload.variants, key);
+    const was = variant?.compareAt ?? 0;
+    if (compare !== null) {
+      compare.textContent = was > amount ? money(was) : '';
+      show(compare, was > amount);
+    }
+    if (save !== null) {
+      const saved = was - amount;
+      save.textContent = saved > 0 ? `Save ${money(saved)}` : '';
+      show(save, saved > 0);
+    }
+    renderKitPill(view, key);
   };
-  const kits = qs<HTMLElement>('[data-cb-kits]', root);
-  kits?.addEventListener('change', () => {
+
+  select?.addEventListener('change', () => {
     showPrice();
     renderPickSlipInto(view, selectedKey());
   });
@@ -533,7 +735,9 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       return;
     }
     if (body === null) {
-      say('Open this kit from its own page to order it. Find your car and we will take you there.');
+      say(
+        `This exact ${vehicle.label} kit is not open for online ordering yet. Call or email us and our Australian team will confirm and dispatch it today.`,
+      );
       return;
     }
     const button = qs<HTMLButtonElement>('[data-cb-add]', root);
@@ -552,6 +756,24 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
         button?.removeAttribute('disabled');
       });
   });
+
+  // The fitting-guide modal: opened from the video tile, closed by its button,
+  // the backdrop or Escape (the dialog element handles Escape itself).
+  const modal = qs<HTMLDialogElement>('[data-cb-video-modal]');
+  const openVideo = qs<HTMLElement>('[data-cb-video-open]');
+  if (modal !== null && openVideo !== null && typeof modal.showModal === 'function') {
+    onClick(openVideo, () => {
+      modal.showModal();
+    });
+    onClick(qs<HTMLElement>('[data-cb-video-close]'), () => {
+      modal.close();
+    });
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) {
+        modal.close();
+      }
+    });
+  }
 
   renderPickSlipInto(view, view.kits.some((kit) => kit.key === 'front-rear') ? 'front-rear' : 'front');
 }

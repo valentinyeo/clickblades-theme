@@ -1,7 +1,9 @@
 {%- comment -%}
-  Click Blades header: announcement bar, wordmark, navigation and the cart button
-  that opens the slide-over drawer. The cart link still works without
-  JavaScript, where it lands on the cart page.
+  Click Blades header: announcement bar, wordmark, navigation, one car search
+  box and the cart button that opens the slide-over drawer. The search box and
+  its dropdown are hydrated from assets/cb-fitment-index.json by
+  assets/cb-app.js; with JavaScript off it still submits to the search page.
+  The cart link still works without JavaScript, where it lands on the cart page.
 {%- endcomment -%}
 <div class="cb-announce">
   <div class="cb-container cb-announce__inner">
@@ -43,6 +45,25 @@
       <span class="cb-header__cart-label">Cart</span>
       <span class="cb-header__count" data-cb-cart-count aria-label="{{ 'accessibility.cart_count' | t }}">{{ cart.item_count }}</span>
     </a>
+  </div>
+
+  <div class="cb-container cb-header__searchrow">
+    <form class="cb-header__search" action="{{ routes.search_url }}" method="get" role="search" data-cb-header-search>
+      <label class="cb-visually-hidden" for="cb-header-search-input">Search your car by make, model or year</label>
+      <input
+        class="cb-header__search-input"
+        id="cb-header-search-input"
+        type="search"
+        name="q"
+        placeholder="Search your car, e.g. Toyota Hilux 2019"
+        autocomplete="off"
+        data-cb-header-input
+      >
+      <button class="cb-header__search-button" type="submit" aria-label="Search">
+        {% render 'cb-icon', name: 'search' %}
+      </button>
+    </form>
+    <ul class="cb-header__results" data-cb-header-results role="list" hidden></ul>
   </div>
 </header>
 

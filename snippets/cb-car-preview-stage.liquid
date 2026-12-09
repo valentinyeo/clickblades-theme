@@ -1,0 +1,55 @@
+{%- comment -%}
+  Left column of the car page: the blade stage, its kit pill, the proportional
+  blade drawing and the two thumbnails (kit preview and fitting guide).
+  assets/cb-app.js fills the lengths, the pill and the size chips from the
+  fitment index. With JavaScript off the drawing frame and the caption still
+  render, so the page never shows an empty box.
+{%- endcomment -%}
+<div class="cb-stage">
+  <p class="cb-stage__pill" data-cb-kit-pill>Front only kit</p>
+
+  <div class="cb-stage__frame" data-cb-kit-image>
+    <svg class="cb-bladediagram" viewBox="0 0 300 150" role="img" aria-labelledby="cb-bladediagram-title">
+      <title id="cb-bladediagram-title">Blade lengths for {{ vehicle_name | default: 'this vehicle' }}</title>
+      <g data-cb-diagram-row="driver" transform="translate(0 0)">
+        <text class="cb-bladediagram__label" x="0" y="16" data-cb-diagram-label="driver">Front driver</text>
+        <rect class="cb-bladediagram__bar" x="0" y="24" width="0" height="14" rx="7" data-cb-diagram-bar="driver"></rect>
+        <text class="cb-bladediagram__value" x="0" y="50" data-cb-diagram-value="driver"></text>
+      </g>
+      <g data-cb-diagram-row="passenger" transform="translate(0 46)">
+        <text class="cb-bladediagram__label" x="0" y="16" data-cb-diagram-label="passenger">Front passenger</text>
+        <rect class="cb-bladediagram__bar cb-bladediagram__bar--soft" x="0" y="24" width="0" height="14" rx="7" data-cb-diagram-bar="passenger"></rect>
+        <text class="cb-bladediagram__value" x="0" y="50" data-cb-diagram-value="passenger"></text>
+      </g>
+      <g data-cb-diagram-row="rear" transform="translate(0 92)">
+        <text class="cb-bladediagram__label" x="0" y="16" data-cb-diagram-label="rear">Rear</text>
+        <rect class="cb-bladediagram__bar cb-bladediagram__bar--rear" x="0" y="24" width="0" height="14" rx="7" data-cb-diagram-bar="rear"></rect>
+        <text class="cb-bladediagram__value" x="0" y="50" data-cb-diagram-value="rear"></text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="cb-stage__sizes" data-cb-stage-sizes hidden></div>
+  <p class="cb-stage__caption">Bars are drawn to the real blade length for this vehicle.</p>
+</div>
+
+<ul class="cb-stage__thumbs" role="list">
+  <li class="cb-stage__thumb">
+    <span class="cb-thumb-tile cb-thumb-tile--active" aria-current="true">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <path d="M4 18c4-9 20-9 24 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M4 24h24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span class="cb-thumb-label">Kit preview</span>
+  </li>
+  <li class="cb-stage__thumb">
+    <button class="cb-thumb-tile cb-thumb-tile--video" type="button" data-cb-video-open aria-haspopup="dialog">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M13.4 11.6 21 16l-7.6 4.4z" fill="currentColor"/>
+      </svg>
+    </button>
+    <span class="cb-thumb-label">Installation Video</span>
+  </li>
+</ul>

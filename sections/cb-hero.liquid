@@ -20,7 +20,6 @@
     <div class="cb-finder-card" data-cb-finder data-cb-index-url="{{ 'cb-fitment-index.json' | asset_url }}">
       <h2 class="cb-finder-card__title">Find Your Car</h2>
       <p class="cb-finder-card__sub">Three taps and you are looking at the exact blades for your car.</p>
-
       <form class="cb-finder" data-cb-finder-form novalidate>
         <label class="cb-field">
           <span class="cb-field__label">{{ 'fitment.make' | t }}</span>
@@ -34,6 +33,7 @@
           <span class="cb-field__label">{{ 'fitment.year' | t }}</span>
           <select data-cb-year data-cb-placeholder="{{ 'fitment.choose_year' | t }}" aria-label="{{ 'fitment.year' | t }}"></select>
         </label>
+        <ul class="cb-finder__generations" data-cb-year-visual role="list" aria-label="Pick your exact model" hidden></ul>
         <button class="cb-btn cb-btn--primary cb-finder__submit" type="submit">Find My Blades</button>
       </form>
 
