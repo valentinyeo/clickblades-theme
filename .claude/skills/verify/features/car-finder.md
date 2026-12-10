@@ -1,64 +1,79 @@
 # Car finder
 
-A customer picks make, then model, then year, and sees the exact blade kit for their
-car. The answer comes from `assets/cb-fitment-index.json`, compiled by
-`scripts/build-catalog.mjs` from `data/clickblades-vehicles-au.csv`, so the picker and
-the catalogue can never disagree.
+A customer picks make, then model, then year, or types a car into the header search,
+and sees the exact blade kit for their car. The answer comes from
+`assets/cb-fitment-index.json`, compiled by `scripts/build-catalog.mjs` from
+`data/clickblades-vehicles-au.csv`, so the picker, the header search and the catalogue
+can never disagree.
 
 ## Sub-features
 
-- Make list, from `listMakes` in `src/fitment.ts`, sorted.
-- Model list for the chosen make, from `listModels`.
-- Year list for the chosen make and model, newest first, from `listYears`.
-- Result label for the chosen year, from `findVehicles`, written into `[data-cb-status]`.
+- Make list, from `listMakes` in `src/fitment.ts`, sorted, inside `[data-cb-make]`.
+- Model list for the chosen make, from `listModels`, inside `[data-cb-model]`.
+- Year list for the chosen make and model, newest first, from `listYears`, inside
+  `[data-cb-year]`.
+- Step 3 visual picker: `[data-cb-year-visual]` lists each generation with a car
+  thumbnail from `src/car-images.ts`, newest first, and one row click selects that
+  exact trim.
+- Popular chips (Toyota Hilux, Ford Ranger, BYD Atto 3 and friends) in
+  `sections/cb-hero.liquid`, each carrying `data-cb-make` and `data-cb-model`, which
+  `src/finder.ts` reads as `dataset['cbMake']` and `dataset['cbModel']`.
+- Header search on every page: `[data-cb-header-search]`, `[data-cb-header-input]` and
+  the `[data-cb-header-results]` dropdown, matched by `matchVehicles` in
+  `src/header-search.ts`, capped at 8 rows, navigating to the live car page.
+- Live in-hero search: `[data-cb-search]` with suggestions in `[data-cb-suggestions]`.
 - 2,505 fitments across 82 makes, with single-wiper vehicles kept as one front blade.
 
 ## How to get to it (user POV)
 
-1. Land on the home page and read the hero: `h1.cb-title` says "Blades that click into
-   place" and the primary button `.cb-btn--primary` reads "Find my blades".
-2. The button links to whatever `section.settings.cta_link` holds in
-   `templates/index.json`; with no link it falls back to the all-products collection.
-3. The picker itself renders from a section that outputs `[data-cb-fitment]` with
-   `[data-cb-make]`, `[data-cb-model]`, `[data-cb-year]` and `[data-cb-status]`.
-   No section in this theme does that yet, so today the customer reaches the hero
-   button and the collection, not the picker.
+1. Land on the home page. `sections/cb-hero.liquid` renders the hero and the finder card
+   at `#find-your-car`, so the picker is on the page, not behind a link.
+2. Pick a make, a model and a year. The result label in `[data-cb-status]` names the car
+   and the kit that ships.
+3. Or press a popular chip: it fills all three dropdowns and scrolls to the result.
+4. Or type `Toyota Hilux 2019` into the header search, open the dropdown and press a
+   row. That goes to `/search?car=<id>`, the live car page.
 
 ## Driving it with Node + curl
 
 ```bash
-# The hero the customer lands on: heading, eyebrow, primary button.
+# The hero and the picker hooks the customer lands on.
 curl -sL "https://click-blades-v0qnjz9h.myshopify.com/" \
-  | grep -o 'data-cb-section="hero"\|cb-btn--primary\|Blades that click into place'
+  | grep -o 'data-cb-finder\|data-cb-make\|data-cb-header-search\|data-cb-chip' | sort | uniq -c
 
-# The picker hooks: expect zero matches until a section renders the form.
-curl -sL "https://click-blades-v0qnjz9h.myshopify.com/" | grep -c 'data-cb-fitment'
-
-# The lookup the picker will call, on the shipped index.
+# The lookup the picker performs, on the shipped index.
 node --experimental-strip-types -e "
-import('./src/fitment.ts').then(async (f) => {
+import('./src/fitment.ts').then((f) => {
   const index = JSON.parse(require('node:fs').readFileSync('assets/cb-fitment-index.json'));
-  const makes = f.listMakes(index);
-  const models = f.listModels(index, 'Toyota');
   const years = f.listYears(index, 'Toyota', 'Hilux');
   const found = f.findVehicles(index, { make: 'Toyota', model: 'Hilux', year: years[0] });
-  console.log(makes.length, models.includes('Hilux'), years.length, found[0].label);
+  console.log(f.listMakes(index).length, years.length, found[0].label);
+})"
+
+# The header search matches what a customer typed.
+node --experimental-strip-types -e "
+import('./src/header-search.ts').then((h) => {
+  const index = JSON.parse(require('node:fs').readFileSync('assets/cb-fitment-index.json'));
+  console.log(h.matchVehicles(index, 'Toyota Hilux').map((v) => v.label).join(' | '));
 })"
 ```
 
-Observable end state: `82 true <year count> 2026-2028 Toyota Hilux ...` style output,
-where the found label names the exact car the customer selected, and every result
-carries a non-empty `front.driver.sku`.
+Observable end state: the hero HTML carries the finder and header-search hooks, the
+lookup prints a real make count, year count and the exact car label, and the header
+search prints Hilux generations newest first with none of another model.
 
 ## Gotchas
 
-- The picker is unmounted, not broken. `src/index.ts` returns early when no
-  `[data-cb-fitment]` element exists, so `window.ClickBlades` exists on the preview
-  page while no form does. A proof that clicks a picker does not exist yet.
 - `listYears` expands `yearFrom` to `yearTo`, so a 2015-2026 fitment answers 2015,
   2016 and so on. A year with no fitment returns an empty list, never a guess.
 - Two vehicles may share a make and model (Nissan Pulsar N14 hatch, 2 door and 4 door).
   Never assert by make and model alone; assert the returned `id` and `label`.
+- A chip whose `data-cb-make` or `data-cb-model` is missing silently selects nothing.
+  The attribute names are `data-cb-make` and `data-cb-model`, never `data-make`.
+- `matchVehicles` needs at least two characters and treats a 4-digit word as a model
+  year, not as text. A search for `Hilux 1975` is correctly empty.
+- `sections/cb-shop-by-make.liquid` has no `[data-cb-year-visual]`, so the generation
+  list stays absent there by design instead of erroring.
 - `indexProblems` in `src/fitment.ts` is the guard behind the picker: run
   `node scripts/build-catalog.mjs` before blaming a lookup, because a broken index
   fails there first.

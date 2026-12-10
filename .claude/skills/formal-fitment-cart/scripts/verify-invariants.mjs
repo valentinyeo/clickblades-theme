@@ -31,6 +31,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { CartError, buildCartAdd } from '../../../../src/cart.ts';
+import { decodeIndex } from '../../../../src/codec.ts';
 import { adaptorKeyFor, indexProblems } from '../../../../src/fitment.ts';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -151,7 +152,9 @@ function column(header, prefix) {
 }
 
 function loadIndex() {
-  return JSON.parse(readFileSync(INDEX_PATH, 'utf8'));
+  // The shipped file stores one compact row per vehicle; decode it into the
+  // same typed model the browser and the cart use before any invariant runs.
+  return decodeIndex(JSON.parse(readFileSync(INDEX_PATH, 'utf8')));
 }
 
 function roundMoney(value) {

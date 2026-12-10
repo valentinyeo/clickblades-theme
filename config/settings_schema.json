@@ -40,5 +40,16 @@
         "default": true
       }
     ]
+  },
+  {
+    "name": "Car Images",
+    "settings": [
+      {
+        "type": "text",
+        "id": "car_images_api_key",
+        "label": "CarImages API key",
+        "info": "Optional free or paid key from carimagesapi.com (5,000 free calls/mo). Leave blank to show clean car silhouettes."
+      }
+    ]
   }
 ]

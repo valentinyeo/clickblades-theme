@@ -1,8 +1,10 @@
 {%- comment -%}
   Car specific FAQs. The vehicle name is filled by Liquid from the product
   metafields and refreshed by assets/cb-app.js for a ?car= link.
+  No id="faqs" here: the generic cb-faq section owns that anchor, and a car page
+  rendering both bands would otherwise carry the id twice.
 {%- endcomment -%}
-<section class="cb-band" id="faqs">
+<section class="cb-band">
   <div class="cb-container cb-faq__inner">
     {% render 'cb-section-head',
       eyebrow: 'FAQs',

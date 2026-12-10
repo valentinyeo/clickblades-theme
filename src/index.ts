@@ -12,6 +12,7 @@ import { loadFitmentIndex, postCartAdd, readIndexUrl } from './cart-api.ts';
 import { createCartDrawer } from './cart-drawer.ts';
 import { mountFinder, showFinderStatus } from './finder.ts';
 import { findVehicles, listMakes, listModels, listYears } from './fitment.ts';
+import { mountHeaderSearch } from './header-search.ts';
 import { mountMakes } from './makes.ts';
 import { mountProductPage } from './product-page.ts';
 import type { CartAddResult, FitmentIndex, VehicleFitment } from './types.ts';
@@ -35,7 +36,11 @@ declare global {
 
 /** True when the page carries a surface that reads the fitment index. */
 function needsIndex(): boolean {
-  return document.querySelector('[data-cb-finder],[data-cb-makes],[data-cb-product]') !== null;
+  return (
+    document.querySelector(
+      '[data-cb-finder],[data-cb-makes],[data-cb-product],[data-cb-header-search],[data-cb-car-preview-host]',
+    ) !== null
+  );
 }
 
 /**
@@ -100,6 +105,7 @@ export function boot(): void {
     }
     loadIndex()
       .then((index) => {
+        mountHeaderSearch(index);
         mountMakes(index);
         mountFinder(index, {
           addKit,

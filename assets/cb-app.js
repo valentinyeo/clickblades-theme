@@ -1043,6 +1043,125 @@
     };
   }
 
+  // src/car-images.ts
+  var CAR_IMAGE_ENDPOINT = "https://carimagesapi.com/image";
+  var CAR_IMAGE_META = "cb-car-images-key";
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function readCarImagesKey(root = document) {
+    const meta = root.querySelector(`meta[name="${CAR_IMAGE_META}"]`);
+    return meta === null ? "" : meta.content.trim();
+  }
+  function buildCarImageUrl(request) {
+    const key = request.key.trim();
+    if (key === "") {
+      return null;
+    }
+    const width = Math.max(1, Math.round(request.width ?? 400));
+    const pairs = [
+      ["make", request.make],
+      ["model", request.model],
+      ["year", String(Math.round(request.year))],
+      ["view", "front34"],
+      ["width", String(width)],
+      ["format", "webp"],
+      ["key", key]
+    ];
+    const query = pairs.map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join("&");
+    return `${CAR_IMAGE_ENDPOINT}?${query}`;
+  }
+  function vehicleImageUrl(vehicle, key, width = 400) {
+    return buildCarImageUrl({
+      make: vehicle.make,
+      model: vehicle.model,
+      year: vehicle.yearTo,
+      key,
+      width
+    });
+  }
+  function svgNode(tag, attrs) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attrs)) {
+      node.setAttribute(name, value);
+    }
+    return node;
+  }
+  function carSilhouette(label) {
+    const svg = svgNode("svg", {
+      class: "cb-car-thumb__svg",
+      viewBox: "0 0 160 80",
+      role: "img",
+      "aria-label": `${label} silhouette`,
+      focusable: "false"
+    });
+    svg.append(
+      svgNode("ellipse", {
+        cx: "80",
+        cy: "70",
+        rx: "62",
+        ry: "5",
+        fill: "var(--cb-blue-soft)"
+      }),
+      svgNode("path", {
+        d: "M14 60c1-8 6-12 14-13l16-2 10-12c3-4 8-6 13-6h20c7 0 12 2 16 7l9 11 16 3c8 2 12 7 12 14v2H14z",
+        fill: "currentColor"
+      }),
+      svgNode("path", {
+        d: "M58 32l7-8c2-2 5-3 8-3h15c4 0 7 1 10 4l6 7z",
+        fill: "var(--cb-surface)",
+        opacity: "0.9"
+      }),
+      svgNode("path", {
+        d: "M94 21v11",
+        stroke: "currentColor",
+        "stroke-width": "2",
+        "stroke-linecap": "round",
+        opacity: "0.5"
+      }),
+      svgNode("circle", { cx: "46", cy: "60", r: "10", fill: "currentColor" }),
+      svgNode("circle", { cx: "46", cy: "60", r: "4", fill: "var(--cb-surface)" }),
+      svgNode("circle", { cx: "118", cy: "60", r: "10", fill: "currentColor" }),
+      svgNode("circle", { cx: "118", cy: "60", r: "4", fill: "var(--cb-surface)" })
+    );
+    return svg;
+  }
+  function createCarThumb(vehicle, key, width = 240) {
+    const container = make("div", {
+      class: "cb-car-thumb",
+      attrs: { "data-cb-car-thumb-size": String(width) }
+    });
+    const url = vehicleImageUrl(vehicle, key, width);
+    if (url === null) {
+      container.append(carSilhouette(vehicle.label));
+      return container;
+    }
+    const height = Math.round(width * 0.5);
+    const image = make("img", {
+      class: "cb-car-thumb__image",
+      attrs: {
+        src: url,
+        alt: vehicle.label,
+        width: String(width),
+        height: String(height),
+        loading: "lazy",
+        decoding: "async"
+      }
+    });
+    image.addEventListener(
+      "error",
+      () => {
+        image.replaceWith(carSilhouette(vehicle.label));
+      },
+      { once: true }
+    );
+    container.append(image);
+    return container;
+  }
+
+  // src/preview.ts
+  function previewPageHref(vehicle) {
+    return `/search?car=${encodeURIComponent(vehicle.id)}`;
+  }
+
   // src/finder.ts
   var FIND_MAKE_EVENT = "cb:find-make";
   function newestOf(vehicles) {
@@ -1135,6 +1254,11 @@
     if (frontKit !== void 0) {
       note.textContent = `From ${money(frontKit.aud)} AUD, delivered in Australia.`;
     }
+    const fullPage = make("a", {
+      class: "cb-btn cb-btn--primary cb-kit__full-page",
+      text: "View Full Product Page",
+      attrs: { href: previewPageHref(vehicle), "data-cb-full-page": vehicle.id }
+    });
     const card = make("div", {
       class: "cb-kit",
       children: [
@@ -1147,6 +1271,7 @@
           text: "Our team confirms this adaptor before the order ships, at no extra cost."
         }) : null,
         actions,
+        fullPage,
         note,
         notice.textContent === "" ? null : notice
       ]
@@ -1184,6 +1309,8 @@
       const search = qs("[data-cb-search]", root);
       const list = qs("[data-cb-suggestions]", root);
       const form = qs("[data-cb-finder-form]", root);
+      const yearVisual = qs("[data-cb-year-visual]", root);
+      const carImageKey = readCarImagesKey();
       if (makeSelect === null || modelSelect === null || yearSelect === null || result === null) {
         continue;
       }
@@ -1215,10 +1342,68 @@
         if (year !== "" && years.map(String).includes(year)) {
           yearSelect.value = year;
         }
+        renderGenerations();
+      };
+      const renderGenerations = () => {
+        if (yearVisual === null) {
+          return;
+        }
+        if (makeSelect.value === "" || modelSelect.value === "") {
+          yearVisual.replaceChildren();
+          show(yearVisual, false);
+          return;
+        }
+        const generations = findVehicles(index, {
+          make: makeSelect.value,
+          model: modelSelect.value
+        }).slice().sort(
+          (a, b) => b.yearTo - a.yearTo || b.yearFrom - a.yearFrom || a.label.localeCompare(b.label)
+        );
+        if (generations.length === 0) {
+          yearVisual.replaceChildren();
+          show(yearVisual, false);
+          return;
+        }
+        yearVisual.replaceChildren(
+          ...generations.map((vehicle) => {
+            const button = make("button", {
+              class: "cb-generation",
+              attrs: { type: "button", "data-cb-generation": vehicle.id }
+            });
+            button.append(
+              make("span", {
+                class: "cb-generation__body",
+                children: [
+                  make("span", { class: "cb-generation__name", text: vehicle.label }),
+                  make("span", {
+                    class: "cb-generation__sizes",
+                    text: sizeSummary(buildKitView(index, vehicle))
+                  })
+                ]
+              }),
+              createCarThumb(vehicle, carImageKey, 96)
+            );
+            button.addEventListener("click", () => {
+              selectGeneration(vehicle);
+            });
+            return make("li", { class: "cb-generation__item", children: [button] });
+          })
+        );
+        show(yearVisual, true);
+      };
+      const selectGeneration = (vehicle) => {
+        const years = [...yearSelect.options].map((option) => option.value);
+        const newest = String(vehicle.yearTo);
+        if (years.includes(newest)) {
+          yearSelect.value = newest;
+        }
+        showVehicle(vehicle);
+        result.scrollIntoView({ behavior: "smooth", block: "nearest" });
       };
       fillSelect(makeSelect, makes, makePlaceholder);
       fillSelect(modelSelect, [], modelPlaceholder);
       fillSelect(yearSelect, [], yearPlaceholder);
+      renderGenerations();
       makeSelect.addEventListener("change", () => {
         fillModels(makeSelect.value, "");
         fillYears("");
@@ -1349,6 +1534,187 @@
     }
   }
 
+  // src/header-search.ts
+  var MAX_HEADER_RESULTS = 8;
+  var MIN_TERM_LENGTH = 2;
+  var THUMB_WIDTH = 96;
+  function normaliseTerm(value) {
+    return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function vehicleText(vehicle) {
+    return normaliseTerm(
+      [vehicle.make, vehicle.model, vehicle.series, vehicle.body].filter((part) => part !== "").join(" ")
+    );
+  }
+  function matchesTerm(vehicle, tokens, text) {
+    const words = text.split(" ");
+    return tokens.every((token) => {
+      if (/^\d{4}$/.test(token)) {
+        const year = Number.parseInt(token, 10);
+        return year >= vehicle.yearFrom && year <= vehicle.yearTo;
+      }
+      return words.some(
+        (word) => word === token || token.length >= 3 && word.startsWith(token)
+      );
+    });
+  }
+  function rankOf(vehicle, term, text) {
+    const identity = normaliseTerm(`${vehicle.make} ${vehicle.model}`);
+    if (identity === term) {
+      return 0;
+    }
+    if (identity.startsWith(term)) {
+      return 1;
+    }
+    return text.startsWith(term) ? 2 : 3;
+  }
+  function matchVehicles(index, query, limit = MAX_HEADER_RESULTS) {
+    const term = normaliseTerm(query);
+    if (term.length < MIN_TERM_LENGTH) {
+      return [];
+    }
+    const tokens = term.split(" ").filter((token) => token !== "");
+    const scored = [];
+    for (const vehicle of index.vehicles) {
+      const text = vehicleText(vehicle);
+      if (!matchesTerm(vehicle, tokens, text)) {
+        continue;
+      }
+      scored.push({ vehicle, rank: rankOf(vehicle, term, text) });
+    }
+    scored.sort(
+      (a, b) => a.rank - b.rank || b.vehicle.yearTo - a.vehicle.yearTo || b.vehicle.yearFrom - a.vehicle.yearFrom || a.vehicle.label.localeCompare(b.vehicle.label)
+    );
+    return scored.slice(0, Math.max(0, limit)).map((entry) => entry.vehicle);
+  }
+  function resultRow(index, vehicle, key) {
+    const summary = sizeSummary(buildKitView(index, vehicle));
+    const button = make("button", {
+      class: "cb-header-result",
+      attrs: { type: "button", "data-cb-header-pick": vehicle.id }
+    });
+    button.append(
+      createCarThumb(vehicle, key, THUMB_WIDTH),
+      make("span", {
+        class: "cb-header-result__body",
+        children: [
+          make("span", { class: "cb-header-result__name", text: vehicle.label }),
+          make("span", { class: "cb-header-result__sizes", text: summary })
+        ]
+      })
+    );
+    return make("li", { class: "cb-header-result__item", children: [button] });
+  }
+  function arrowNav(event, buttons) {
+    const current = document.activeElement;
+    const at = buttons.findIndex((button) => button === current);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      (buttons[at + 1] ?? buttons[0])?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      (buttons[at - 1] ?? buttons[buttons.length - 1])?.focus();
+    }
+  }
+  function mountHeaderSearch(index) {
+    const form = qs("[data-cb-header-search]");
+    const input = qs("[data-cb-header-input]");
+    const list = qs("[data-cb-header-results]");
+    if (form === null || input === null || list === null || form.dataset["cbMounted"] === "true") {
+      return;
+    }
+    form.dataset["cbMounted"] = "true";
+    const key = readCarImagesKey();
+    let shown = [];
+    const close = () => {
+      shown = [];
+      list.replaceChildren();
+      show(list, false);
+    };
+    const open = (query) => {
+      const matches2 = matchVehicles(index, query);
+      shown = matches2;
+      if (matches2.length === 0) {
+        close();
+        return;
+      }
+      list.replaceChildren(...matches2.map((vehicle) => resultRow(index, vehicle, key)));
+      show(list, true);
+    };
+    const go = (vehicle) => {
+      close();
+      input.value = "";
+      window.location.assign(previewPageHref(vehicle));
+    };
+    input.addEventListener("input", () => {
+      open(input.value);
+    });
+    input.addEventListener("focus", () => {
+      if (input.value.trim().length >= MIN_TERM_LENGTH) {
+        open(input.value);
+      }
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        close();
+        return;
+      }
+      if (event.key === "ArrowDown") {
+        const first = qs("button", list);
+        if (first !== null) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+    list.addEventListener("keydown", (event) => {
+      const buttons = [...list.querySelectorAll("button")];
+      if (event.key === "Escape") {
+        input.focus();
+        close();
+        return;
+      }
+      arrowNav(event, buttons);
+    });
+    onClick(list, (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const button = target.closest("[data-cb-header-pick]");
+      if (button === null) {
+        return;
+      }
+      const vehicle = shown.find((entry) => entry.id === button.dataset["cbHeaderPick"]);
+      if (vehicle !== void 0) {
+        go(vehicle);
+      }
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const term = input.value.trim();
+      if (term === "") {
+        window.location.assign("/search");
+        return;
+      }
+      const matches2 = matchVehicles(index, term);
+      const only = matches2.length === 1 ? matches2[0] : void 0;
+      if (only !== void 0) {
+        go(only);
+        return;
+      }
+      close();
+      window.location.assign(`/search?q=${encodeURIComponent(term)}`);
+    });
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      if (target instanceof Node && (form.contains(target) || list.contains(target))) {
+        return;
+      }
+      close();
+    });
+  }
+
   // src/makes.ts
   function mountMakes(index) {
     const roots = qsa("[data-cb-makes]");
@@ -1421,6 +1787,16 @@
   }
 
   // src/product-page.ts
+  var KIT_CHOOSER_LABELS = {
+    front: "Front Only",
+    "front-rear": "Front + Rear",
+    rear: "Rear Only"
+  };
+  var KIT_PILL_LABELS = {
+    front: "Front only kit",
+    "front-rear": "Front + rear kit",
+    rear: "Rear only kit"
+  };
   function isRecord2(value) {
     return typeof value === "object" && value !== null;
   }
@@ -1434,7 +1810,13 @@
     if (typeof id !== "number" || typeof title !== "string" || typeof price !== "number") {
       return null;
     }
-    return { id, title, price };
+    const compareAt = raw["compareAt"];
+    return {
+      id,
+      title,
+      price,
+      compareAt: typeof compareAt === "number" && compareAt > price ? compareAt : 0
+    };
   }
   function readPayload(raw) {
     if (!isRecord2(raw)) {
@@ -1468,20 +1850,26 @@
     return "front";
   }
   function resolveVehicle(index, payload) {
-    const wanted = new URLSearchParams(window.location.search).get("car") ?? payload.fitmentId;
-    if (wanted !== "") {
-      const byId = index.vehicles.find((vehicle) => vehicle.id === wanted);
+    const requestedId = new URLSearchParams(window.location.search).get("car")?.trim() ?? "";
+    if (requestedId !== "") {
+      const byId = index.vehicles.find((vehicle) => vehicle.id === requestedId);
       if (byId !== void 0) {
-        return byId;
+        return { vehicle: byId, requestedId, matchedRequest: true };
+      }
+    }
+    if (payload.fitmentId !== "") {
+      const byFitment = index.vehicles.find((vehicle) => vehicle.id === payload.fitmentId);
+      if (byFitment !== void 0) {
+        return { vehicle: byFitment, requestedId, matchedRequest: false };
       }
     }
     if (payload.handle !== "") {
       const byHandle = index.vehicles.find((vehicle) => kitHandle(vehicle) === payload.handle);
       if (byHandle !== void 0) {
-        return byHandle;
+        return { vehicle: byHandle, requestedId, matchedRequest: false };
       }
     }
-    return null;
+    return { vehicle: null, requestedId, matchedRequest: false };
   }
   function renderSizes(view) {
     const rows = view.lines.map(
@@ -1565,6 +1953,27 @@
       }
       const index = DIAGRAM_ROWS[name] ?? 0;
       group.setAttribute("transform", `translate(0 ${String(index * 46)})`);
+    }
+  }
+  function renderStageSizes(view) {
+    const host = qs("[data-cb-stage-sizes]");
+    if (host === null) {
+      return;
+    }
+    host.replaceChildren(
+      ...view.lines.map(
+        (line) => make("span", {
+          class: "cb-stage__size",
+          text: `${line.position} ${String(line.sizeIn)} in / ${String(line.mm)} mm`
+        })
+      )
+    );
+    show(host, view.lines.length > 0);
+  }
+  function renderKitPill(view, key) {
+    const pill = qs("[data-cb-kit-pill]");
+    if (pill !== null) {
+      pill.textContent = KIT_PILL_LABELS[key];
     }
   }
   function renderPickSlip(view) {
@@ -1662,7 +2071,64 @@
     });
     slot.replaceChildren(frame);
   }
+  function renderFittingSteps(view) {
+    const list = qs("[data-cb-fitting-steps]");
+    if (list !== null) {
+      const front = view.frontAdaptor;
+      const rear = view.rearAdaptor;
+      const frontName = front === null ? "front connector" : `${front.label} (${front.code.toUpperCase()})`;
+      const steps = [
+        `Lift the wiper arm off the glass and press the release tab to slide the old blade off.`,
+        `Click the ${frontName} front connector onto the arm until it locks. No tools.`,
+        rear === null ? "Lower the blade to the glass and run the wipers once before you drive." : `Repeat at the rear with the ${rear.label} (${rear.code.toUpperCase()}) connector, then run the wipers once.`
+      ];
+      list.replaceChildren(...steps.map((text) => make("li", { text })));
+    }
+    const title = qs("[data-cb-fitting-title]");
+    if (title !== null) {
+      title.textContent = `Fitting guide for ${view.vehicle.label}`;
+    }
+  }
+  function renderSpecs(view) {
+    const host = qs("[data-cb-spec-body]");
+    if (host === null) {
+      return;
+    }
+    const cards = view.lines.map(
+      (line) => make("div", {
+        class: "cb-spec",
+        children: [
+          make("span", { class: "cb-spec__name", text: line.position }),
+          make("span", { text: `${String(line.sizeIn)} in / ${String(line.mm)} mm` }),
+          make("span", { children: [make("code", { text: line.sku })] })
+        ]
+      })
+    );
+    const adaptorCard = (name, code, label) => make("div", {
+      class: "cb-spec",
+      children: [
+        make("span", { class: "cb-spec__name", text: name }),
+        make("span", { text: label }),
+        make("span", { children: [make("code", { text: code === "" ? "TBC" : code.toUpperCase() })] })
+      ]
+    });
+    cards.push(
+      adaptorCard(
+        "Front adaptor",
+        view.frontAdaptor?.code ?? "",
+        view.frontAdaptor?.label ?? "Needs staff check"
+      )
+    );
+    if (view.rearAdaptor !== null) {
+      cards.push(adaptorCard("Rear adaptor", view.rearAdaptor.code, view.rearAdaptor.label));
+    }
+    host.replaceChildren(...cards);
+  }
   function renderRelated(index, view, finderPage) {
+    const heading = qs("[data-cb-related-heading]");
+    if (heading !== null) {
+      heading.textContent = `More ${view.vehicle.make} models`;
+    }
     const list = qs("[data-cb-related]");
     if (list === null) {
       return;
@@ -1698,69 +2164,86 @@
       node.textContent = view.vehicle.label;
     }
   }
-  function renderKitCards(view, variants) {
-    const container = qs("[data-cb-kits]");
-    if (container === null) {
+  function renderBreadcrumb(view, finderPage) {
+    const nav = qs("[data-cb-breadcrumb]");
+    if (nav === null) {
       return;
     }
-    const variantFor = (key) => variants.find((variant) => kitKeyOf(variant.title) === key);
-    const priceFor = (key) => {
-      const variant = variantFor(key);
-      if (variant !== void 0) {
-        return variant.price;
-      }
-      return view.kits.find((kit) => kit.key === key)?.aud ?? 0;
-    };
-    const detailFor = (key) => {
-      const kit = view.kits.find((entry) => entry.key === key);
-      if (kit === void 0) {
-        return "";
-      }
-      return `${String(kit.lineCount)} blade${kit.lineCount === 1 ? "" : "s"}`;
-    };
-    const cards = [];
-    for (const kit of view.kits) {
-      const variant = variantFor(kit.key);
-      const rearOnly = kit.key === "rear";
-      if (!rearOnly && !view.bound && variant === void 0) {
-        continue;
-      }
-      const locked = rearOnly && !view.bound;
-      const inputId = `cb-kit-${kit.key}`;
-      const checked = cards.length === 0 && !locked;
-      cards.push(
-        make("div", {
-          class: locked ? "cb-kit-card cb-kit-card--locked" : "cb-kit-card",
-          children: [
-            make("input", {
-              class: "cb-kit-card__input",
-              attrs: {
-                type: "radio",
-                name: "id",
-                id: inputId,
-                value: variant === void 0 ? "" : String(variant.id),
-                "data-cb-kit-key": kit.key,
-                ...checked ? { checked: "checked" } : {},
-                ...locked ? { disabled: "disabled" } : {}
-              }
-            }),
-            make("label", {
-              class: "cb-kit-card__body",
-              attrs: { for: inputId },
-              children: [
-                make("span", { class: "cb-kit-card__title", text: KIT_LABELS[kit.key] }),
-                make("span", {
-                  class: "cb-kit-card__meta",
-                  text: locked ? "Ships with the front and rear kit for now" : detailFor(kit.key)
-                }),
-                make("span", { class: "cb-kit-card__price", text: money(priceFor(kit.key)) })
-              ]
-            })
-          ]
-        })
-      );
+    const { make: makeName, model } = view.vehicle;
+    nav.replaceChildren(
+      make("ol", {
+        attrs: { role: "list" },
+        children: [
+          make("li", {
+            children: [make("a", { text: "Home", attrs: { href: "/" } })]
+          }),
+          make("li", {
+            children: [
+              make("a", {
+                text: makeName,
+                attrs: { href: `${finderPage}?make=${encodeURIComponent(makeName)}` }
+              })
+            ]
+          }),
+          make("li", {
+            children: [
+              make("a", {
+                text: model,
+                attrs: {
+                  href: `${finderPage}?make=${encodeURIComponent(makeName)}&model=${encodeURIComponent(model)}`
+                }
+              })
+            ]
+          }),
+          make("li", {
+            text: `${makeName} ${model} Wipers`,
+            attrs: { "aria-current": "page" }
+          })
+        ]
+      })
+    );
+  }
+  function renderVehicleCard(view) {
+    const thumb = qs("[data-cb-car-thumb]");
+    if (thumb !== null) {
+      thumb.replaceChildren(createCarThumb(view.vehicle, readCarImagesKey(), 320));
     }
-    container.replaceChildren(...cards);
+    const title = qs("[data-cb-vehicle-card-title]");
+    if (title !== null) {
+      title.textContent = view.vehicle.label;
+    }
+  }
+  function variantFor(variants, key) {
+    return variants.find((variant) => kitKeyOf(variant.title) === key);
+  }
+  function priceFor(view, variants, key) {
+    const variant = variantFor(variants, key);
+    if (variant !== void 0) {
+      return variant.price;
+    }
+    return view.kits.find((kit) => kit.key === key)?.aud ?? 0;
+  }
+  function chooserLabel(kit) {
+    return `${KIT_CHOOSER_LABELS[kit.key]} \xB7 ${money(kit.aud)}`;
+  }
+  function renderKitChooser(view, variants) {
+    const select = qs("[data-cb-kit-select]");
+    if (select === null) {
+      return;
+    }
+    select.replaceChildren(
+      ...view.kits.map((kit) => {
+        const variant = variantFor(variants, kit.key);
+        return make("option", {
+          text: chooserLabel(kit),
+          attrs: {
+            value: variant === void 0 ? "" : String(variant.id),
+            "data-cb-kit-key": kit.key
+          }
+        });
+      })
+    );
+    select.selectedIndex = 0;
   }
   function mountProductPage(index, deps) {
     const root = qs("[data-cb-product]");
@@ -1784,12 +2267,29 @@
     if (payload === null) {
       return;
     }
-    const vehicle = resolveVehicle(index, payload);
-    if (vehicle === null) {
+    const resolution = resolveVehicle(index, payload);
+    const host = qs("[data-cb-car-preview-host]");
+    const searchSection = qs("[data-cb-search-section]");
+    if (resolution.vehicle === null) {
+      if (resolution.requestedId !== "") {
+        show(host, false);
+        show(searchSection, true);
+        const note = qs("[data-cb-car-preview-note]");
+        if (note !== null) {
+          note.textContent = `We could not find that car (${resolution.requestedId}). Search by make, model or year below, or use Find Your Car.`;
+          show(note, true);
+        }
+      }
       return;
     }
+    const vehicle = resolution.vehicle;
     const view = buildKitView(index, vehicle);
     const finderPage = data(root, "cbFinderPage") || "/pages/shop-by-make";
+    if (resolution.matchedRequest) {
+      show(host, true);
+      show(searchSection, false);
+      document.documentElement.dataset["cbCarPreview"] = vehicle.id;
+    }
     const title = qs("[data-cb-kit-title]");
     if (title !== null) {
       title.textContent = `Wiper Blades for ${vehicle.label}`;
@@ -1799,8 +2299,13 @@
       sizes.replaceChildren(renderSizes(view));
     }
     renderDiagram(view);
+    renderStageSizes(view);
     renderVehicleName(view);
-    renderKitCards(view, payload.variants);
+    renderVehicleCard(view);
+    renderBreadcrumb(view, finderPage);
+    renderSpecs(view);
+    renderFittingSteps(view);
+    renderKitChooser(view, payload.variants);
     renderKitImage(view);
     renderVideo(view);
     renderRelated(index, view, finderPage);
@@ -1821,27 +2326,37 @@
       }
     };
     const price = qs("[data-cb-price]");
+    const compare = qs("[data-cb-compare]");
+    const save = qs("[data-cb-save]");
+    const select = qs("[data-cb-kit-select]");
     const selectedKey = () => {
-      const checked = qs('[data-cb-kits] input[name="id"]:checked', root);
-      const key = checked?.dataset["cbKitKey"];
+      const key = select?.selectedOptions[0]?.dataset["cbKitKey"];
       return key === "front-rear" || key === "rear" ? key : "front";
     };
     const selectedVariantId = () => {
-      const checked = qs('[data-cb-kits] input[name="id"]:checked', root);
-      const parsed = Number.parseInt(checked?.value ?? "", 10);
+      const parsed = Number.parseInt(select?.value ?? "", 10);
       return Number.isInteger(parsed) ? parsed : 0;
     };
     const showPrice = () => {
-      if (price === null) {
-        return;
-      }
       const key = selectedKey();
-      const variant = payload.variants.find((entry) => kitKeyOf(entry.title) === key);
-      const amount = variant?.price ?? view.kits.find((kit) => kit.key === key)?.aud ?? 0;
-      price.textContent = money(amount);
+      const amount = priceFor(view, payload.variants, key);
+      if (price !== null) {
+        price.textContent = money(amount);
+      }
+      const variant = variantFor(payload.variants, key);
+      const was = variant?.compareAt ?? 0;
+      if (compare !== null) {
+        compare.textContent = was > amount ? money(was) : "";
+        show(compare, was > amount);
+      }
+      if (save !== null) {
+        const saved = was - amount;
+        save.textContent = saved > 0 ? `Save ${money(saved)}` : "";
+        show(save, saved > 0);
+      }
+      renderKitPill(view, key);
     };
-    const kits = qs("[data-cb-kits]", root);
-    kits?.addEventListener("change", () => {
+    select?.addEventListener("change", () => {
       showPrice();
       renderPickSlipInto(view, selectedKey());
     });
@@ -1871,7 +2386,9 @@
         return;
       }
       if (body === null) {
-        say("Open this kit from its own page to order it. Find your car and we will take you there.");
+        say(
+          `This exact ${vehicle.label} kit is not open for online ordering yet. Call or email us and our Australian team will confirm and dispatch it today.`
+        );
         return;
       }
       const button = qs("[data-cb-add]", root);
@@ -1887,9 +2404,24 @@
         button?.removeAttribute("disabled");
       });
     });
-    renderPickSlipInto(view, view.kits.some((kit) => kit.key === "front-rear") ? "front-rear" : "front");
+    const modal = qs("[data-cb-video-modal]");
+    const openVideo = qs("[data-cb-video-open]");
+    if (modal !== null && openVideo !== null && typeof modal.showModal === "function") {
+      onClick(openVideo, () => {
+        modal.showModal();
+      });
+      onClick(qs("[data-cb-video-close]"), () => {
+        modal.close();
+      });
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) {
+          modal.close();
+        }
+      });
+    }
+    renderPickSlipInto(view, selectedKey());
   }
-  function renderPickSlipInto(view, key = "front-rear") {
+  function renderPickSlipInto(view, key) {
     const body = qs("[data-cb-pick-slip-body]");
     if (body === null) {
       return;
@@ -1907,7 +2439,9 @@
 
   // src/index.ts
   function needsIndex() {
-    return document.querySelector("[data-cb-finder],[data-cb-makes],[data-cb-product]") !== null;
+    return document.querySelector(
+      "[data-cb-finder],[data-cb-makes],[data-cb-product],[data-cb-header-search],[data-cb-car-preview-host]"
+    ) !== null;
   }
   function indexUrl() {
     const url = readIndexUrl();
@@ -1953,6 +2487,7 @@
         return;
       }
       loadIndex().then((index) => {
+        mountHeaderSearch(index);
         mountMakes(index);
         mountFinder(index, {
           addKit,

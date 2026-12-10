@@ -1,9 +1,11 @@
 {%- comment -%}
   Search results.
 {%- endcomment -%}
-<section class="cb-band">
+<section class="cb-band" data-cb-search-section>
   <div class="cb-container">
     <h1 class="cb-section-head__title">{{ 'general.search' | t }}</h1>
+
+    <p class="cb-note cb-note--warn" data-cb-car-preview-note role="status" hidden></p>
 
     <form class="cb-search-form" action="{{ routes.search_url }}" method="get" role="search">
       <label class="cb-field cb-field--search">

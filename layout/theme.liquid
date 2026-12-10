@@ -21,6 +21,13 @@
       /assets/ path is a 404 on a live store and the theme linter blocks it.
     {%- endcomment -%}
     <meta name="cb-fitment-index-url" content="{{ 'cb-fitment-index.json' | asset_url }}">
+    {%- comment -%}
+      Optional car photo key. assets/cb-app.js reads this meta tag and asks for
+      a front-three-quarter photo only when a key is set; with no key every car
+      tile shows the drawn silhouette instead. The key is publishable, so it is
+      safe in page source.
+    {%- endcomment -%}
+    <meta name="cb-car-images-key" content="{{ settings.car_images_api_key | default: '' | escape }}">
     <link rel="canonical" href="{{ canonical_url }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

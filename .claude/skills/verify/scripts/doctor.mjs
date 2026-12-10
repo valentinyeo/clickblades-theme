@@ -237,13 +237,17 @@ async function checkCart() {
     return;
   }
   let cart;
+  let codec;
   try {
     cart = await import(new URL('../../../../src/cart.ts', import.meta.url).href);
+    codec = await import(new URL('../../../../src/codec.ts', import.meta.url).href);
   } catch (error) {
     skip('cart-guard', `cannot import src/cart.ts without type stripping: ${String(error.code ?? error.message).slice(0, 80)}`);
     return;
   }
-  const index = JSON.parse(read('assets/cb-fitment-index.json'));
+  // The shipped index stores compact rows; decode it into the typed model the
+  // browser and the cart read before driving the guard.
+  const index = codec.decodeIndex(JSON.parse(read('assets/cb-fitment-index.json')));
   const vehicle = index.vehicles[0];
   if (vehicle === undefined) {
     fail('cart-guard', 'the index has no vehicles to drive');
