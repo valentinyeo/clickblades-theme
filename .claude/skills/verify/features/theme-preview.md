@@ -9,7 +9,9 @@ skill never touches it.
 
 - List the store's themes and confirm `#189884399866` is present and unpublished.
 - Push the branch to `#189884399866` without publishing it, through `npm run push`, so
-  the push always ends with the validated 1-click preview link.
+  the push always ends with the validated 1-click preview link. The push ignores
+  `config/settings_data.json` by default, so it cannot overwrite the merchant's Theme
+  Customizer settings; `--include-settings` is the only way to send that file.
 - Open the 1-click preview at
   `https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview`.
 - Drive the pushed theme in Chromium at 390x844 and 1440x900 with
@@ -68,6 +70,10 @@ token stylesheet is a broken push.
   shop also falls back to the published theme without a warning, which is why
   `report.txt` names the id that was asked for.
 - `shopify theme push` without `--theme` targets the published theme. Always pass the id.
+- `npm run push` passes `--ignore config/settings_data.json`, so a code push never wipes
+  a setting the merchant saved in the Shopify editor, such as `car_images_api_key`.
+  `--include-settings` is the only override, and only when the change really is a
+  settings change.
 - The theme is a single layout with header and footer groups. Pushing one section file
   (`--only sections/cb-hero.liquid`) is enough to see a section change, but pushing the
   layout needs the whole theme.

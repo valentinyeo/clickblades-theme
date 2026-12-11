@@ -154,6 +154,11 @@ function resolveVehicle(index: FitmentIndex, payload: ProductPayload): Resolutio
   return { vehicle: null, requestedId, matchedRequest: false };
 }
 
+/**
+ * The Sizes and SKUs table. On a phone the five columns need more room than the
+ * card has, so the table sits in `.cb-sizes__scroll` and scrolls sideways
+ * inside it instead of breaking headers such as "Position" mid-word.
+ */
 function renderSizes(view: KitView): HTMLElement {
   const rows = view.lines.map((line) =>
     make('tr', {
@@ -173,27 +178,32 @@ function renderSizes(view: KitView): HTMLElement {
       ],
     }),
   );
-  return make('table', {
-    class: 'cb-sizes',
+  return make('div', {
+    class: 'cb-sizes__scroll',
     children: [
-      make('caption', {
-        class: 'cb-sizes__caption',
-        text: `Blades in the box for ${view.vehicle.label}`,
-      }),
-      make('thead', {
+      make('table', {
+        class: 'cb-sizes',
         children: [
-          make('tr', {
+          make('caption', {
+            class: 'cb-sizes__caption',
+            text: `Blades in the box for ${view.vehicle.label}`,
+          }),
+          make('thead', {
             children: [
-              make('th', { text: 'Position', attrs: { scope: 'col' } }),
-              make('th', { text: 'Length', attrs: { scope: 'col' } }),
-              make('th', { text: 'Metric', attrs: { scope: 'col' } }),
-              make('th', { text: 'SKU', attrs: { scope: 'col' } }),
-              make('th', { text: 'Connector', attrs: { scope: 'col' } }),
+              make('tr', {
+                children: [
+                  make('th', { text: 'Position', attrs: { scope: 'col' } }),
+                  make('th', { text: 'Length', attrs: { scope: 'col' } }),
+                  make('th', { text: 'Metric', attrs: { scope: 'col' } }),
+                  make('th', { text: 'SKU', attrs: { scope: 'col' } }),
+                  make('th', { text: 'Connector', attrs: { scope: 'col' } }),
+                ],
+              }),
             ],
           }),
+          make('tbody', { children: rows }),
         ],
       }),
-      make('tbody', { children: rows }),
     ],
   });
 }
@@ -303,22 +313,27 @@ function renderPickSlip(view: KitView): HTMLElement {
         class: 'cb-pickslip__ref',
         text: `Pick for ${view.vehicle.label} · warehouse AUD`,
       }),
-      make('table', {
-        class: 'cb-sizes cb-sizes--tight',
+      make('div', {
+        class: 'cb-sizes__scroll',
         children: [
-          make('thead', {
+          make('table', {
+            class: 'cb-sizes cb-sizes--tight',
             children: [
-              make('tr', {
+              make('thead', {
                 children: [
-                  make('th', { text: 'Position', attrs: { scope: 'col' } }),
-                  make('th', { text: 'SKU', attrs: { scope: 'col' } }),
-                  make('th', { text: 'Length', attrs: { scope: 'col' } }),
-                  make('th', { text: 'Adaptor', attrs: { scope: 'col' } }),
+                  make('tr', {
+                    children: [
+                      make('th', { text: 'Position', attrs: { scope: 'col' } }),
+                      make('th', { text: 'SKU', attrs: { scope: 'col' } }),
+                      make('th', { text: 'Length', attrs: { scope: 'col' } }),
+                      make('th', { text: 'Adaptor', attrs: { scope: 'col' } }),
+                    ],
+                  }),
                 ],
               }),
+              make('tbody', { children: rows }),
             ],
           }),
-          make('tbody', { children: rows }),
         ],
       }),
     ],
@@ -539,7 +554,10 @@ function renderBreadcrumb(view: KitView, finderPage: string): void {
 function renderVehicleCard(view: KitView): void {
   const thumb = qs<HTMLElement>('[data-cb-car-thumb]');
   if (thumb !== null) {
-    thumb.replaceChildren(createCarThumb(view.vehicle, readCarImagesKey(), 320));
+    // The one photo on the page a shopper sees without scrolling, so it loads
+    // eagerly. On a 390px phone the card sits above the fold and a lazy photo
+    // only starts downloading after the layout settles.
+    thumb.replaceChildren(createCarThumb(view.vehicle, readCarImagesKey(), 320, true));
   }
   const title = qs<HTMLElement>('[data-cb-vehicle-card-title]');
   if (title !== null) {

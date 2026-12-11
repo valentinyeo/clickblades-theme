@@ -128,8 +128,18 @@ export function carSilhouette(label: string): SVGSVGElement {
  * One car thumbnail: a real photo when the merchant set a key, otherwise the
  * silhouette. A photo that fails to load swaps itself for the silhouette in
  * place, so a bad key or a missing model never leaves a broken tile.
+ *
+ * `eager` is for the one photo a shopper sees without scrolling, the vehicle
+ * card on a car page. Everywhere else, such as the header search dropdown and
+ * the step 3 generation list, the photo stays lazy so a list of ten cars does
+ * not spend ten photo calls before anyone looks at them.
  */
-export function createCarThumb(vehicle: VehicleFitment, key: string, width = 240): HTMLElement {
+export function createCarThumb(
+  vehicle: VehicleFitment,
+  key: string,
+  width = 240,
+  eager = false,
+): HTMLElement {
   const container = make('div', {
     class: 'cb-car-thumb',
     attrs: { 'data-cb-car-thumb-size': String(width) },
@@ -147,10 +157,16 @@ export function createCarThumb(vehicle: VehicleFitment, key: string, width = 240
       alt: vehicle.label,
       width: String(width),
       height: String(height),
-      loading: 'lazy',
+      loading: eager ? 'eager' : 'lazy',
+      ...(eager ? { fetchpriority: 'high' } : {}),
       decoding: 'async',
     },
   });
+  if (eager) {
+    // The attribute is the contract for the browser; the property is what a
+    // reader of the DOM sees, and both must say the same thing.
+    image.fetchPriority = 'high';
+  }
   image.addEventListener(
     'error',
     () => {

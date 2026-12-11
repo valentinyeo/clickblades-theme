@@ -1434,7 +1434,7 @@
     );
     return svg;
   }
-  function createCarThumb(vehicle, key, width = 240) {
+  function createCarThumb(vehicle, key, width = 240, eager = false) {
     const container = make("div", {
       class: "cb-car-thumb",
       attrs: { "data-cb-car-thumb-size": String(width) }
@@ -1452,10 +1452,14 @@
         alt: vehicle.label,
         width: String(width),
         height: String(height),
-        loading: "lazy",
+        loading: eager ? "eager" : "lazy",
+        ...eager ? { fetchpriority: "high" } : {},
         decoding: "async"
       }
     });
+    if (eager) {
+      image.fetchPriority = "high";
+    }
     image.addEventListener(
       "error",
       () => {
@@ -2195,27 +2199,32 @@
         ]
       })
     );
-    return make("table", {
-      class: "cb-sizes",
+    return make("div", {
+      class: "cb-sizes__scroll",
       children: [
-        make("caption", {
-          class: "cb-sizes__caption",
-          text: `Blades in the box for ${view.vehicle.label}`
-        }),
-        make("thead", {
+        make("table", {
+          class: "cb-sizes",
           children: [
-            make("tr", {
+            make("caption", {
+              class: "cb-sizes__caption",
+              text: `Blades in the box for ${view.vehicle.label}`
+            }),
+            make("thead", {
               children: [
-                make("th", { text: "Position", attrs: { scope: "col" } }),
-                make("th", { text: "Length", attrs: { scope: "col" } }),
-                make("th", { text: "Metric", attrs: { scope: "col" } }),
-                make("th", { text: "SKU", attrs: { scope: "col" } }),
-                make("th", { text: "Connector", attrs: { scope: "col" } })
+                make("tr", {
+                  children: [
+                    make("th", { text: "Position", attrs: { scope: "col" } }),
+                    make("th", { text: "Length", attrs: { scope: "col" } }),
+                    make("th", { text: "Metric", attrs: { scope: "col" } }),
+                    make("th", { text: "SKU", attrs: { scope: "col" } }),
+                    make("th", { text: "Connector", attrs: { scope: "col" } })
+                  ]
+                })
               ]
-            })
+            }),
+            make("tbody", { children: rows })
           ]
-        }),
-        make("tbody", { children: rows })
+        })
       ]
     });
   }
@@ -2308,22 +2317,27 @@
           class: "cb-pickslip__ref",
           text: `Pick for ${view.vehicle.label} \xB7 warehouse AUD`
         }),
-        make("table", {
-          class: "cb-sizes cb-sizes--tight",
+        make("div", {
+          class: "cb-sizes__scroll",
           children: [
-            make("thead", {
+            make("table", {
+              class: "cb-sizes cb-sizes--tight",
               children: [
-                make("tr", {
+                make("thead", {
                   children: [
-                    make("th", { text: "Position", attrs: { scope: "col" } }),
-                    make("th", { text: "SKU", attrs: { scope: "col" } }),
-                    make("th", { text: "Length", attrs: { scope: "col" } }),
-                    make("th", { text: "Adaptor", attrs: { scope: "col" } })
+                    make("tr", {
+                      children: [
+                        make("th", { text: "Position", attrs: { scope: "col" } }),
+                        make("th", { text: "SKU", attrs: { scope: "col" } }),
+                        make("th", { text: "Length", attrs: { scope: "col" } }),
+                        make("th", { text: "Adaptor", attrs: { scope: "col" } })
+                      ]
+                    })
                   ]
-                })
+                }),
+                make("tbody", { children: rows })
               ]
-            }),
-            make("tbody", { children: rows })
+            })
           ]
         })
       ]
@@ -2520,7 +2534,7 @@
   function renderVehicleCard(view) {
     const thumb = qs("[data-cb-car-thumb]");
     if (thumb !== null) {
-      thumb.replaceChildren(createCarThumb(view.vehicle, readCarImagesKey(), 320));
+      thumb.replaceChildren(createCarThumb(view.vehicle, readCarImagesKey(), 320, true));
     }
     const title = qs("[data-cb-vehicle-card-title]");
     if (title !== null) {

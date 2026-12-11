@@ -1601,6 +1601,10 @@ canvas {
 
 .cb-product__buy {
   display: grid;
+  /* One column that may shrink: the pick slip nested here holds a four column
+     table, and a track sized to its widest child would push the phone page
+     past 390px the moment that table is opened. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--cb-space-3);
   background: var(--cb-surface);
   border: 1px solid var(--cb-border);
@@ -1738,6 +1742,8 @@ canvas {
 }
 
 .cb-pickslip-details {
+  min-width: 0;
+  max-width: 100%;
   border: 1px dashed var(--cb-border);
   border-radius: var(--cb-radius-md);
   padding: var(--cb-space-3);
@@ -1801,6 +1807,12 @@ canvas {
 
 .cb-sizes code {
   font-size: var(--cb-text-xs);
+}
+
+/* The Sizes and SKUs table and the warehouse pick slip scroll inside this box on
+   a phone, so five columns never squeeze a header into "Posit / ion". */
+.cb-sizes__scroll {
+  max-width: 100%;
 }
 
 .cb-adaptor__body {
@@ -2740,14 +2752,25 @@ html[data-cb-car-preview] .cb-faq-section {
     min-width: 620px;
   }
 
-  .cb-sizes {
-    table-layout: fixed;
+  .cb-sizes__scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
-  .cb-sizes th,
-  .cb-sizes td {
+  /* A cell holds a word such as "Passenger" or a SKU that has no break point a
+     reader wants, so the table keeps its columns and scrolls instead. */
+  .cb-sizes__scroll .cb-sizes {
+    width: auto;
+    min-width: 100%;
+    table-layout: auto;
+  }
+
+  .cb-sizes__scroll .cb-sizes th,
+  .cb-sizes__scroll .cb-sizes td {
     padding: var(--cb-space-2);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
 
   .cb-cart-page__foot {

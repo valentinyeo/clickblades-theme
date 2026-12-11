@@ -9,6 +9,7 @@
  *   node scripts/push-theme.mjs --theme 189884399866
  *   node scripts/push-theme.mjs --theme 189884399866 --allow-live
  *   node scripts/push-theme.mjs --theme 189884399866 --only sections/cb-hero.liquid
+ *   node scripts/push-theme.mjs --theme 189884399866 --include-settings
  *
  * Flags:
  *   --theme <id>     required, the numeric Shopify theme id to push
@@ -16,6 +17,10 @@
  *   --allow-live     allow the push to land on the live theme
  *   --only <path>    push a single path, repeatable
  *   --label <text>   Markdown link text, defaults to "Preview Click Blades"
+ *   --include-settings  also push config/settings_data.json, which holds the
+ *                       merchant's Theme Customizer settings. Off by default:
+ *                       pushing theme code must never overwrite a live
+ *                       car_images_api_key or any other merchant setting.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -36,11 +41,21 @@ import {
 const EXIT_USAGE = 2;
 const EXIT_PUSH_FAILED = 1;
 
+/**
+ * The merchant's Theme Customizer settings live here. A push that carries this
+ * file replaces whatever the merchant saved in the Shopify editor, including
+ * `car_images_api_key`, so it is ignored unless someone asks for it.
+ */
+export const SETTINGS_DATA_PATH = 'config/settings_data.json';
+
 const USAGE = `Usage:
-  node scripts/push-theme.mjs --theme <id> [--store <host>] [--allow-live] [--only <path>]... [--label <text>]
+  node scripts/push-theme.mjs --theme <id> [--store <host>] [--allow-live] [--only <path>]... [--label <text>] [--include-settings]
 
 Pushes the theme with the Shopify CLI and prints the direct 1-click preview link:
-  https://<store>/admin/themes/<id>/preview`;
+  https://<store>/admin/themes/<id>/preview
+
+config/settings_data.json is ignored by default, so a code push never overwrites
+the merchant's Theme Customizer settings. Pass --include-settings to push it.`;
 
 /** Prefer the user-installed Shopify CLI, fall back to whatever is on PATH. */
 export function resolveShopifyBinary({ home = homedir(), exists = existsSync } = {}) {
@@ -54,10 +69,14 @@ export function buildPushArgs({
   themeId,
   allowLive = false,
   only = [],
+  includeSettings = false,
 } = {}) {
   const host = normalizeStore(store);
   const id = normalizeThemeId(themeId);
   const args = ['theme', 'push', '--store', host, '--theme', id, '--json', '--no-color'];
+  if (!includeSettings) {
+    args.push('--ignore', SETTINGS_DATA_PATH);
+  }
   if (allowLive) {
     args.push('--allow-live');
   }
@@ -111,6 +130,7 @@ function parseArgs(argv) {
     allowLive: false,
     only: [],
     label: DEFAULT_LABEL,
+    includeSettings: false,
     help: false,
   };
 
@@ -124,6 +144,8 @@ function parseArgs(argv) {
       options.store = argv[index];
     } else if (arg === '--allow-live') {
       options.allowLive = true;
+    } else if (arg === '--include-settings') {
+      options.includeSettings = true;
     } else if (arg === '--only') {
       index += 1;
       options.only.push(argv[index]);

@@ -21,7 +21,9 @@
  *      or the drawn silhouette stands in for it;
  *   7. the Installation Video tile opens the fitting guide and closes it again;
  *   8. a car with a rear wiper (Mazda CX-5) shows the rear row and offers all
- *      three kits.
+ *      three kits;
+ *   9. the warehouse pick slip on that car opens to its four column table and
+ *      the phone page still fits the screen with it open.
  *
  * Every check prints PASS or FAIL, real screenshots land in
  * `.audit/verify-live/`, and the script exits non-zero when any check fails.
@@ -68,8 +70,9 @@ const VIEWPORTS = [
 /**
  * Visible boxes that must never reach past the right edge of the screen. The
  * broad scan in `layoutProblems` adds every section and card on top of these.
- * `.cb-compare` is the one box allowed to scroll inside itself; its children
- * are skipped there by the scroller rule, not by being named here.
+ * `.cb-compare` and `.cb-sizes__scroll` are the two boxes allowed to scroll
+ * inside themselves, and only while they end on screen; their children are
+ * skipped there by the scroller rule, not by being named here.
  */
 const EDGE_SELECTORS = [
   '.cb-announce',
@@ -95,8 +98,16 @@ const reportLines = [];
 let passes = 0;
 const failures = [];
 
+/**
+ * Strip a credential before it reaches a log or a CI artifact. The CarImages key
+ * rides in the photo URL as `?key=...`, and a failed image request logs that URL.
+ */
+function redactSecrets(text) {
+  return String(text).replace(/([?&]key=)[^&\s"']*/gi, '$1REDACTED');
+}
+
 function check(name, ok, detail = '') {
-  const suffix = detail === '' ? '' : ` (${detail})`;
+  const suffix = detail === '' ? '' : ` (${redactSecrets(detail)})`;
   const line = `${ok ? 'PASS' : 'FAIL'} ${name}${suffix}`;
   reportLines.push(line);
   console.log(line);
@@ -109,8 +120,9 @@ function check(name, ok, detail = '') {
 
 /** A line of evidence that is not a pass or a fail, such as a skipped check. */
 function note(line) {
-  reportLines.push(line);
-  console.log(line);
+  const safe = redactSecrets(line);
+  reportLines.push(safe);
+  console.log(safe);
 }
 
 /** One store URL. A draft theme id rides on the navigations this script drives. */
@@ -122,15 +134,93 @@ function storeUrl(path) {
   return url.toString();
 }
 
-/** Collect every console error and uncaught exception a page raises. */
-function watchErrors(page, bucket) {
+/**
+ * A failed response the theme owns: this store's own files or the photo
+ * service. Any of these failing is a theme bug, whatever a third-party iframe
+ * does on the same page.
+ */
+function isThemeFailure(url) {
+  return (
+    url.startsWith(STORE_URL) ||
+    url.startsWith('https://cdn.shopify.com') ||
+    url.startsWith('https://carimagesapi.com')
+  );
+}
+
+/**
+ * The one console error that belongs to Shopify's platform, not to this theme.
+ *
+ * On a password-protected dev store the Shop Pay button is an iframe served from
+ * shop.app. Shopify's own frame policy refuses to be framed there and the browser
+ * logs a 403 for the same request. Neither line comes from a theme file and
+ * neither can be fixed in this repo.
+ *
+ * Everything else stays a hard failure: any console error or page error from a
+ * theme file, a script, an asset, a CarImages request, or an uncaught exception.
+ * The browser gives that 403 console line no URL of its own, so it is only
+ * swallowed while shop.app really did fail and no file the theme owns failed.
+ */
+function isShopifyPlatformNoise(entry, failedUrls) {
+  if (/Framing 'https:\/\/shop\.app\/' violates/.test(entry.text)) {
+    return true;
+  }
+  if (!/status of 403/.test(entry.text)) {
+    return false;
+  }
+  if (entry.url !== '') {
+    return entry.url.startsWith('https://shop.app');
+  }
+  return (
+    failedUrls.some((url) => url.startsWith('https://shop.app')) &&
+    failedUrls.every((url) => !isThemeFailure(url))
+  );
+}
+
+/**
+ * Remember every console error, uncaught exception and failed response a page
+ * raises. Nothing is classified here: a response can arrive after the console
+ * line it caused, so the split happens once the page has settled.
+ */
+function watchErrors(page) {
+  const watched = { errors: [], failedUrls: [] };
+  page.on('response', (response) => {
+    if (response.status() >= 400) {
+      watched.failedUrls.push(response.url());
+    }
+  });
+  page.on('requestfailed', (request) => {
+    watched.failedUrls.push(request.url());
+  });
   page.on('console', (message) => {
     if (message.type() === 'error') {
-      bucket.push(`console: ${message.text()}`);
+      watched.errors.push({ text: `console: ${message.text()}`, url: message.location()?.url ?? '' });
     }
   });
   page.on('pageerror', (error) => {
-    bucket.push(`pageerror: ${error.message}`);
+    watched.errors.push({ text: `pageerror: ${error.message}`, url: '' });
+  });
+  return watched;
+}
+
+/** Split what a page logged into Shopify's platform noise and real failures. */
+function splitErrors(watched, from = 0) {
+  const noise = [];
+  const real = [];
+  for (const entry of watched.errors.slice(from)) {
+    if (isShopifyPlatformNoise(entry, watched.failedUrls)) {
+      noise.push(redactSecrets(entry.text));
+    } else {
+      real.push(redactSecrets(entry.text));
+    }
+  }
+  return { noise, real };
+}
+
+/** The CarImages key the layout published, empty when the shop has none. */
+async function carImagesKey(page) {
+  return page.evaluate(() => {
+    const meta = document.querySelector('meta[name="cb-car-images-key"]');
+    return meta instanceof HTMLMetaElement ? meta.content.trim() : '';
   });
 }
 
@@ -256,23 +346,40 @@ async function layoutProblems(page) {
         }
       }
 
-      // The comparison table is the one box allowed to scroll sideways. Any
-      // other element that clips content behind a sideways scroll is hiding a
-      // box that is too wide, which is the same false pass the clip gave us.
-      const sideScrollers = [];
-      for (const element of document.querySelectorAll('body *')) {
-        if (element.closest('.cb-compare') !== null) {
-          continue;
+      // Two tables are allowed to scroll sideways, each inside its own box: the
+      // comparison table, and the Sizes and SKUs table on a phone. The allowance
+      // only holds while that box itself ends on screen, so a scroller can never
+      // hide a box that is genuinely too wide.
+      const ALLOWED_SCROLLERS = ['.cb-compare', '.cb-sizes__scroll'];
+      const allowedScrollerFor = (element) => {
+        for (const selector of ALLOWED_SCROLLERS) {
+          const owner = element.closest(selector);
+          if (owner !== null) {
+            return owner;
+          }
         }
+        return null;
+      };
+      const sideScrollers = [];
+      const allowedSideScrollers = [];
+      for (const element of document.querySelectorAll('body *')) {
         const overflow = getComputedStyle(element).overflowX;
         if (overflow !== 'auto' && overflow !== 'scroll') {
           continue;
         }
-        if (element.scrollWidth > element.clientWidth + 2) {
-          sideScrollers.push(
-            `${selectorFor(element)} scrollWidth=${String(element.scrollWidth)} clientWidth=${String(element.clientWidth)}`,
-          );
+        if (element.scrollWidth <= element.clientWidth + 2) {
+          continue;
         }
+        const line = `${selectorFor(element)} scrollWidth=${String(element.scrollWidth)} clientWidth=${String(element.clientWidth)}`;
+        const owner = allowedScrollerFor(element);
+        if (owner !== null) {
+          const rect = owner.getBoundingClientRect();
+          if (rect.left >= -1 && rect.right <= window.innerWidth + 1) {
+            allowedSideScrollers.push(line);
+            continue;
+          }
+        }
+        sideScrollers.push(line);
       }
 
       return {
@@ -281,6 +388,7 @@ async function layoutProblems(page) {
         innerWidth: window.innerWidth,
         offenders,
         sideScrollers,
+        allowedSideScrollers,
         unmasked: {
           root: getComputedStyle(root).overflowX,
           body: getComputedStyle(body).overflowX,
@@ -313,10 +421,15 @@ async function checkNoOverflow(page, label) {
     layout.offenders.join(', '),
   );
   check(
-    `${label}: only the comparison table scrolls sideways`,
+    `${label}: only the comparison and sizes tables scroll sideways`,
     layout.sideScrollers.length === 0,
     layout.sideScrollers.join(', '),
   );
+  if (layout.allowedSideScrollers.length > 0) {
+    note(
+      `INFO ${label}: a named table scrolls inside its own box on screen: ${layout.allowedSideScrollers.join(', ')}`,
+    );
+  }
 }
 
 async function isRearRowVisible(page) {
@@ -473,10 +586,7 @@ async function verifyQuickPickChip(page, label) {
  * with no key the theme draws a silhouette instead, so there is nothing to load.
  */
 async function verifyCarPhoto(page, label) {
-  const key = await page.evaluate(() => {
-    const meta = document.querySelector('meta[name="cb-car-images-key"]');
-    return meta instanceof HTMLMetaElement ? meta.content.trim() : '';
-  });
+  const key = await carImagesKey(page);
   if (key === '') {
     note(`SKIP ${label}: car photo not requested, cb-car-images-key is empty so the silhouette is shown`);
     return;
@@ -555,8 +665,69 @@ async function verifyInstallationVideo(page, label) {
 }
 
 
-async function openCarPage(page, errors, path, label, screenshot) {
-  const from = errors.length;
+/** Journey 9: the warehouse pick slip opens on a phone without widening the page. */
+async function verifyOpenPickSlip(page, label) {
+  const details = page.locator('.cb-pickslip-details').first();
+  if ((await details.count()) === 0) {
+    check(`${label} CX-5 open pick slip: the warehouse pick slip is on the page`, false, 'missing hook');
+    return;
+  }
+
+  let opened = false;
+  try {
+    await details.locator('summary').first().click({ timeout: 15000 });
+    await page.waitForFunction(
+      () => document.querySelector('.cb-pickslip-details')?.hasAttribute('open') === true,
+      undefined,
+      { timeout: 10000 },
+    );
+    opened = true;
+  } catch (error) {
+    check(`${label} CX-5 open pick slip: the pick slip opens`, false, String(error));
+  }
+  if (!opened) {
+    return;
+  }
+
+  // Select the Front + Rear kit explicitly so the pick slip renders all three
+  // rows (Driver, Passenger, Rear) — the widest state of the buy box.
+  await page.evaluate(() => {
+    const select = document.querySelector('[data-cb-kit-select]');
+    const option = select?.querySelector('option[data-cb-kit-key="front-rear"]');
+    if (select instanceof HTMLSelectElement && option instanceof HTMLOptionElement) {
+      select.selectedIndex = option.index;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+
+  // The rear-wiper car has three pick rows, so the table is at its widest here.
+  const rows = await details.locator('.cb-pickslip tbody tr').count();
+  check(
+    `${label} CX-5 open pick slip: the pick slip lists every row of the kit`,
+    rows === 3,
+    `${String(rows)} rows`,
+  );
+  // Opening it must not stretch the buy box, which is what put the phone page
+  // past 390px before the buy box got a shrinking single column.
+  await checkNoOverflow(page, `${label} CX-5 open pick slip`);
+
+  let closed = false;
+  try {
+    await details.locator('summary').first().click({ timeout: 10000 });
+    await page.waitForFunction(
+      () => document.querySelector('.cb-pickslip-details')?.hasAttribute('open') === false,
+      undefined,
+      { timeout: 10000 },
+    );
+    closed = true;
+  } catch {
+    closed = false;
+  }
+  check(`${label} CX-5 open pick slip: the pick slip closes cleanly`, closed);
+}
+
+async function openCarPage(page, watched, path, label, screenshot) {
+  const from = watched.errors.length;
   await page.goto(storeUrl(path), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-cb-car-preview-host]:not([hidden])', { timeout: 30000 });
   await page.waitForSelector('[data-cb-kit-title]', { timeout: 30000 });
@@ -568,18 +739,38 @@ async function openCarPage(page, errors, path, label, screenshot) {
     undefined,
     { timeout: 30000 },
   );
+  // The screenshot is the proof a shopper sees their own car, so give the
+  // primary vehicle-card photo its chance to load first. It is the eager one,
+  // and it is the only photo loaded before anyone scrolls. A photo that never
+  // arrives is reported by verifyCarPhoto, not swallowed here.
+  const key = await carImagesKey(page);
+  if (key !== '') {
+    try {
+      await page.waitForFunction(
+        () => {
+          const image = document.querySelector('.cb-vehicle-card .cb-car-thumb img');
+          return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
+        },
+        undefined,
+        { timeout: 15000 },
+      );
+    } catch {
+      note(
+        `INFO ${label}: the primary car photo was still loading when ${screenshot} was taken; verifyCarPhoto reports why`,
+      );
+    }
+  }
   await page.waitForTimeout(400);
   await checkNoOverflow(page, label);
   await page.screenshot({ path: `${OUT_DIR}/${screenshot}`, fullPage: true });
-  const raised = errors.slice(from);
+  const raised = splitErrors(watched, from).real;
   check(`${label}: no console error or uncaught exception`, raised.length === 0, raised.join(' | '));
 }
 
 async function verifyViewport(context, viewportName) {
   const page = await context.newPage();
   const label = viewportName === 'mobile-390' ? 'phone 390x844' : 'desktop 1440x900';
-  const errors = [];
-  watchErrors(page, errors);
+  const watched = watchErrors(page);
 
   // 1. Home page: the finder, the header search and a page that fits the screen.
   await page.goto(storeUrl('/'), { waitUntil: 'domcontentloaded' });
@@ -622,14 +813,15 @@ async function verifyViewport(context, viewportName) {
   await verifyHeroFinder(page, label);
   await verifyQuickPickChip(page, label);
   await checkNoOverflow(page, `${label} home with a result card`);
+  const homeErrors = splitErrors(watched).real;
   check(
     `${label} home: no console error or uncaught exception`,
-    errors.length === 0,
-    errors.join(' | '),
+    homeErrors.length === 0,
+    homeErrors.join(' | '),
   );
 
   // 4. Header search: type Hilux, open the dropdown, follow the first result.
-  const beforeSearch = errors.length;
+  const beforeSearch = watched.errors.length;
   await page.locator('[data-cb-header-input]').first().fill('Hilux');
   let searchWorked = false;
   let landedOn = '';
@@ -649,7 +841,7 @@ async function verifyViewport(context, viewportName) {
     check(`${label}: the header search opens a car page`, false, String(error));
   }
   check(`${label}: the first search result lands on /search?car=`, searchWorked, landedOn);
-  const searchErrors = errors.slice(beforeSearch);
+  const searchErrors = splitErrors(watched, beforeSearch).real;
   check(
     `${label} header search: no console error or uncaught exception`,
     searchErrors.length === 0,
@@ -660,7 +852,7 @@ async function verifyViewport(context, viewportName) {
   // real car photo and a fitting guide that opens and shuts.
   await openCarPage(
     page,
-    errors,
+    watched,
     FRONT_ONLY_CAR,
     `${label} front-only Hilux`,
     `hilux-${viewportName}.png`,
@@ -690,7 +882,7 @@ async function verifyViewport(context, viewportName) {
   // 8. Rear-wiper car: the Rear row is back and all three kits are pickable.
   await openCarPage(
     page,
-    errors,
+    watched,
     REAR_WIPER_CAR,
     `${label} CX-5 rear wiper`,
     `cx5-${viewportName}.png`,
@@ -708,22 +900,33 @@ async function verifyViewport(context, viewportName) {
     kitKeys.join(', '),
   );
   let everyKitSelectable = true;
-  for (const key of ['front', 'front-rear', 'rear']) {
-    const value = await page.evaluate((wanted) => {
+  for (const key of ['front', 'rear', 'front-rear']) {
+    const selectedKey = await page.evaluate((wanted) => {
       const select = document.querySelector('[data-cb-kit-select]');
       const option = select?.querySelector(`option[data-cb-kit-key="${wanted}"]`);
       if (!(select instanceof HTMLSelectElement) || !(option instanceof HTMLOptionElement)) {
         return null;
       }
-      select.value = option.value;
+      select.selectedIndex = option.index;
       select.dispatchEvent(new Event('change', { bubbles: true }));
-      return select.value;
+      const active = select.options[select.selectedIndex];
+      return active?.getAttribute('data-cb-kit-key') ?? null;
     }, key);
-    if (value === null) {
+    if (selectedKey !== key) {
       everyKitSelectable = false;
     }
   }
   check(`${label}: every kit option can be selected`, everyKitSelectable);
+
+  // 9. The pick slip, opened, is the widest thing in the buy box.
+  await verifyOpenPickSlip(page, label);
+
+  if (watched.errors.length > 0) {
+    const split = splitErrors(watched);
+    note(
+      `INFO ${label}: ${String(split.noise.length)} Shopify shop.app iframe message(s) ignored, ${String(split.real.length)} real console error(s); failed responses: ${watched.failedUrls.length === 0 ? 'none' : watched.failedUrls.map(redactSecrets).join(', ')}`,
+    );
+  }
 
   await page.close();
 }

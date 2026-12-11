@@ -27,6 +27,7 @@ import {
   buildPushArgs,
   readPushResult,
   resolveShopifyBinary,
+  SETTINGS_DATA_PATH,
 } from '../scripts/push-theme.mjs';
 
 const REAL_PREVIEW_URL = `https://${DEFAULT_STORE}/admin/themes/${SAMPLE_THEME_ID}/preview`;
@@ -207,6 +208,34 @@ test('buildPushArgs pushes the requested theme with --json and no colour', () =>
     SAMPLE_THEME_ID,
     '--json',
     '--no-color',
+    '--ignore',
+    SETTINGS_DATA_PATH,
+  ]);
+});
+
+test('a theme push ignores the merchant Theme Customizer settings by default', () => {
+  // A live car_images_api_key and every other saved setting live in this file.
+  // A code push that carries it wipes whatever the merchant saved in the editor.
+  const args = buildPushArgs({ themeId: SAMPLE_THEME_ID });
+  const at = args.indexOf('--ignore');
+  assert.ok(at >= 0, 'a default push must ignore config/settings_data.json');
+  assert.equal(args[at + 1], 'config/settings_data.json');
+  assert.equal(SETTINGS_DATA_PATH, 'config/settings_data.json');
+});
+
+test('--include-settings is the only way a push carries the settings file', () => {
+  const args = buildPushArgs({ themeId: SAMPLE_THEME_ID, includeSettings: true });
+  assert.equal(args.includes('--ignore'), false);
+  assert.equal(args.includes('config/settings_data.json'), false);
+  assert.deepEqual(args, [
+    'theme',
+    'push',
+    '--store',
+    DEFAULT_STORE,
+    '--theme',
+    SAMPLE_THEME_ID,
+    '--json',
+    '--no-color',
   ]);
 });
 
@@ -217,7 +246,7 @@ test('buildPushArgs carries --allow-live and every --only path', () => {
     only: ['sections/cb-hero.liquid', 'templates/index.json'],
   });
 
-  assert.deepEqual(args.slice(8), [
+  assert.deepEqual(args.slice(10), [
     '--allow-live',
     '--only',
     'sections/cb-hero.liquid',

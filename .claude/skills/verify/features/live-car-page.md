@@ -33,10 +33,19 @@ the skeleton still renders the vehicle, the price, the size table and the FAQ.
 - FAQ band in `snippets/cb-product-faq.liquid`, which replaces the generic
   `sections/cb-faq.liquid` band while a car page is open, so one FAQ renders once.
 - Car thumbnail and photo: `src/car-images.ts` asks the CarImages API for a front
-  three-quarter photo and falls back to an inline token-coloured silhouette. With no
-  `settings.car_images_api_key` the meta tag is empty and no photo is requested, so a
-  check on `.cb-car-thumb img` has to read `meta[name="cb-car-images-key"]` first or it
-  will fail against a silhouette that is working exactly as designed.
+  three-quarter photo and falls back to an inline token-coloured silhouette. The photo on
+  the Fits Your Vehicle card is the eager one (`loading="eager"`, `fetchpriority="high"`),
+  because it sits above the fold on a 390px phone; the header dropdown and the step 3
+  generation list keep `loading="lazy"`. With no `settings.car_images_api_key` the meta
+  tag is empty and no photo is requested, so a check on `.cb-car-thumb img` has to read
+  `meta[name="cb-car-images-key"]` first or it will fail against a silhouette that is
+  working exactly as designed.
+- Sizes and SKUs table and the warehouse pick slip: both render a `.cb-sizes` table
+  inside `.cb-sizes__scroll`. On a phone that box scrolls sideways (`overflow-x: auto`,
+  `-webkit-overflow-scrolling: touch`, `max-width: 100%`) and its cells stay
+  `white-space: nowrap`, so a header such as `Position` or a name such as `Passenger`
+  never breaks mid-word. The box itself stays inside the screen; only its contents
+  scroll.
 - An unknown `?car=` value keeps the generic search usable and prints a plain note in
   `[data-cb-car-preview-note]` instead of a blank page. That note and the search band
   it sits in come from `sections/cb-search.liquid`, which stays hidden while a car page
