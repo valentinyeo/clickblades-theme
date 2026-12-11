@@ -29,6 +29,11 @@ body {
   overflow-x: clip;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 img,
 svg,
 video,
@@ -87,9 +92,11 @@ canvas {
   text-decoration: none;
 }
 
-.cb-link:hover {
-  color: var(--cb-blue-dark);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cb-link:hover {
+    color: var(--cb-blue-dark);
+    text-decoration: underline;
+  }
 }
 
 :where(a, button, input, select, textarea, summary):focus-visible {
@@ -232,9 +239,11 @@ canvas {
   border-bottom: 2px solid transparent;
 }
 
-.cb-nav__link:hover {
-  color: var(--cb-blue);
-  border-bottom-color: var(--cb-yellow);
+@media (hover: hover) and (pointer: fine) {
+  .cb-nav__link:hover {
+    color: var(--cb-blue);
+    border-bottom-color: var(--cb-yellow);
+  }
 }
 
 .cb-header__cart {
@@ -252,9 +261,11 @@ canvas {
   cursor: pointer;
 }
 
-.cb-header__cart:hover {
-  border-color: var(--cb-blue);
-  background: var(--cb-blue-soft);
+@media (hover: hover) and (pointer: fine) {
+  .cb-header__cart:hover {
+    border-color: var(--cb-blue);
+    background: var(--cb-blue-soft);
+  }
 }
 
 .cb-header__count {
@@ -325,7 +336,6 @@ canvas {
   line-height: var(--cb-leading-tight);
   cursor: pointer;
   text-decoration: none;
-  transition: transform 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out;
 }
 
 .cb-btn--primary {
@@ -334,12 +344,10 @@ canvas {
   box-shadow: var(--cb-shadow-cta);
 }
 
-.cb-btn--primary:hover {
-  background: var(--cb-yellow-hover);
-}
-
-.cb-btn--primary:active {
-  transform: translateY(1px);
+@media (hover: hover) and (pointer: fine) {
+  .cb-btn--primary:hover {
+    background: var(--cb-yellow-hover);
+  }
 }
 
 .cb-btn--secondary {
@@ -348,9 +356,11 @@ canvas {
   color: var(--cb-blue);
 }
 
-.cb-btn--secondary:hover {
-  border-color: var(--cb-blue);
-  background: var(--cb-blue-soft);
+@media (hover: hover) and (pointer: fine) {
+  .cb-btn--secondary:hover {
+    border-color: var(--cb-blue);
+    background: var(--cb-blue-soft);
+  }
 }
 
 .cb-btn--ghost {
@@ -359,9 +369,11 @@ canvas {
   color: var(--cb-surface);
 }
 
-.cb-btn--ghost:hover {
-  background: var(--cb-surface);
-  color: var(--cb-blue);
+@media (hover: hover) and (pointer: fine) {
+  .cb-btn--ghost:hover {
+    background: var(--cb-surface);
+    color: var(--cb-blue);
+  }
 }
 
 .cb-btn:disabled {
@@ -396,9 +408,11 @@ canvas {
   font-size: var(--cb-text-md);
 }
 
-.cb-field select:hover,
-.cb-field input:hover {
-  border-color: var(--cb-blue);
+@media (hover: hover) and (pointer: fine) {
+  .cb-field select:hover,
+  .cb-field input:hover {
+    border-color: var(--cb-blue);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -599,7 +613,7 @@ canvas {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + 4px);
+  top: calc(100% + var(--cb-space-1));
   z-index: 15;
   background: var(--cb-surface);
   border: 1px solid var(--cb-border);
@@ -622,10 +636,16 @@ canvas {
   cursor: pointer;
 }
 
-.cb-suggestion:hover,
 .cb-suggestion:focus-visible {
   background: var(--cb-blue-soft);
   color: var(--cb-blue);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cb-suggestion:hover {
+    background: var(--cb-blue-soft);
+    color: var(--cb-blue);
+  }
 }
 
 .cb-finder__chips {
@@ -659,9 +679,11 @@ canvas {
   cursor: pointer;
 }
 
-.cb-chip:hover {
-  border-color: var(--cb-blue);
-  background: var(--cb-blue-soft);
+@media (hover: hover) and (pointer: fine) {
+  .cb-chip:hover {
+    border-color: var(--cb-blue);
+    background: var(--cb-blue-soft);
+  }
 }
 
 .cb-finder__result {
@@ -801,8 +823,10 @@ canvas {
   text-decoration: none;
 }
 
-.cb-card__title a:hover {
-  color: var(--cb-blue);
+@media (hover: hover) and (pointer: fine) {
+  .cb-card__title a:hover {
+    color: var(--cb-blue);
+  }
 }
 
 .cb-card__text {
@@ -1099,9 +1123,11 @@ canvas {
   cursor: pointer;
 }
 
-.cb-makes__button:hover {
-  border-color: var(--cb-blue);
-  background: var(--cb-blue-soft);
+@media (hover: hover) and (pointer: fine) {
+  .cb-makes__button:hover {
+    border-color: var(--cb-blue);
+    background: var(--cb-blue-soft);
+  }
 }
 
 .cb-makes__name {
@@ -1278,11 +1304,12 @@ canvas {
   inset: 0;
   background: var(--cb-ink);
   opacity: 0;
-  transition: opacity 180ms ease-out;
+  transition: opacity var(--cb-duration-exit) var(--cb-ease-out);
 }
 
 .cb-drawer--open .cb-drawer__backdrop {
   opacity: 0.42;
+  transition-duration: var(--cb-duration-drawer);
 }
 
 .cb-drawer__panel {
@@ -1296,11 +1323,14 @@ canvas {
   background: var(--cb-surface);
   box-shadow: var(--cb-shadow-lg);
   transform: translateX(100%);
-  transition: transform 220ms ease-out;
+  /* Exit: faster than the enter, and inside the 220ms close timer in
+     src/cart-drawer.ts that sets [hidden]. */
+  transition: transform var(--cb-duration-exit) var(--cb-ease-out);
 }
 
 .cb-drawer--open .cb-drawer__panel {
   transform: translateX(0);
+  transition: transform var(--cb-duration-drawer) var(--cb-ease-drawer);
 }
 
 .cb-drawer__head {
@@ -1407,8 +1437,10 @@ canvas {
   cursor: pointer;
 }
 
-.cb-line__step:hover {
-  background: var(--cb-blue-soft);
+@media (hover: hover) and (pointer: fine) {
+  .cb-line__step:hover {
+    background: var(--cb-blue-soft);
+  }
 }
 
 .cb-line__count {
@@ -1438,8 +1470,10 @@ canvas {
   cursor: pointer;
 }
 
-.cb-line__remove:hover {
-  color: var(--cb-danger);
+@media (hover: hover) and (pointer: fine) {
+  .cb-line__remove:hover {
+    color: var(--cb-danger);
+  }
 }
 
 .cb-line[data-cb-busy="true"] {
@@ -1448,7 +1482,7 @@ canvas {
 
 .cb-drawer__foot {
   border-top: 1px solid var(--cb-border);
-  padding: var(--cb-space-4) var(--cb-space-5) var(--cb-space-5);
+  padding: var(--cb-space-4) var(--cb-space-5) calc(var(--cb-space-5) + env(safe-area-inset-bottom, 0px));
   display: grid;
   gap: var(--cb-space-2);
 }
@@ -1498,8 +1532,10 @@ canvas {
   text-decoration: none;
 }
 
-.cb-breadcrumb a:hover {
-  color: var(--cb-blue);
+@media (hover: hover) and (pointer: fine) {
+  .cb-breadcrumb a:hover {
+    color: var(--cb-blue);
+  }
 }
 
 .cb-product__head {
@@ -1670,8 +1706,10 @@ canvas {
   background: var(--cb-surface);
 }
 
-.cb-kit-card__body:hover {
-  border-color: var(--cb-blue);
+@media (hover: hover) and (pointer: fine) {
+  .cb-kit-card__body:hover {
+    border-color: var(--cb-blue);
+  }
 }
 
 .cb-kit-card--locked .cb-kit-card__body {
@@ -1906,9 +1944,11 @@ canvas {
   text-decoration: none;
 }
 
-.cb-related__link:hover {
-  border-color: var(--cb-blue);
-  background: var(--cb-blue-soft);
+@media (hover: hover) and (pointer: fine) {
+  .cb-related__link:hover {
+    border-color: var(--cb-blue);
+    background: var(--cb-blue-soft);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -2053,8 +2093,10 @@ canvas {
   text-decoration: none;
 }
 
-.cb-footer__col a:hover {
-  color: var(--cb-blue);
+@media (hover: hover) and (pointer: fine) {
+  .cb-footer__col a:hover {
+    color: var(--cb-blue);
+  }
 }
 
 .cb-footer__legal {
@@ -2082,8 +2124,10 @@ canvas {
   text-decoration: none;
 }
 
-.cb-footer__legal-links a:hover {
-  color: var(--cb-blue);
+@media (hover: hover) and (pointer: fine) {
+  .cb-footer__legal-links a:hover {
+    color: var(--cb-blue);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -2093,7 +2137,6 @@ canvas {
 /* The hidden attribute has to win over the display these blocks set. */
 .cb-header__results[hidden],
 .cb-finder__generations[hidden],
-.cb-stage__sizes[hidden],
 .cb-car-preview[hidden],
 .cb-related[hidden],
 .cb-spraymedia[hidden],
@@ -2160,8 +2203,10 @@ html[data-cb-car-preview] .cb-faq-section {
   cursor: pointer;
 }
 
-.cb-header__search-button:hover {
-  background: var(--cb-blue-dark);
+@media (hover: hover) and (pointer: fine) {
+  .cb-header__search-button:hover {
+    background: var(--cb-blue-dark);
+  }
 }
 
 .cb-header__search-button .cb-icon {
@@ -2173,7 +2218,7 @@ html[data-cb-car-preview] .cb-faq-section {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + 2px);
+  top: calc(100% + var(--cb-space-1));
   z-index: 30;
   width: 100%;
   max-width: 640px;
@@ -2202,9 +2247,14 @@ html[data-cb-car-preview] .cb-faq-section {
   cursor: pointer;
 }
 
-.cb-header-result:hover,
 .cb-header-result:focus-visible {
   background: var(--cb-blue-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cb-header-result:hover {
+    background: var(--cb-blue-soft);
+  }
 }
 
 .cb-header-result__body {
@@ -2273,10 +2323,16 @@ html[data-cb-car-preview] .cb-faq-section {
   cursor: pointer;
 }
 
-.cb-generation:hover,
 .cb-generation:focus-visible {
   border-color: var(--cb-blue);
   background: var(--cb-blue-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cb-generation:hover {
+    border-color: var(--cb-blue);
+    background: var(--cb-blue-soft);
+  }
 }
 
 .cb-generation__body {
@@ -2383,9 +2439,14 @@ html[data-cb-car-preview] .cb-faq-section {
   height: 28px;
 }
 
-.cb-thumb-tile:hover,
 .cb-thumb-tile:focus-visible {
   border-color: var(--cb-blue);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cb-thumb-tile:hover {
+    border-color: var(--cb-blue);
+  }
 }
 
 .cb-thumb-tile--active {
@@ -2401,9 +2462,14 @@ html[data-cb-car-preview] .cb-faq-section {
   color: var(--cb-surface);
 }
 
-.cb-thumb-tile--video:hover,
 .cb-thumb-tile--video:focus-visible {
   background: var(--cb-blue-dark);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cb-thumb-tile--video:hover {
+    background: var(--cb-blue-dark);
+  }
 }
 
 .cb-thumb-label {
@@ -2584,7 +2650,7 @@ html[data-cb-car-preview] .cb-faq-section {
 }
 
 .cb-modal::backdrop {
-  background: rgba(26, 26, 26, 0.55);
+  background: var(--cb-scrim);
 }
 
 .cb-modal__panel {
@@ -2623,9 +2689,11 @@ html[data-cb-car-preview] .cb-faq-section {
   cursor: pointer;
 }
 
-.cb-modal__close:hover {
-  border-color: var(--cb-blue);
-  color: var(--cb-blue);
+@media (hover: hover) and (pointer: fine) {
+  .cb-modal__close:hover {
+    border-color: var(--cb-blue);
+    color: var(--cb-blue);
+  }
 }
 
 .cb-modal__video {
@@ -2784,6 +2852,11 @@ html[data-cb-car-preview] .cb-faq-section {
   .cb-drawer__panel {
     width: 100%;
   }
+
+  /* The open menu lines up with the brand on the 1rem phone container edge. */
+  .cb-header__mobile-panel {
+    padding: var(--cb-space-4);
+  }
 }
 
 /*
@@ -2807,14 +2880,6 @@ html[data-cb-car-preview] .cb-faq-section {
 
   .cb-header__results {
     max-width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cb-btn,
-  .cb-drawer__panel,
-  .cb-drawer__backdrop {
-    transition: none;
   }
 }
 
@@ -2857,10 +2922,16 @@ html[data-cb-car-preview] .cb-faq-section {
   cursor: pointer;
 }
 
-.cb-bladerow__pill:hover,
 .cb-bladerow__pill:focus-visible {
   border-color: var(--cb-blue-dark);
   background: var(--cb-blue-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cb-bladerow__pill:hover {
+    border-color: var(--cb-blue-dark);
+    background: var(--cb-blue-soft);
+  }
 }
 
 .cb-bladerow__pill--active {
@@ -2937,10 +3008,16 @@ html[data-cb-car-preview] .cb-faq-section {
   cursor: pointer;
 }
 
-.cb-tabs__tab:hover,
 .cb-tabs__tab:focus-visible {
   border-color: var(--cb-blue);
   background: var(--cb-blue-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cb-tabs__tab:hover {
+    border-color: var(--cb-blue);
+    background: var(--cb-blue-soft);
+  }
 }
 
 .cb-tabs__tab--active {
@@ -3019,7 +3096,7 @@ html[data-cb-car-preview] .cb-faq-section {
   width: min(280px, 100%);
   height: 120px;
   transform-style: preserve-3d;
-  transition: transform 220ms ease-out;
+  transition: transform var(--cb-duration-popover) var(--cb-ease-out);
 }
 
 .cb-blade3d__scene.is-dragging .cb-blade3d__rig {
@@ -3177,8 +3254,10 @@ html[data-cb-car-preview] .cb-faq-section {
   resize: vertical;
 }
 
-.cb-field textarea:hover {
-  border-color: var(--cb-blue);
+@media (hover: hover) and (pointer: fine) {
+  .cb-field textarea:hover {
+    border-color: var(--cb-blue);
+  }
 }
 
 .cb-contact__submit {
@@ -3207,8 +3286,205 @@ html[data-cb-car-preview] .cb-faq-section {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Touch, press and motion craft
+   One place for how controls answer a finger or a click, how popovers and the
+   video modal enter, and what reduced motion keeps. Timings and curves come
+   from the motion custom properties in assets/clickblades-tokens.css.
+   --------------------------------------------------------------------------- */
+
+/* Controls, not content: no tap flash, no long-press text selection, no
+   double-tap zoom delay. Links that are content keep the browser defaults. */
+.cb-btn,
+.cb-chip,
+.cb-bladerow__pill,
+.cb-thumb-tile,
+.cb-tabs__tab,
+.cb-header__cart,
+.cb-header__search-button,
+.cb-header__mobile-summary,
+.cb-header-result,
+.cb-generation,
+.cb-suggestion,
+.cb-makes__button,
+.cb-kit-card__body,
+.cb-line__step,
+.cb-drawer__close,
+.cb-modal__close {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    transform var(--cb-duration-press) var(--cb-ease-out),
+    background-color var(--cb-duration-press) var(--cb-ease-out),
+    border-color var(--cb-duration-press) var(--cb-ease-out),
+    color var(--cb-duration-press) var(--cb-ease-out),
+    box-shadow var(--cb-duration-press) var(--cb-ease-out);
+}
+
+/* Press feedback lands on pointer-down, so touch gets an answer the moment a
+   finger touches the control. Wide rows scale less so their edges move a
+   similar few pixels. */
+.cb-btn:active:not(:disabled),
+.cb-chip:active,
+.cb-bladerow__pill:active,
+.cb-thumb-tile:active,
+.cb-tabs__tab:active,
+.cb-header__cart:active,
+.cb-header__search-button:active,
+.cb-header__mobile-summary:active,
+.cb-line__step:active,
+.cb-drawer__close:active,
+.cb-modal__close:active {
+  transform: scale(var(--cb-press-scale));
+}
+
+.cb-header-result:active,
+.cb-generation:active,
+.cb-suggestion:active,
+.cb-makes__button:active,
+.cb-kit-card:not(.cb-kit-card--locked) .cb-kit-card__body:active {
+  transform: scale(var(--cb-press-scale-row));
+}
+
+/* Popovers grow from the field above them and never from nothing. They enter
+   when [hidden] comes off and leave at once when it goes back on. */
+.cb-header__results,
+.cb-suggestions,
+.cb-finder__generations,
+.cb-header__mobile-panel {
+  transform-origin: top center;
+  transition:
+    opacity var(--cb-duration-popover) var(--cb-ease-out),
+    transform var(--cb-duration-popover) var(--cb-ease-out);
+}
+
+@starting-style {
+  .cb-header__results,
+  .cb-suggestions,
+  .cb-finder__generations,
+  .cb-header__mobile-panel {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* The fitting video modal is not anchored to its trigger, so it stays centred. */
+.cb-modal[open] {
+  transform-origin: center;
+  transition:
+    opacity var(--cb-duration-popover) var(--cb-ease-out),
+    transform var(--cb-duration-popover) var(--cb-ease-out);
+}
+
+.cb-modal[open]::backdrop {
+  transition: opacity var(--cb-duration-popover) var(--cb-ease-out);
+}
+
+@starting-style {
+  .cb-modal[open] {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  .cb-modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Numbers that change in place keep their width, so switching Front only,
+   Front + Rear and Rear only never nudges the text beside the price. */
+.cb-price,
+.cb-price__was,
+.cb-price-row__now,
+.cb-price-row__was,
+.cb-product__price,
+.cb-save-pill,
+.cb-stats__value,
+.cb-header__count,
+.cb-kit-card__price,
+.cb-line__count,
+.cb-line__price,
+.cb-drawer__subtotal,
+.cb-cart-table__price {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Layout shift. The car page fills these after the fitment index loads, so
+   each one holds its final size from the first paint. */
+.cb-price-row__now {
+  min-height: 1lh;
+}
+
+.cb-vehicle-card__thumb {
+  aspect-ratio: 16 / 9;
+}
+
+.cb-stage__sizes {
+  min-height: calc(var(--cb-text-xs) * var(--cb-leading-body) + var(--cb-space-2) + 2px);
+}
+
+/* Hidden chips keep their row instead of taking no room. */
+.cb-stage__sizes[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+
+/* iOS Safari zooms the page into any field under 16px and leaves it zoomed. */
+@media (max-width: 749px), (pointer: coarse) {
+  .cb-header__search-input,
+  .cb-cart-table__qty input,
+  .cb-field input,
+  .cb-field select,
+  .cb-field textarea {
+    font-size: var(--cb-text-md);
+  }
+}
+
+/* Reduced motion keeps the fades and drops every move, scale and spin. */
 @media (prefers-reduced-motion: reduce) {
+  .cb-drawer__panel,
+  .cb-drawer--open .cb-drawer__panel,
   .cb-blade3d__rig {
     transition: none;
   }
+
+  .cb-btn:active:not(:disabled),
+  .cb-chip:active,
+  .cb-bladerow__pill:active,
+  .cb-thumb-tile:active,
+  .cb-tabs__tab:active,
+  .cb-header__cart:active,
+  .cb-header__search-button:active,
+  .cb-header__mobile-summary:active,
+  .cb-line__step:active,
+  .cb-drawer__close:active,
+  .cb-modal__close:active,
+  .cb-header-result:active,
+  .cb-generation:active,
+  .cb-suggestion:active,
+  .cb-makes__button:active,
+  .cb-kit-card:not(.cb-kit-card--locked) .cb-kit-card__body:active {
+    transform: none;
+  }
+
+  .cb-header__results,
+  .cb-suggestions,
+  .cb-finder__generations,
+  .cb-header__mobile-panel,
+  .cb-modal[open] {
+    transition: opacity var(--cb-duration-popover) var(--cb-ease-out);
+  }
+
+  @starting-style {
+    .cb-header__results,
+    .cb-suggestions,
+    .cb-finder__generations,
+    .cb-header__mobile-panel,
+    .cb-modal[open] {
+      transform: none;
+    }
+  }
 }
+

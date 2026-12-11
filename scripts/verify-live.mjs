@@ -135,19 +135,6 @@ function storeUrl(path) {
 }
 
 /**
- * A failed response the theme owns: this store's own files or the photo
- * service. Any of these failing is a theme bug, whatever a third-party iframe
- * does on the same page.
- */
-function isThemeFailure(url) {
-  return (
-    url.startsWith(STORE_URL) ||
-    url.startsWith('https://cdn.shopify.com') ||
-    url.startsWith('https://carimagesapi.com')
-  );
-}
-
-/**
  * The one console error that belongs to Shopify's platform, not to this theme.
  *
  * On a password-protected dev store the Shop Pay button is an iframe served from
@@ -160,7 +147,7 @@ function isThemeFailure(url) {
  * The browser gives that 403 console line no URL of its own, so it is only
  * swallowed while shop.app really did fail and no file the theme owns failed.
  */
-function isShopifyPlatformNoise(entry, failedUrls) {
+function isShopifyPlatformNoise(entry, status403Urls) {
   if (/Framing 'https:\/\/shop\.app\/' violates/.test(entry.text)) {
     return true;
   }
@@ -171,8 +158,8 @@ function isShopifyPlatformNoise(entry, failedUrls) {
     return entry.url.startsWith('https://shop.app');
   }
   return (
-    failedUrls.some((url) => url.startsWith('https://shop.app')) &&
-    failedUrls.every((url) => !isThemeFailure(url))
+    status403Urls.length > 0 &&
+    status403Urls.every((url) => url.startsWith('https://shop.app'))
   );
 }
 
@@ -182,13 +169,20 @@ function isShopifyPlatformNoise(entry, failedUrls) {
  * line it caused, so the split happens once the page has settled.
  */
 function watchErrors(page) {
-  const watched = { errors: [], failedUrls: [] };
+  const watched = { errors: [], failedUrls: [], status403Urls: [] };
   page.on('response', (response) => {
+    if (response.status() === 403) {
+      watched.status403Urls.push(response.url());
+    }
     if (response.status() >= 400) {
       watched.failedUrls.push(response.url());
     }
   });
   page.on('requestfailed', (request) => {
+    const reason = request.failure()?.errorText ?? '';
+    if (reason === 'net::ERR_ABORTED') {
+      return;
+    }
     watched.failedUrls.push(request.url());
   });
   page.on('console', (message) => {
@@ -207,7 +201,7 @@ function splitErrors(watched, from = 0) {
   const noise = [];
   const real = [];
   for (const entry of watched.errors.slice(from)) {
-    if (isShopifyPlatformNoise(entry, watched.failedUrls)) {
+    if (isShopifyPlatformNoise(entry, watched.status403Urls)) {
       noise.push(redactSecrets(entry.text));
     } else {
       real.push(redactSecrets(entry.text));

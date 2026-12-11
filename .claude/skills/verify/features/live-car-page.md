@@ -101,6 +101,11 @@ loads and the fitting guide opens and closes.
 - The skeleton hides the rear row from `has_rear` in `sections/cb-product.liquid`. The
   live car page starts with no product, so `has_rear` is false and
   `renderDiagram` reveals the row for the car it resolves.
+- The price (`[data-cb-price]`), the car photo host (`[data-cb-car-thumb]`) and the size
+  chips (`[data-cb-stage-sizes]`) fill after the fitment index loads. Each holds its
+  space from the first paint (`min-height: 1lh`, `aspect-ratio: 16 / 9`, a hidden chip
+  row) so Add to cart does not move under a thumb. Two chip rows on a phone still grow
+  the stage by one row.
 
 - A car page with no Shopify product behind it cannot add to cart. That is rule 6: the
   page refuses in plain words instead of posting a fake variant id.
