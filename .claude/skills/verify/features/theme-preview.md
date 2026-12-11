@@ -23,6 +23,12 @@ skill never touches it.
   and the header hooks in `sections/cb-header.liquid` on every template.
 - The header carries the vehicle search form (`[data-cb-header-search]`), the cart count
   (`[data-cb-cart-count]`) and the cart drawer trigger (`[data-cb-drawer-open]`).
+- Touch, press and motion craft: every control scales on press, hover only styles a
+  precise pointer, the header results, finder suggestions, Step 3 list and mobile menu
+  grow in from their field, the video modal scales in from its centre, the drawer
+  slides on `--cb-ease-drawer`, and no phone field is under 16px. The curves and
+  durations live in `assets/clickblades-tokens.css`; the rules sit in the last section
+  of `assets/cb-storefront.css` and `tests/emil-craft.test.mjs` holds them.
 
 ## How to get to it (user POV)
 
@@ -82,5 +88,10 @@ token stylesheet is a broken push.
 - `assets/cb-storefront.css` is hand-written and committed, while `assets/cb-app.js` is
   built from `src/`. Run `npm run build:js` after editing `src/` and commit the rebuilt
   file; CI fails when the bundle and the source disagree.
+- Sticky hover, the tap flash, input zoom and reduced motion do not reproduce in
+  Chromium's phone emulation. The live run proves layout and overflow only; feel is
+  checked on a real phone.
+- The cart drawer's exit (`--cb-duration-exit`) must stay under the 220ms timer in
+  `src/cart-drawer.ts` that sets `[hidden]`, or the slide is cut off mid-way.
 - The preview theme is shared with other work. Do not publish it, do not delete it, and
   do not reset it without saying so in the evidence folder.
