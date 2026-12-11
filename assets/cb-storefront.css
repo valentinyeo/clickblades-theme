@@ -1601,6 +1601,10 @@ canvas {
 
 .cb-product__buy {
   display: grid;
+  /* One column that may shrink: the pick slip nested here holds a four column
+     table, and a track sized to its widest child would push the phone page
+     past 390px the moment that table is opened. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--cb-space-3);
   background: var(--cb-surface);
   border: 1px solid var(--cb-border);
@@ -1738,6 +1742,8 @@ canvas {
 }
 
 .cb-pickslip-details {
+  min-width: 0;
+  max-width: 100%;
   border: 1px dashed var(--cb-border);
   border-radius: var(--cb-radius-md);
   padding: var(--cb-space-3);

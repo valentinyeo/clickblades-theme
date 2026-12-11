@@ -21,7 +21,9 @@
  *      or the drawn silhouette stands in for it;
  *   7. the Installation Video tile opens the fitting guide and closes it again;
  *   8. a car with a rear wiper (Mazda CX-5) shows the rear row and offers all
- *      three kits.
+ *      three kits;
+ *   9. the warehouse pick slip on that car opens to its four column table and
+ *      the phone page still fits the screen with it open.
  *
  * Every check prints PASS or FAIL, real screenshots land in
  * `.audit/verify-live/`, and the script exits non-zero when any check fails.
@@ -663,6 +665,56 @@ async function verifyInstallationVideo(page, label) {
 }
 
 
+/** Journey 9: the warehouse pick slip opens on a phone without widening the page. */
+async function verifyOpenPickSlip(page, label) {
+  const details = page.locator('.cb-pickslip-details').first();
+  if ((await details.count()) === 0) {
+    check(`${label} CX-5 open pick slip: the warehouse pick slip is on the page`, false, 'missing hook');
+    return;
+  }
+
+  let opened = false;
+  try {
+    await details.locator('summary').first().click({ timeout: 15000 });
+    await page.waitForFunction(
+      () => document.querySelector('.cb-pickslip-details')?.hasAttribute('open') === true,
+      undefined,
+      { timeout: 10000 },
+    );
+    opened = true;
+  } catch (error) {
+    check(`${label} CX-5 open pick slip: the pick slip opens`, false, String(error));
+  }
+  if (!opened) {
+    return;
+  }
+
+  // The rear-wiper car has three pick rows, so the table is at its widest here.
+  const rows = await details.locator('.cb-pickslip tbody tr').count();
+  check(
+    `${label} CX-5 open pick slip: the pick slip lists every row of the kit`,
+    rows === 3,
+    `${String(rows)} rows`,
+  );
+  // Opening it must not stretch the buy box, which is what put the phone page
+  // past 390px before the buy box got a shrinking single column.
+  await checkNoOverflow(page, `${label} CX-5 open pick slip`);
+
+  let closed = false;
+  try {
+    await details.locator('summary').first().click({ timeout: 10000 });
+    await page.waitForFunction(
+      () => document.querySelector('.cb-pickslip-details')?.hasAttribute('open') === false,
+      undefined,
+      { timeout: 10000 },
+    );
+    closed = true;
+  } catch {
+    closed = false;
+  }
+  check(`${label} CX-5 open pick slip: the pick slip closes cleanly`, closed);
+}
+
 async function openCarPage(page, watched, path, label, screenshot) {
   const from = watched.errors.length;
   await page.goto(storeUrl(path), { waitUntil: 'domcontentloaded' });
@@ -853,6 +905,9 @@ async function verifyViewport(context, viewportName) {
     }
   }
   check(`${label}: every kit option can be selected`, everyKitSelectable);
+
+  // 9. The pick slip, opened, is the widest thing in the buy box.
+  await verifyOpenPickSlip(page, label);
 
   if (watched.errors.length > 0) {
     const split = splitErrors(watched);
