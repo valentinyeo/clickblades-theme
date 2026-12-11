@@ -689,6 +689,17 @@ async function verifyOpenPickSlip(page, label) {
     return;
   }
 
+  // Select the Front + Rear kit explicitly so the pick slip renders all three
+  // rows (Driver, Passenger, Rear) — the widest state of the buy box.
+  await page.evaluate(() => {
+    const select = document.querySelector('[data-cb-kit-select]');
+    const option = select?.querySelector('option[data-cb-kit-key="front-rear"]');
+    if (select instanceof HTMLSelectElement && option instanceof HTMLOptionElement) {
+      select.selectedIndex = option.index;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+
   // The rear-wiper car has three pick rows, so the table is at its widest here.
   const rows = await details.locator('.cb-pickslip tbody tr').count();
   check(
@@ -889,18 +900,19 @@ async function verifyViewport(context, viewportName) {
     kitKeys.join(', '),
   );
   let everyKitSelectable = true;
-  for (const key of ['front', 'front-rear', 'rear']) {
-    const value = await page.evaluate((wanted) => {
+  for (const key of ['front', 'rear', 'front-rear']) {
+    const selectedKey = await page.evaluate((wanted) => {
       const select = document.querySelector('[data-cb-kit-select]');
       const option = select?.querySelector(`option[data-cb-kit-key="${wanted}"]`);
       if (!(select instanceof HTMLSelectElement) || !(option instanceof HTMLOptionElement)) {
         return null;
       }
-      select.value = option.value;
+      select.selectedIndex = option.index;
       select.dispatchEvent(new Event('change', { bubbles: true }));
-      return select.value;
+      const active = select.options[select.selectedIndex];
+      return active?.getAttribute('data-cb-kit-key') ?? null;
     }, key);
-    if (value === null) {
+    if (selectedKey !== key) {
       everyKitSelectable = false;
     }
   }
