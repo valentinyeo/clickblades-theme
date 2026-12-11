@@ -127,6 +127,8 @@
               <input type="hidden" name="properties[Rear SKU]" value="{{ sku_rear | escape }}">
             {%- endif -%}
 
+            {% render 'cb-blade-style', vehicle_name: vehicle_name %}
+
             <div class="cb-kit-row">
               <label class="cb-field cb-field--kit">
                 <span class="cb-field__label">Choose your kit</span>

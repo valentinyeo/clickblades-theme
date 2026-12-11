@@ -3,6 +3,9 @@
   and fills the three steps with this car's exact front and rear adaptor. The
   dialog element handles Escape and focus trapping natively; the video slot
   stays empty until our data carries a real fitting video for the arm.
+  The spray slot is Matt's media placeholder: src/product-page.ts unhides it
+  when the shopper picks the Spray Wiper blade style, and it stays hidden for a
+  standard beam kit.
 {%- endcomment -%}
 <dialog class="cb-modal" data-cb-video-modal aria-labelledby="cb-video-modal-title">
   <div class="cb-modal__panel">
@@ -18,6 +21,14 @@
         <span class="cb-card__icon">{% render 'cb-icon', name: 'tools' %}</span>
         <p class="cb-video__placeholder-title" data-cb-video-label>Adaptor fitting</p>
         <p class="cb-note">No tools. Click the blade onto the arm and lower it by hand.</p>
+      </div>
+    </div>
+
+    <div class="cb-video__slot cb-spraymedia" data-cb-spray-media hidden>
+      <div class="cb-video__placeholder">
+        <span class="cb-card__icon">{% render 'cb-icon', name: 'tools' %}</span>
+        <p class="cb-video__placeholder-title">Spray Wiper photos and fitting demo</p>
+        <p class="cb-note">Coming from our Australian warehouse with the spray wiper range. Ask our team and we will send the spray fit photos for your car.</p>
       </div>
     </div>
 

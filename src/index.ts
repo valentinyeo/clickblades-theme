@@ -10,6 +10,8 @@
 import { buildCartAdd } from './cart.ts';
 import { loadFitmentIndex, postCartAdd, readIndexUrl } from './cart-api.ts';
 import { createCartDrawer } from './cart-drawer.ts';
+import { mountBlade3d } from './blade-3d.ts';
+import { mountContact } from './contact.ts';
 import { mountFinder, showFinderStatus } from './finder.ts';
 import { findVehicles, listMakes, listModels, listYears } from './fitment.ts';
 import { mountHeaderSearch } from './header-search.ts';
@@ -72,6 +74,10 @@ export function boot(): void {
     return;
   }
   const drawer = createCartDrawer();
+  // The 3D blade viewer and the contact form need no fitment index, so they
+  // mount before the index gate and work on the home page and the contact page.
+  const blade3d = mountBlade3d();
+  mountContact();
 
   const addKit = async (vehicle: VehicleFitment, includeRear: boolean): Promise<void> => {
     const index = await loadIndex();
@@ -114,6 +120,7 @@ export function boot(): void {
         mountProductPage(index, {
           openCart: drawer.open,
           refreshCart: drawer.refresh,
+          blade3d,
         });
       })
       .catch(() => {

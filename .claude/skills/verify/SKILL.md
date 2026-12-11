@@ -139,6 +139,11 @@ a scaffold that is not on the page.
 | `[data-cb-diagram-row="driver\|passenger\|rear"]` | `snippets/cb-car-preview-stage.liquid` | the blade drawing; the rear row must be hidden on a front-only car |
 | `[data-cb-video-open]`, `[data-cb-fitting-steps]` | `snippets/cb-car-preview-stage.liquid`, `src/product-page.ts` | the Installation Video tile and the fitting steps the modal fills |
 | `[data-cb-video-modal]`, `[data-cb-video-close]` | `snippets/cb-car-video-modal.liquid`, `src/product-page.ts` | the fitting guide dialog and its close button |
+| `[data-cb-blade-style="standard\|spray"]`, `[data-cb-spray-callout]`, `[data-cb-kit-pill]` | `snippets/cb-blade-style.liquid`, `snippets/cb-car-preview-stage.liquid`, `src/product-page.ts` | the blade style toggle, its spray callout and the stage pill it rewrites |
+| `[data-cb-stage-view]`, `[data-cb-blade-3d-panel]`, `[data-cb-blade-3d]` | `snippets/cb-car-preview-stage.liquid`, `src/blade-3d.ts` | the `3D Blade View` tile, the panel it opens and the viewer painted inside it |
+| `[data-cb-blade-3d-tab]`, `.cb-showcase3d__view`, `[data-cb-spray-media]` | `sections/cb-3d-showcase.liquid`, `snippets/cb-car-video-modal.liquid`, `src/blade-3d.ts` | the home page 3D tabs and the spray photo slot in the fitting modal |
+| `[data-cb-contact-host]`, `[data-cb-contact-vehicle]`, `[data-cb-contact-style]` | `sections/cb-contact.liquid`, `src/contact.ts` | the vehicle-prefilled contact form and the `/search?contact=1` fallback |
+| `meta[name="cb-blade-3d-standard\|spray\|rear"]` | `layout/theme.liquid`, `src/blade-3d.ts` | the three optional `.glb` model URLs the viewer reads |
 | `[data-cb-related-heading]` | `sections/cb-product.liquid` | related models for the same make |
 | `[data-cb-full-page]`, `[data-cb-generation]`, `[data-cb-chip]` | `src/finder.ts`, `sections/cb-hero.liquid` | the result card's live car page link, the step 3 generation rows and the popular chips |
 | `meta[name="cb-car-images-key"]`, `.cb-car-thumb` | `layout/theme.liquid`, `src/car-images.ts` | the published CarImages key and the car photo or silhouette tile it drives |

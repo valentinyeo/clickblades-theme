@@ -13,6 +13,8 @@ gains a surface, add it to the feature's file, not to a new skill.
 | Header and theme shell | the sticky header, its cart count, the header search form and the token sheet the whole storefront reads | `theme-preview.md` |
 | Live car page | `/search?car=<id>` and `/products/<handle>`: two-column kit page, blade stage, related models | `live-car-page.md` |
 | Kit cart | the blade lines, kit chooser and adaptor note a kit adds to the Shopify cart | `kit-cart.md` |
+| Blade styles and 3D viewer | the Standard Beam and Spray Wiper toggle, the spray callout and pick slip line, and the drag-to-rotate 3D blade on the home page and every car page | `blade-styles-3d.md` |
+| Exact-fit request | the vehicle-prefilled contact form on `/pages/contact` and on the `/search?contact=1` fallback | `contact-request.md` |
 | Theme preview | pushing a branch to preview theme `#189884399866` and reading it back | `theme-preview.md` |
 
 Harness for all of them: `curl` and plain `node` against the same TypeScript the browser
