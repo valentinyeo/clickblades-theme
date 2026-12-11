@@ -350,10 +350,10 @@ async function verifyHeroFinder(page, label) {
     return;
   }
 
-  await root.locator('[data-cb-make]').selectOption('Toyota');
+  await root.locator('select[data-cb-make]').selectOption('Toyota');
   try {
     await page.waitForFunction(
-      () => document.querySelectorAll('[data-cb-finder] [data-cb-model] option').length > 1,
+      () => document.querySelectorAll('[data-cb-finder] select[data-cb-model] option').length > 1,
       undefined,
       { timeout: 15000 },
     );
@@ -361,11 +361,11 @@ async function verifyHeroFinder(page, label) {
     // Counted below so the failure names the real number.
   }
   const modelsLoaded = await page.evaluate(
-    () => document.querySelectorAll('[data-cb-finder] [data-cb-model] option').length - 1,
+    () => document.querySelectorAll('[data-cb-finder] select[data-cb-model] option').length - 1,
   );
   check(`${label} home: picking Toyota fills the model list`, modelsLoaded > 0, `${String(modelsLoaded)} models`);
 
-  await root.locator('[data-cb-model]').selectOption('Hilux');
+  await root.locator('select[data-cb-model]').selectOption('Hilux');
   try {
     await page.waitForFunction(
       () => document.querySelectorAll('[data-cb-year-visual] [data-cb-generation]').length > 0,
@@ -438,8 +438,8 @@ async function verifyQuickPickChip(page, label) {
   try {
     await page.waitForFunction(
       () => {
-        const make = document.querySelector('[data-cb-finder] [data-cb-make]');
-        const model = document.querySelector('[data-cb-finder] [data-cb-model]');
+        const make = document.querySelector('[data-cb-finder] select[data-cb-make]');
+        const model = document.querySelector('[data-cb-finder] select[data-cb-model]');
         return (
           make instanceof HTMLSelectElement &&
           model instanceof HTMLSelectElement &&
@@ -454,8 +454,8 @@ async function verifyQuickPickChip(page, label) {
     // Read below so the failure names the values the page really shows.
   }
   const selected = await page.evaluate(() => {
-    const make = document.querySelector('[data-cb-finder] [data-cb-make]');
-    const model = document.querySelector('[data-cb-finder] [data-cb-model]');
+    const make = document.querySelector('[data-cb-finder] select[data-cb-make]');
+    const model = document.querySelector('[data-cb-finder] select[data-cb-model]');
     return {
       make: make instanceof HTMLSelectElement ? make.value : '',
       model: model instanceof HTMLSelectElement ? model.value : '',
@@ -491,17 +491,25 @@ async function verifyCarPhoto(page, label) {
 
   let photo = null;
   try {
-    await page.waitForSelector('.cb-car-thumb img', { state: 'attached', timeout: 10000 });
-    photo = await page.evaluate(() => {
-      const image = document.querySelector('.cb-car-thumb img');
-      if (!(image instanceof HTMLImageElement)) {
-        return null;
-      }
-      return { complete: image.complete, naturalWidth: image.naturalWidth, src: image.currentSrc || image.src };
-    });
+    await page.waitForSelector('.cb-vehicle-card .cb-car-thumb img', { state: 'attached', timeout: 10000 });
+    await page.waitForFunction(
+      () => {
+        const image = document.querySelector('.cb-vehicle-card .cb-car-thumb img');
+        return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
+      },
+      undefined,
+      { timeout: 15000 },
+    );
   } catch {
-    photo = null;
+    // Read actual DOM state below so the failure message shows why it did not finish.
   }
+  photo = await page.evaluate(() => {
+    const image = document.querySelector('.cb-vehicle-card .cb-car-thumb img');
+    if (!(image instanceof HTMLImageElement)) {
+      return null;
+    }
+    return { complete: image.complete, naturalWidth: image.naturalWidth, src: image.currentSrc || image.src };
+  });
   check(
     `${label}: the live car photo loads from the CarImages key`,
     photo !== null && photo.complete && photo.naturalWidth > 0,
@@ -557,6 +565,7 @@ async function openCarPage(page, errors, path, label, screenshot) {
       const title = document.querySelector('[data-cb-kit-title]');
       return title !== null && (title.textContent ?? '').trim().length > 0;
     },
+    undefined,
     { timeout: 30000 },
   );
   await page.waitForTimeout(400);
