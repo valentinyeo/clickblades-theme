@@ -134,33 +134,39 @@ function storeUrl(path) {
   return url.toString();
 }
 
+/** Shopify platform-only origins outside this theme's control (Shop Pay iframe & OTLP telemetry). */
+const SHOPIFY_PLATFORM_NOISE_ORIGINS = [
+  'https://shop.app/',
+  'https://otlp-http-production.shopifysvc.com/',
+];
+
+function isShopifyPlatformUrl(url) {
+  return SHOPIFY_PLATFORM_NOISE_ORIGINS.some((prefix) => url.startsWith(prefix));
+}
+
 /**
- * The one console error that belongs to Shopify's platform, not to this theme.
+ * Console errors that belong strictly to Shopify's platform, never to this theme.
  *
- * On a password-protected dev store the Shop Pay button is an iframe served from
- * shop.app. Shopify's own frame policy refuses to be framed there and the browser
- * logs a 403 for the same request. Neither line comes from a theme file and
- * neither can be fixed in this repo.
+ * On a password-protected dev store Shopify's Shop Pay iframe (shop.app) logs a
+ * frame-ancestors CSP block plus a 403, and Shopify's OTLP metrics endpoint can
+ * transiently return 503. Chromium sets console message.location().url to the
+ * host page for "Failed to load resource" lines, so we judge by the actual HTTP
+ * responses captured on page.on('response') for that exact status code.
  *
- * Everything else stays a hard failure: any console error or page error from a
- * theme file, a script, an asset, a CarImages request, or an uncaught exception.
- * The browser gives that 403 console line no URL of its own, so it is only
- * swallowed while shop.app really did fail and no file the theme owns failed.
+ * Every error from Click Blades, cdn.shopify.com, carimagesapi.com, or any
+ * uncaught JS exception stays a hard failure.
  */
-function isShopifyPlatformNoise(entry, status403Urls) {
+function isShopifyPlatformNoise(entry, httpErrors) {
   if (/Framing 'https:\/\/shop\.app\/' violates/.test(entry.text)) {
     return true;
   }
-  if (!/status of 403/.test(entry.text)) {
+  const statusMatch = entry.text.match(/Failed to load resource: the server responded with a status of (\d+)/);
+  if (statusMatch === null) {
     return false;
   }
-  if (entry.url !== '') {
-    return entry.url.startsWith('https://shop.app');
-  }
-  return (
-    status403Urls.length > 0 &&
-    status403Urls.every((url) => url.startsWith('https://shop.app'))
-  );
+  const status = Number(statusMatch[1]);
+  const matching = httpErrors.filter((item) => item.status === status);
+  return matching.length > 0 && matching.every((item) => isShopifyPlatformUrl(item.url));
 }
 
 /**
@@ -169,12 +175,10 @@ function isShopifyPlatformNoise(entry, status403Urls) {
  * line it caused, so the split happens once the page has settled.
  */
 function watchErrors(page) {
-  const watched = { errors: [], failedUrls: [], status403Urls: [] };
+  const watched = { errors: [], failedUrls: [], httpErrors: [] };
   page.on('response', (response) => {
-    if (response.status() === 403) {
-      watched.status403Urls.push(response.url());
-    }
     if (response.status() >= 400) {
+      watched.httpErrors.push({ status: response.status(), url: response.url() });
       watched.failedUrls.push(response.url());
     }
   });
@@ -201,7 +205,7 @@ function splitErrors(watched, from = 0) {
   const noise = [];
   const real = [];
   for (const entry of watched.errors.slice(from)) {
-    if (isShopifyPlatformNoise(entry, watched.status403Urls)) {
+    if (isShopifyPlatformNoise(entry, watched.httpErrors)) {
       noise.push(redactSecrets(entry.text));
     } else {
       real.push(redactSecrets(entry.text));
