@@ -133,6 +133,19 @@ function storeUrl(path) {
 }
 
 /**
+ * A failed response the theme owns: this store's own files or the photo
+ * service. Any of these failing is a theme bug, whatever a third-party iframe
+ * does on the same page.
+ */
+function isThemeFailure(url) {
+  return (
+    url.startsWith(STORE_URL) ||
+    url.startsWith('https://cdn.shopify.com') ||
+    url.startsWith('https://carimagesapi.com')
+  );
+}
+
+/**
  * The one console error that belongs to Shopify's platform, not to this theme.
  *
  * On a password-protected dev store the Shop Pay button is an iframe served from
@@ -142,23 +155,40 @@ function storeUrl(path) {
  *
  * Everything else stays a hard failure: any console error or page error from a
  * theme file, a script, an asset, a CarImages request, or an uncaught exception.
+ * The browser gives that 403 console line no URL of its own, so it is only
+ * swallowed while shop.app really did fail and no file the theme owns failed.
  */
-function isShopifyPlatformNoise(message) {
+function isShopifyPlatformNoise(message, failedResponseUrls) {
   const text = message.text();
   if (/Framing 'https:\/\/shop\.app\/' violates/.test(text)) {
     return true;
   }
+  if (!/status of 403/.test(text)) {
+    return false;
+  }
   const source = message.location()?.url ?? '';
-  return source.startsWith('https://shop.app') && /status of 403/.test(text);
+  if (source !== '') {
+    return source.startsWith('https://shop.app');
+  }
+  return (
+    failedResponseUrls.some((url) => url.startsWith('https://shop.app')) &&
+    failedResponseUrls.every((url) => !isThemeFailure(url))
+  );
 }
 
 /** Collect every console error and uncaught exception a page raises. */
 function watchErrors(page, bucket, platformNoise = []) {
+  const failedResponseUrls = [];
+  page.on('response', (response) => {
+    if (response.status() >= 400) {
+      failedResponseUrls.push(response.url());
+    }
+  });
   page.on('console', (message) => {
     if (message.type() !== 'error') {
       return;
     }
-    if (isShopifyPlatformNoise(message)) {
+    if (isShopifyPlatformNoise(message, failedResponseUrls)) {
       platformNoise.push(redactSecrets(message.text()));
       return;
     }
