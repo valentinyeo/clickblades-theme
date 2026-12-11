@@ -17,8 +17,9 @@ gains a surface, add it to the feature's file, not to a new skill.
 
 Harness for all of them: `curl` and plain `node` against the same TypeScript the browser
 runs, plus the GitHub-hosted Playwright run in `scripts/verify-live.mjs` for anything a
-customer sees on a phone. The preflight is
-`.claude/skills/verify/scripts/doctor.mjs`.
+customer sees on a phone. Run it with `gh workflow run verify-live.yml -f
+preview_theme_id=<id>` to drive an unpublished draft theme, or with no input to drive
+the live one. The preflight is `.claude/skills/verify/scripts/doctor.mjs`.
 
 Repo gates that back the proof: `node scripts/lint-theme.mjs` (tokens, inline scripts,
 foreign brands), `node scripts/build-catalog.mjs --self-test` (the index still compiles

@@ -5,23 +5,33 @@
  * This runs on GitHub Actions (`ubuntu-latest`) through
  * `.github/workflows/verify-live.yml`, never on the shared VPS. It opens
  * Chromium at 390x844 as a phone and at 1440x900 as a desktop, unlocks the
- * storefront password when the shop still has one, and drives the paths a
- * customer takes:
+ * storefront password when the shop still has one, binds the context to a
+ * draft theme when one is asked for, and drives the paths a customer takes:
  *
  *   1. the home page loads all 82 makes, the header search is visible and the
- *      page is 0px wider than the screen, with no console error;
- *   2. typing "Hilux" opens the header dropdown and a result opens a car page;
- *   3. a front-only car (Toyota Hilux ute) has no rear row in its blade drawing
+ *      page is 0px wider than the screen, with the `overflow-x: clip` backstop
+ *      lifted so a clipped box can never pass as a fitting one;
+ *   2. the hero finder walks make, model and the step 3 generation list, and a
+ *      generation opens a result card that links to the live car page;
+ *   3. a popular quick-pick chip fills the make and model dropdowns;
+ *   4. typing "Hilux" opens the header dropdown and a result opens a car page;
+ *   5. a front-only car (Toyota Hilux ute) has no rear row in its blade drawing
  *      and one column on a phone, two on a desktop;
- *   4. a car with a rear wiper (Mazda CX-5) shows the rear row and offers all
+ *   6. the car photo the shop publishes under its CarImages key really loads,
+ *      or the drawn silhouette stands in for it;
+ *   7. the Installation Video tile opens the fitting guide and closes it again;
+ *   8. a car with a rear wiper (Mazda CX-5) shows the rear row and offers all
  *      three kits.
  *
  * Every check prints PASS or FAIL, real screenshots land in
  * `.audit/verify-live/`, and the script exits non-zero when any check fails.
  *
  * Environment:
- *   STORE_URL                  defaults to https://click-blades-v0qnjz9h.myshopify.com
+ *   STORE_URL                    defaults to https://click-blades-v0qnjz9h.myshopify.com
  *   SHOPIFY_STOREFRONT_PASSWORD  the shop password, from a GitHub Actions secret
+ *   PREVIEW_THEME_ID             optional numeric draft theme id; when set, the
+ *                                context is bound to that unpublished theme
+ *                                before anything is measured
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -33,6 +43,8 @@ const STORE_URL = (process.env['STORE_URL'] ?? 'https://click-blades-v0qnjz9h.my
   '',
 );
 const STOREFRONT_PASSWORD = process.env['SHOPIFY_STOREFRONT_PASSWORD'] ?? '';
+const PREVIEW_THEME_ID = (process.env['PREVIEW_THEME_ID'] ?? '').trim();
+const DRAFT_THEME = /^\d+$/.test(PREVIEW_THEME_ID);
 
 const OUT_DIR = '.audit/verify-live';
 const FRONT_ONLY_CAR = '/search?car=toyota-hilux-2015-2026-ute';
@@ -53,28 +65,61 @@ const VIEWPORTS = [
   },
 ];
 
-/** Visible boxes that must never reach past the right edge of the screen. */
+/**
+ * Visible boxes that must never reach past the right edge of the screen. The
+ * broad scan in `layoutProblems` adds every section and card on top of these.
+ * `.cb-compare` is the one box allowed to scroll inside itself; its children
+ * are skipped there by the scroller rule, not by being named here.
+ */
 const EDGE_SELECTORS = [
   '.cb-announce',
   '.cb-header',
+  '.cb-header__inner',
   '.cb-header__search',
   '.cb-hero',
   '.cb-finder-card',
   '.cb-compare',
   '.cb-product',
+  '.cb-vehicle-card',
+  '.cb-pickslip',
+  '.cb-pickslip-details',
+  '.cb-sizes',
+  '.cb-stage',
+  '.cb-stage__thumbs',
+  '.cb-spec-box',
+  '.cb-footer',
 ];
 
-const checks = [];
+/** Every line that lands in `report.txt`, in the order it happened. */
+const reportLines = [];
+let passes = 0;
 const failures = [];
 
 function check(name, ok, detail = '') {
   const suffix = detail === '' ? '' : ` (${detail})`;
   const line = `${ok ? 'PASS' : 'FAIL'} ${name}${suffix}`;
-  checks.push(line);
+  reportLines.push(line);
   console.log(line);
-  if (!ok) {
+  if (ok) {
+    passes += 1;
+  } else {
     failures.push(name);
   }
+}
+
+/** A line of evidence that is not a pass or a fail, such as a skipped check. */
+function note(line) {
+  reportLines.push(line);
+  console.log(line);
+}
+
+/** One store URL. A draft theme id rides on the navigations this script drives. */
+function storeUrl(path) {
+  const url = new URL(path.startsWith('http') ? path : `${STORE_URL}${path}`);
+  if (DRAFT_THEME) {
+    url.searchParams.set('preview_theme_id', PREVIEW_THEME_ID);
+  }
+  return url.toString();
 }
 
 /** Collect every console error and uncaught exception a page raises. */
@@ -119,45 +164,158 @@ async function unlock(context) {
   }
 }
 
-/** How much wider than the screen the document is, and which boxes reach out. */
+/**
+ * Bind the whole context to the draft theme. Shopify sets a preview cookie from
+ * the preview URL, so every later navigation, including a link the theme
+ * renders itself, is served by that unpublished theme instead of the live one.
+ */
+async function bindDraftTheme(context) {
+  if (!DRAFT_THEME) {
+    return;
+  }
+  const page = await context.newPage();
+  try {
+    await page.goto(storeUrl('/'), { waitUntil: 'domcontentloaded' });
+    note(`INFO BOUND the context to draft theme ${PREVIEW_THEME_ID} through ?preview_theme_id=`);
+  } finally {
+    await page.close();
+  }
+}
+
+/** The theme Shopify says it served, when the shop exposes it at all. */
+async function servedThemeId(page) {
+  return page.evaluate(() => {
+    const theme = window.Shopify?.theme;
+    if (theme === undefined || theme === null || typeof theme !== 'object' || !('id' in theme)) {
+      return '';
+    }
+    return String(theme.id);
+  });
+}
+
+/**
+ * How much wider than the screen the document is, and which boxes reach out.
+ *
+ * `html, body { overflow-x: clip }` in the stylesheet hides a box that is
+ * genuinely too wide, so the clip is lifted on both elements first and put back
+ * in `finally`. A page is only narrow when it is narrow with nothing clipped.
+ */
 async function layoutProblems(page) {
   return page.evaluate((selectors) => {
-    const offenders = [];
-    for (const selector of selectors) {
-      for (const element of document.querySelectorAll(selector)) {
-        const style = getComputedStyle(element);
-        if (style.display === 'none' || style.visibility === 'hidden') {
+    const root = document.documentElement;
+    const body = document.body;
+    const previousRoot = root.style.overflowX;
+    const previousBody = body.style.overflowX;
+
+    const selectorFor = (element) => {
+      const tag = element.tagName.toLowerCase();
+      const first = typeof element.className === 'string' ? element.className.trim().split(/\s+/)[0] : '';
+      return first === undefined || first === '' ? tag : `${tag}.${first}`;
+    };
+    /** True when an ancestor scrolls sideways on purpose, as `.cb-compare` does. */
+    const scrollsInside = (element) => {
+      for (let node = element.parentElement; node !== null; node = node.parentElement) {
+        const overflow = getComputedStyle(node).overflowX;
+        if (overflow === 'auto' || overflow === 'scroll') {
+          return true;
+        }
+      }
+      return false;
+    };
+    const skips = (element) => {
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+        return true;
+      }
+      return element.getBoundingClientRect().width === 0;
+    };
+
+    try {
+      root.style.overflowX = 'visible';
+      body.style.overflowX = 'visible';
+
+      const targets = new Set();
+      for (const selector of selectors) {
+        for (const element of document.querySelectorAll(selector)) {
+          targets.add(element);
+        }
+      }
+      // Every visible top-level section and card, not just the named hooks.
+      for (const element of document.querySelectorAll('body > *, main > *, section, .cb-card')) {
+        targets.add(element);
+      }
+
+      const offenders = [];
+      for (const element of targets) {
+        if (skips(element) || scrollsInside(element)) {
           continue;
         }
         const rect = element.getBoundingClientRect();
-        if (rect.width === 0) {
-          continue;
-        }
         if (rect.right > window.innerWidth + 1) {
-          offenders.push(`${selector} right=${String(Math.round(rect.right))}`);
+          offenders.push(`${selectorFor(element)} right=${String(Math.round(rect.right))}`);
         }
       }
+
+      // The comparison table is the one box allowed to scroll sideways. Any
+      // other element that clips content behind a sideways scroll is hiding a
+      // box that is too wide, which is the same false pass the clip gave us.
+      const sideScrollers = [];
+      for (const element of document.querySelectorAll('body *')) {
+        if (element.closest('.cb-compare') !== null) {
+          continue;
+        }
+        const overflow = getComputedStyle(element).overflowX;
+        if (overflow !== 'auto' && overflow !== 'scroll') {
+          continue;
+        }
+        if (element.scrollWidth > element.clientWidth + 2) {
+          sideScrollers.push(
+            `${selectorFor(element)} scrollWidth=${String(element.scrollWidth)} clientWidth=${String(element.clientWidth)}`,
+          );
+        }
+      }
+
+      return {
+        scrollWidth: root.scrollWidth,
+        bodyScrollWidth: body.scrollWidth,
+        innerWidth: window.innerWidth,
+        offenders,
+        sideScrollers,
+        unmasked: {
+          root: getComputedStyle(root).overflowX,
+          body: getComputedStyle(body).overflowX,
+        },
+      };
+    } finally {
+      root.style.overflowX = previousRoot;
+      body.style.overflowX = previousBody;
     }
-    return {
-      scrollWidth: document.documentElement.scrollWidth,
-      bodyScrollWidth: document.body.scrollWidth,
-      innerWidth: window.innerWidth,
-      offenders,
-    };
   }, EDGE_SELECTORS);
 }
 
 async function checkNoOverflow(page, label) {
   const layout = await layoutProblems(page);
+  // A stylesheet with `!important` would put the clip back and quietly turn the
+  // measurement below into a false pass, so the lift is itself a check.
+  check(
+    `${label}: the overflow-x clip is lifted before measuring`,
+    layout.unmasked.root === 'visible' && layout.unmasked.body === 'visible',
+    `html=${layout.unmasked.root} body=${layout.unmasked.body}`,
+  );
   check(
     `${label}: no horizontal overflow`,
     layout.scrollWidth <= layout.innerWidth && layout.bodyScrollWidth <= layout.innerWidth,
     `scrollWidth=${String(layout.scrollWidth)} innerWidth=${String(layout.innerWidth)}`,
   );
   check(
-    `${label}: every header, hero, finder and compare box ends on screen`,
+    `${label}: every section, card and header box ends on screen`,
     layout.offenders.length === 0,
     layout.offenders.join(', '),
+  );
+  check(
+    `${label}: only the comparison table scrolls sideways`,
+    layout.sideScrollers.length === 0,
+    layout.sideScrollers.join(', '),
   );
 }
 
@@ -180,10 +338,218 @@ async function gridColumnCount(page) {
   });
 }
 
-async function openCarPage(page, path, label, screenshot) {
-  const errors = [];
-  watchErrors(page, errors);
-  await page.goto(`${STORE_URL}${path}`, { waitUntil: 'domcontentloaded' });
+/**
+ * Journey 2: the hero finder, all three steps, ending on a result card that
+ * links to the live car page. Step 3 is the visual generation list, which only
+ * exists once a make and a model are chosen.
+ */
+async function verifyHeroFinder(page, label) {
+  const root = page.locator('[data-cb-finder]').first();
+  if ((await root.count()) === 0) {
+    check(`${label} home: the hero finder is on the page`, false, 'no [data-cb-finder]');
+    return;
+  }
+
+  await root.locator('[data-cb-make]').selectOption('Toyota');
+  try {
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-cb-finder] [data-cb-model] option').length > 1,
+      undefined,
+      { timeout: 15000 },
+    );
+  } catch {
+    // Counted below so the failure names the real number.
+  }
+  const modelsLoaded = await page.evaluate(
+    () => document.querySelectorAll('[data-cb-finder] [data-cb-model] option').length - 1,
+  );
+  check(`${label} home: picking Toyota fills the model list`, modelsLoaded > 0, `${String(modelsLoaded)} models`);
+
+  await root.locator('[data-cb-model]').selectOption('Hilux');
+  try {
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-cb-year-visual] [data-cb-generation]').length > 0,
+      undefined,
+      { timeout: 15000 },
+    );
+  } catch {
+    // Counted below so the failure names the real number.
+  }
+  const yearVisual = root.locator('[data-cb-year-visual]');
+  const yearVisualVisible = (await yearVisual.count()) > 0 && (await yearVisual.first().isVisible());
+  const generations = await page.locator('[data-cb-year-visual] [data-cb-generation]').count();
+  check(
+    `${label} home: step 3 shows a visible generation list for Hilux`,
+    yearVisualVisible && generations > 0,
+    `visible=${String(yearVisualVisible)} generations=${String(generations)}`,
+  );
+
+  const firstGeneration = page.locator('[data-cb-year-visual] [data-cb-generation]').first();
+  let picked = '';
+  try {
+    picked = (await firstGeneration.getAttribute('data-cb-generation')) ?? '';
+    await firstGeneration.click({ timeout: 15000 });
+  } catch (error) {
+    check(`${label} home: a generation row can be picked`, false, String(error));
+    return;
+  }
+
+  const result = page.locator('[data-cb-result]').first();
+  let resultVisible = false;
+  try {
+    await result.waitFor({ state: 'visible', timeout: 15000 });
+    resultVisible = true;
+  } catch {
+    resultVisible = false;
+  }
+  const cardTitle = resultVisible
+    ? ((await result.locator('.cb-kit__title').first().textContent()) ?? '').trim()
+    : '';
+  check(
+    `${label} home: picking a generation opens the result card`,
+    resultVisible && cardTitle.includes('Hilux'),
+    `visible=${String(resultVisible)} title=${cardTitle}`,
+  );
+
+  const fullPageHref = resultVisible
+    ? ((await result.locator('[data-cb-full-page]').first().getAttribute('href')) ?? '')
+    : '';
+  check(
+    `${label} home: the result card links to the live car page`,
+    /\/search\?car=/.test(fullPageHref),
+    `generation=${picked} href=${fullPageHref}`,
+  );
+}
+
+/** Journey 3: a popular chip fills both dropdowns, no year left empty. */
+async function verifyQuickPickChip(page, label) {
+  const chip = page.locator('[data-cb-chip][data-cb-make="Ford"][data-cb-model="Ranger"]').first();
+  if ((await chip.count()) === 0) {
+    check(`${label} home: the Ford Ranger quick-pick chip is on the page`, false, 'no matching chip');
+    return;
+  }
+  try {
+    await chip.scrollIntoViewIfNeeded();
+    await chip.click({ timeout: 15000 });
+  } catch (error) {
+    check(`${label} home: the popular chip can be pressed`, false, String(error));
+    return;
+  }
+  try {
+    await page.waitForFunction(
+      () => {
+        const make = document.querySelector('[data-cb-finder] [data-cb-make]');
+        const model = document.querySelector('[data-cb-finder] [data-cb-model]');
+        return (
+          make instanceof HTMLSelectElement &&
+          model instanceof HTMLSelectElement &&
+          make.value === 'Ford' &&
+          model.value === 'Ranger'
+        );
+      },
+      undefined,
+      { timeout: 15000 },
+    );
+  } catch {
+    // Read below so the failure names the values the page really shows.
+  }
+  const selected = await page.evaluate(() => {
+    const make = document.querySelector('[data-cb-finder] [data-cb-make]');
+    const model = document.querySelector('[data-cb-finder] [data-cb-model]');
+    return {
+      make: make instanceof HTMLSelectElement ? make.value : '',
+      model: model instanceof HTMLSelectElement ? model.value : '',
+    };
+  });
+  check(
+    `${label} home: the Ford Ranger chip fills make and model`,
+    selected.make === 'Ford' && selected.model === 'Ranger',
+    `make=${selected.make} model=${selected.model}`,
+  );
+}
+
+/**
+ * Journey 6: the car photo. The shop publishes its CarImages key in a meta tag;
+ * with no key the theme draws a silhouette instead, so there is nothing to load.
+ */
+async function verifyCarPhoto(page, label) {
+  const key = await page.evaluate(() => {
+    const meta = document.querySelector('meta[name="cb-car-images-key"]');
+    return meta instanceof HTMLMetaElement ? meta.content.trim() : '';
+  });
+  if (key === '') {
+    note(`SKIP ${label}: car photo not requested, cb-car-images-key is empty so the silhouette is shown`);
+    return;
+  }
+
+  const tile = page.locator('.cb-vehicle-card .cb-car-thumb').first();
+  if ((await tile.count()) === 0) {
+    check(`${label}: the vehicle card carries a car photo tile`, false, 'no .cb-vehicle-card .cb-car-thumb');
+    return;
+  }
+  await tile.scrollIntoViewIfNeeded();
+
+  let photo = null;
+  try {
+    await page.waitForSelector('.cb-car-thumb img', { state: 'attached', timeout: 10000 });
+    photo = await page.evaluate(() => {
+      const image = document.querySelector('.cb-car-thumb img');
+      if (!(image instanceof HTMLImageElement)) {
+        return null;
+      }
+      return { complete: image.complete, naturalWidth: image.naturalWidth, src: image.currentSrc || image.src };
+    });
+  } catch {
+    photo = null;
+  }
+  check(
+    `${label}: the live car photo loads from the CarImages key`,
+    photo !== null && photo.complete && photo.naturalWidth > 0,
+    photo === null
+      ? 'no photo element, the theme swapped in the silhouette'
+      : `complete=${String(photo.complete)} naturalWidth=${String(photo.naturalWidth)} src=${photo.src}`,
+  );
+}
+
+/** Journey 7: the fitting guide opens from the tile and closes cleanly. */
+async function verifyInstallationVideo(page, label) {
+  const opener = page.locator('[data-cb-video-open]').first();
+  const modal = page.locator('[data-cb-video-modal]').first();
+  if ((await opener.count()) === 0 || (await modal.count()) === 0) {
+    check(`${label}: the Installation Video tile and its modal are on the page`, false, 'missing hook');
+    return;
+  }
+
+  try {
+    await opener.scrollIntoViewIfNeeded();
+    await opener.click({ timeout: 15000 });
+    await modal.waitFor({ state: 'visible', timeout: 10000 });
+  } catch (error) {
+    check(`${label}: the Installation Video tile opens the fitting guide`, false, String(error));
+    return;
+  }
+  const steps = await modal.locator('[data-cb-fitting-steps] li').count();
+  check(
+    `${label}: the Installation Video tile opens the fitting guide`,
+    steps >= 3,
+    `${String(steps)} steps`,
+  );
+
+  let closed = false;
+  try {
+    await page.locator('[data-cb-video-close]').first().click({ timeout: 10000 });
+    await modal.waitFor({ state: 'hidden', timeout: 10000 });
+    closed = true;
+  } catch {
+    closed = false;
+  }
+  check(`${label}: the fitting guide closes cleanly`, closed);
+}
+
+
+async function openCarPage(page, errors, path, label, screenshot) {
+  const from = errors.length;
+  await page.goto(storeUrl(path), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-cb-car-preview-host]:not([hidden])', { timeout: 30000 });
   await page.waitForSelector('[data-cb-kit-title]', { timeout: 30000 });
   await page.waitForFunction(
@@ -196,17 +562,28 @@ async function openCarPage(page, path, label, screenshot) {
   await page.waitForTimeout(400);
   await checkNoOverflow(page, label);
   await page.screenshot({ path: `${OUT_DIR}/${screenshot}`, fullPage: true });
-  check(`${label}: no console error or uncaught exception`, errors.length === 0, errors.join(' | '));
+  const raised = errors.slice(from);
+  check(`${label}: no console error or uncaught exception`, raised.length === 0, raised.join(' | '));
 }
 
 async function verifyViewport(context, viewportName) {
   const page = await context.newPage();
   const label = viewportName === 'mobile-390' ? 'phone 390x844' : 'desktop 1440x900';
+  const errors = [];
+  watchErrors(page, errors);
 
   // 1. Home page: the finder, the header search and a page that fits the screen.
-  const homeErrors = [];
-  watchErrors(page, homeErrors);
-  await page.goto(`${STORE_URL}/`, { waitUntil: 'domcontentloaded' });
+  await page.goto(storeUrl('/'), { waitUntil: 'domcontentloaded' });
+  const served = await servedThemeId(page);
+  note(`INFO ${label}: theme Shopify reports = ${served === '' ? 'not exposed by this shop' : served}`);
+  if (DRAFT_THEME && served !== '') {
+    check(
+      `${label}: the draft theme ${PREVIEW_THEME_ID} really answered`,
+      served === PREVIEW_THEME_ID,
+      `served=${served}`,
+    );
+  }
+
   let makeOptions = 0;
   try {
     await page.waitForFunction(
@@ -230,14 +607,20 @@ async function verifyViewport(context, viewportName) {
     await page.locator('[data-cb-header-input]').first().isVisible(),
   );
   await checkNoOverflow(page, `${label} home`);
-  check(
-    `${label} home: no console error or uncaught exception`,
-    homeErrors.length === 0,
-    homeErrors.join(' | '),
-  );
   await page.screenshot({ path: `${OUT_DIR}/home-${viewportName}.png`, fullPage: true });
 
-  // 2. Header search: type Hilux, open the dropdown, follow the first result.
+  // 2 and 3. The hero finder, all three steps, then a popular quick pick.
+  await verifyHeroFinder(page, label);
+  await verifyQuickPickChip(page, label);
+  await checkNoOverflow(page, `${label} home with a result card`);
+  check(
+    `${label} home: no console error or uncaught exception`,
+    errors.length === 0,
+    errors.join(' | '),
+  );
+
+  // 4. Header search: type Hilux, open the dropdown, follow the first result.
+  const beforeSearch = errors.length;
   await page.locator('[data-cb-header-input]').first().fill('Hilux');
   let searchWorked = false;
   let landedOn = '';
@@ -257,10 +640,18 @@ async function verifyViewport(context, viewportName) {
     check(`${label}: the header search opens a car page`, false, String(error));
   }
   check(`${label}: the first search result lands on /search?car=`, searchWorked, landedOn);
+  const searchErrors = errors.slice(beforeSearch);
+  check(
+    `${label} header search: no console error or uncaught exception`,
+    searchErrors.length === 0,
+    searchErrors.join(' | '),
+  );
 
-  // 3. Front-only car: no stray Rear row, and the right number of columns.
+  // 5, 6 and 7. Front-only car: no stray Rear row, the right column count, a
+  // real car photo and a fitting guide that opens and shuts.
   await openCarPage(
     page,
+    errors,
     FRONT_ONLY_CAR,
     `${label} front-only Hilux`,
     `hilux-${viewportName}.png`,
@@ -284,10 +675,13 @@ async function verifyViewport(context, viewportName) {
     columns === expectedColumns,
     `${String(columns)} columns`,
   );
+  await verifyCarPhoto(page, label);
+  await verifyInstallationVideo(page, label);
 
-  // 4. Rear-wiper car: the Rear row is back and all three kits are pickable.
+  // 8. Rear-wiper car: the Rear row is back and all three kits are pickable.
   await openCarPage(
     page,
+    errors,
     REAR_WIPER_CAR,
     `${label} CX-5 rear wiper`,
     `cx5-${viewportName}.png`,
@@ -328,6 +722,11 @@ async function verifyViewport(context, viewportName) {
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true });
   console.log(`Verifying ${STORE_URL} in Chromium`);
+  if (DRAFT_THEME) {
+    console.log(`Draft theme ${PREVIEW_THEME_ID}, bound through ?preview_theme_id=`);
+  } else {
+    console.log('Published theme');
+  }
 
   const browser = await chromium.launch();
   try {
@@ -335,6 +734,7 @@ async function main() {
       const context = await browser.newContext({ ...viewport.settings, deviceScaleFactor: 1 });
       try {
         await unlock(context);
+        await bindDraftTheme(context);
         await verifyViewport(context, viewport.name);
       } catch (error) {
         check(`${viewport.name}: the run finished`, false, String(error));
@@ -346,8 +746,15 @@ async function main() {
     await browser.close();
   }
 
-  writeFileSync(`${OUT_DIR}/report.txt`, `${checks.join('\n')}\n`);
-  console.log(`\n${String(checks.length - failures.length)}/${String(checks.length)} checks passed`);
+  const header = [
+    `Store: ${STORE_URL}`,
+    DRAFT_THEME
+      ? `Theme: draft ${PREVIEW_THEME_ID} (requested through ?preview_theme_id=)`
+      : 'Theme: published',
+  ];
+  writeFileSync(`${OUT_DIR}/report.txt`, `${[...header, '', ...reportLines].join('\n')}\n`);
+  const total = passes + failures.length;
+  console.log(`\n${String(passes)}/${String(total)} checks passed`);
   console.log(`Screenshots and the report are in ${OUT_DIR}/`);
   if (failures.length > 0) {
     console.log(`FAILED: ${failures.join('; ')}`);

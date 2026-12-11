@@ -11,7 +11,8 @@ three parts, in this order, and stops at the first failure:
 
 1. the free Node gates in this checkout;
 2. the GitHub-hosted Playwright run, which drives the store in Chromium at a phone
-   width and a desktop width and saves screenshots;
+   width and a desktop width, against the published theme or an unpublished draft,
+   and saves screenshots;
 3. the 1-click theme preview link, when a human wants to look with their own eyes.
 
 No browser runs on the shared VPS. Compiling, and every Playwright run, happen on
@@ -46,22 +47,40 @@ per check and exits non-zero only on `FAIL`.
 
 `scripts/verify-live.mjs` opens Chromium twice: 390x844 with `isMobile: true`, and
 1440x900. It unlocks `/password` with the `SHOPIFY_STOREFRONT_PASSWORD` secret when the
-shop asks for one, then drives four journeys on both sizes.
+shop asks for one, binds the context to a draft theme when one is named, then drives
+eight journeys on both sizes.
 
 | Journey | What must be true |
 | --- | --- |
-| Home page `/` | all 82 makes load in `[data-cb-make]`, the header search input is visible, `document.scrollWidth <= window.innerWidth`, and every visible header, hero, finder and compare box ends inside the screen |
+| Home page `/` | all 82 makes load in `[data-cb-make]`, the header search input is visible, `overflow-x: clip` on `html` and `body` is lifted before measuring, `document.scrollWidth` and `body.scrollWidth` are both `<= window.innerWidth`, every visible section, card, header, stage and footer box ends inside the screen, and no box other than `.cb-compare` scrolls sideways |
+| Hero finder, steps 1 to 3 | picking `Toyota` fills `[data-cb-model]`, picking `Hilux` makes `[data-cb-year-visual]` visible with at least one `[data-cb-generation]`, and pressing a generation fills `[data-cb-result]` with a card titled after the car and a link to `/search?car=` |
+| Popular quick pick | pressing the Ford Ranger `[data-cb-chip]` sets `[data-cb-make]` to `Ford` and `[data-cb-model]` to `Ranger` |
 | Header search | typing `Hilux` opens `[data-cb-header-results]` with `[data-cb-header-pick]` rows, and the first row lands on `/search?car=...` |
 | Front-only car `/search?car=toyota-hilux-2015-2026-ute` | `[data-cb-kit-title]` names the car, `.cb-vehicle-card` is visible, `[data-cb-diagram-row="rear"]` is **not** visible, no horizontal overflow, and `.cb-product__grid` has one column on the phone and two on the desktop |
+| Car photo | with a non-empty `<meta name="cb-car-images-key">`, `.cb-vehicle-card .cb-car-thumb img` finishes loading with `complete === true` and `naturalWidth > 0`; with no key the run reports `SKIP` because the theme draws the silhouette instead |
+| Installation Video | pressing `[data-cb-video-open]` shows `[data-cb-video-modal]` with its three fitting steps, and `[data-cb-video-close]` hides it again |
 | Rear-wiper car `/search?car=mazda-cx-5-2017-2026-kf` | `[data-cb-diagram-row="rear"]` **is** visible, and `[data-cb-kit-select]` offers and accepts `front`, `front-rear` and `rear` |
 
-Run it:
+Run it against the published theme:
 
 ```bash
 gh workflow run verify-live.yml
 gh run list --workflow=verify-live.yml --limit 1     # take the run id
 gh run view <run-id> --log                           # the PASS/FAIL lines
 ```
+
+Run it against an unpublished draft theme, before anyone publishes it:
+
+```bash
+gh workflow run verify-live.yml -f preview_theme_id=189884399866
+```
+
+That input becomes `PREVIEW_THEME_ID` in the job. With a numeric id the script visits
+`${STORE_URL}/?preview_theme_id=<id>` right after unlocking `/password`, so Shopify's
+preview cookie binds the whole context to that draft for the home page, the header
+search and both car pages. The requested id is written at the top of `report.txt`, and
+when the shop exposes `window.Shopify.theme.id` the run also PASSes or FAILs on the id
+that really answered.
 
 Optional input: `gh workflow run verify-live.yml -f store_url=https://<store>`.
 Screenshots and `report.txt` come back as the `verify-live-screenshots` artifact,
@@ -71,10 +90,11 @@ uploaded even when the run fails:
 gh run download <run-id> --name verify-live-screenshots --dir .audit/verify-live
 ```
 
-The files are `home-mobile-390.png`, `home-desktop-1440.png`,
-`hilux-mobile-390.png`, `hilux-desktop-1440.png` and `cx5-mobile-390.png`, plus
-`report.txt`. A local `.audit/` directory is gitignored scratch, never evidence you
-send to someone.
+The artifact holds seven files: `home-mobile-390.png`, `home-desktop-1440.png`,
+`hilux-mobile-390.png`, `hilux-desktop-1440.png`, `cx5-mobile-390.png`,
+`cx5-desktop-1440.png` and `report.txt`. `report.txt` opens with the store URL and the
+theme that was asked for, then one `PASS`, `FAIL`, `SKIP` or `INFO` line per event. A
+local `.audit/` directory is gitignored scratch, never evidence you send to someone.
 
 `scripts/verify-live.mjs` needs Playwright, which the workflow installs. Running it
 from this checkout means installing Playwright here, which this repo does not do: a
@@ -92,9 +112,14 @@ npm run push -- --theme 189884399866
 `scripts/push-theme.mjs` pushes with the Shopify CLI, refuses the live theme unless
 `--allow-live` is passed, and prints the validated
 `https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview` link in
-Markdown form. Send that link, never a bare store URL and never
-`?preview_theme_id=`: the shop answers both with `/password`, so the operator gets
-stuck on a password wall.
+Markdown form. Send that link to a person, never a bare store URL and never a
+`?preview_theme_id=` URL: the shop answers both with `/password`, so whoever you sent
+it to sticks on a password wall. The `?preview_theme_id=` form is for the Playwright
+run only, where the script and the storefront cookie handle the password itself.
+
+Order of work on a theme change: push to `#189884399866`, run the workflow with
+`-f preview_theme_id=189884399866` and read the PASS lines, then publish, then run it
+once more with no input so the live shop is proved too.
 
 ## Real selectors
 
@@ -112,8 +137,12 @@ a scaffold that is not on the page.
 | `[data-cb-product]`, `[data-cb-kit-title]`, `[data-cb-vehicle-card-title]` | `sections/cb-product.liquid`, `src/product-page.ts` | the page a car opens, its H1 and its vehicle card |
 | `[data-cb-kit-select]`, `[data-cb-kit-key]`, `[data-cb-add]`, `[data-cb-status]` | `sections/cb-product.liquid`, `src/product-page.ts` | the kit chooser, Add to cart and the message it prints |
 | `[data-cb-diagram-row="driver\|passenger\|rear"]` | `snippets/cb-car-preview-stage.liquid` | the blade drawing; the rear row must be hidden on a front-only car |
-| `[data-cb-related-heading]`, `[data-cb-video-open]` | `sections/cb-product.liquid` | related models and the fitting video |
-| `.cb-compare` | `sections/cb-direct-value.liquid` | the comparison table, which scrolls inside its own box |
+| `[data-cb-video-open]`, `[data-cb-fitting-steps]` | `snippets/cb-car-preview-stage.liquid`, `src/product-page.ts` | the Installation Video tile and the fitting steps the modal fills |
+| `[data-cb-video-modal]`, `[data-cb-video-close]` | `snippets/cb-car-video-modal.liquid`, `src/product-page.ts` | the fitting guide dialog and its close button |
+| `[data-cb-related-heading]` | `sections/cb-product.liquid` | related models for the same make |
+| `[data-cb-full-page]`, `[data-cb-generation]`, `[data-cb-chip]` | `src/finder.ts`, `sections/cb-hero.liquid` | the result card's live car page link, the step 3 generation rows and the popular chips |
+| `meta[name="cb-car-images-key"]`, `.cb-car-thumb` | `layout/theme.liquid`, `src/car-images.ts` | the published CarImages key and the car photo or silhouette tile it drives |
+| `.cb-compare` | `sections/cb-direct-value.liquid` | the comparison table, the one box allowed to scroll sideways |
 
 ## Evidence
 
@@ -130,8 +159,15 @@ A green exit code alone is not proof.
 
 ## Gotchas
 
-- `overflow-x: clip` on `html, body` is a backstop, not the fix. A page passes only
-  when no visible box ends past `window.innerWidth`. Fix the box, do not hide it.
+- `overflow-x: clip` on `html, body` is a backstop, not the fix, and it can hide a
+  real mobile overflow. `scripts/verify-live.mjs` therefore sets `overflow-x: visible`
+  on `html` and `body` inside the page, measures, and restores both in `finally`. A
+  page passes only when no visible box ends past `window.innerWidth` with the clip
+  lifted, and only when no element other than `.cb-compare` scrolls sideways. If a run
+  fails here after a change, the clip was hiding the box; fix the box, do not hide it.
+- A stylesheet that puts `overflow-x` back with `!important` would defeat that lift and
+  turn the measurement into a false pass, so the run checks that the lift took effect
+  before it trusts any width.
 - `box-sizing: border-box` is set for every element at the top of
   `assets/cb-storefront.css`. A new full-width box with padding does not need its own
   copy of the rule, and a stylesheet loaded after this one must not undo it.
@@ -146,11 +182,17 @@ A green exit code alone is not proof.
   `npm run push`, which passes the id and prints the preview link.
 - The preview theme is shared. Do not publish it, do not delete it, and do not reset it
   without saying so in the evidence.
+- A draft theme id that does not exist on the shop makes Shopify serve the published
+  theme with no warning. That is why the run writes the id it asked for at the top of
+  `report.txt`, and why it checks `window.Shopify.theme.id` whenever the shop exposes
+  it. Read that line before you believe the run tested the draft.
 
 ## Helpers
 
-- `scripts/verify-live.mjs`: the Playwright run above, Chromium at 390x844 and 1440x900.
-- `.github/workflows/verify-live.yml`: the workflow that runs it and uploads the screenshots.
+- `scripts/verify-live.mjs`: the Playwright run above, Chromium at 390x844 and 1440x900,
+  against the published theme or a draft named by `PREVIEW_THEME_ID`.
+- `.github/workflows/verify-live.yml`: the workflow that runs it, takes `store_url` and
+  `preview_theme_id`, and uploads the six screenshots plus `report.txt`.
 - `.github/workflows/ci.yml`: typecheck, build, lint, tests, Shopify theme check, package.
 - `.claude/skills/verify/scripts/doctor.mjs`: the read-only preflight.
 - `.claude/skills/verify/features/`: one file per customer-facing feature, with its own
