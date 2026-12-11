@@ -1,0 +1,9 @@
+{
+  "sections": {
+    "cb-contact": {
+      "type": "cb-contact",
+      "settings": {}
+    }
+  },
+  "order": ["cb-contact"]
+}

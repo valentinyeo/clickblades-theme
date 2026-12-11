@@ -108,6 +108,28 @@
     "front-rear": "Front & Rear",
     rear: "Rear Only"
   };
+  var KIT_PILL_LABELS = {
+    front: "Front only kit",
+    "front-rear": "Front + rear kit",
+    rear: "Rear only kit"
+  };
+  var BLADE_STYLE_LABELS = {
+    standard: "Standard Beam",
+    spray: "Spray Wiper"
+  };
+  function parseBladeStyle(raw) {
+    return (raw ?? "").trim().toLowerCase() === "spray" ? "spray" : "standard";
+  }
+  function kitPillText(key, style) {
+    const label = KIT_PILL_LABELS[key];
+    if (style === "spray") {
+      return `${BLADE_STYLE_LABELS.spray} \xB7 ${label.toLowerCase()}`;
+    }
+    return label;
+  }
+  function pickSlipStyleLine(style) {
+    return `Blade style: ${BLADE_STYLE_LABELS[style]}`;
+  }
   function readAdaptor(index, position, code) {
     return index.adaptors[adaptorKeyFor(position, code)] ?? null;
   }
@@ -1043,6 +1065,294 @@
     };
   }
 
+  // src/blade-3d.ts
+  var META_NAME = {
+    standard: "cb-blade-3d-standard",
+    spray: "cb-blade-3d-spray",
+    rear: "cb-blade-3d-rear"
+  };
+  var MODEL_VIEWER_SRC = "https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js";
+  var MODEL_VIEWER_ATTR = "data-cb-model-viewer";
+  var DEFAULT_CHOICE = { style: "standard", kitKey: "front" };
+  var START_X = 14;
+  var START_Y = -26;
+  var LIMIT_X = 26;
+  var LIMIT_Y = 62;
+  var KEY_STEP = 8;
+  var NO_3D_NOTE = "Interactive 3D preview \xB7 Upload .glb CAD model in Theme Settings";
+  function blade3dVariant(choice) {
+    if (choice.kitKey === "rear") {
+      return "rear";
+    }
+    return choice.style === "spray" ? "spray" : "standard";
+  }
+  function parseBlade3dUrls(read) {
+    const one = (name) => (read(name) ?? "").trim();
+    return {
+      standard: one(META_NAME.standard),
+      spray: one(META_NAME.spray),
+      rear: one(META_NAME.rear)
+    };
+  }
+  function readBlade3dUrls(root = document) {
+    return parseBlade3dUrls((name) => {
+      const meta = root.querySelector(`meta[name="${name}"]`);
+      return meta === null ? null : meta.getAttribute("content");
+    });
+  }
+  function selectBlade3dUrl(urls, choice) {
+    const preferred = blade3dVariant(choice);
+    const order = preferred === "standard" ? ["standard"] : [preferred, "standard"];
+    for (const variant of order) {
+      const url = urls[variant];
+      if (url !== "") {
+        return url;
+      }
+    }
+    return null;
+  }
+  function clamp(value, low, high) {
+    return Math.min(high, Math.max(low, value));
+  }
+  function ensureModelViewer() {
+    if (document.querySelector(`script[${MODEL_VIEWER_ATTR}]`) !== null) {
+      return;
+    }
+    document.head.append(
+      make("script", {
+        attrs: { type: "module", src: MODEL_VIEWER_SRC, [MODEL_VIEWER_ATTR]: "true" }
+      })
+    );
+  }
+  function bladeLabel(variant) {
+    if (variant === "spray") {
+      return "Spray Wiper blade";
+    }
+    return variant === "rear" ? "Rear wiper blade" : "Standard beam blade";
+  }
+  function jetPin(index) {
+    return make("span", {
+      class: "cb-blade3d__jet",
+      attrs: { "aria-hidden": "true" },
+      children: [
+        make("span", { class: "cb-blade3d__nozzle" }),
+        make("span", { class: "cb-blade3d__spray" }),
+        index === 0 ? make("span", { class: "cb-blade3d__pin", text: "Built-in wash jet" }) : null
+      ]
+    });
+  }
+  function buildBlade(variant) {
+    const blade = make("div", { class: `cb-blade3d__blade cb-blade3d__blade--${variant}` });
+    blade.append(
+      make("span", { class: "cb-blade3d__spine", attrs: { "aria-hidden": "true" } }),
+      make("span", { class: "cb-blade3d__edge", attrs: { "aria-hidden": "true" } }),
+      make("span", { class: "cb-blade3d__clip", attrs: { "aria-hidden": "true" } })
+    );
+    if (variant === "spray") {
+      const jets = make("span", { class: "cb-blade3d__jets", attrs: { "aria-hidden": "true" } });
+      jets.append(jetPin(0), jetPin(1), jetPin(2));
+      blade.append(jets);
+    }
+    return blade;
+  }
+  function makeDraggable(scene, rig) {
+    let rotateX = START_X;
+    let rotateY = START_Y;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    const paint = () => {
+      rig.style.transform = `rotateX(${String(rotateX)}deg) rotateY(${String(rotateY)}deg)`;
+    };
+    scene.addEventListener("pointerdown", (event) => {
+      dragging = true;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      scene.classList.add("is-dragging");
+      scene.setPointerCapture(event.pointerId);
+    });
+    scene.addEventListener("pointermove", (event) => {
+      if (!dragging) {
+        return;
+      }
+      rotateY = clamp(rotateY + (event.clientX - lastX) * 0.45, -LIMIT_Y, LIMIT_Y);
+      rotateX = clamp(rotateX - (event.clientY - lastY) * 0.3, -LIMIT_X, LIMIT_X);
+      lastX = event.clientX;
+      lastY = event.clientY;
+      paint();
+    });
+    const release = () => {
+      dragging = false;
+      scene.classList.remove("is-dragging");
+    };
+    scene.addEventListener("pointerup", release);
+    scene.addEventListener("pointercancel", release);
+    scene.addEventListener("keydown", (event) => {
+      const step = {
+        ArrowLeft: [-KEY_STEP, 0],
+        ArrowRight: [KEY_STEP, 0],
+        ArrowUp: [0, -KEY_STEP],
+        ArrowDown: [0, KEY_STEP]
+      };
+      const move = step[event.key];
+      if (move === void 0) {
+        return;
+      }
+      event.preventDefault();
+      rotateY = clamp(rotateY + move[0], -LIMIT_Y, LIMIT_Y);
+      rotateX = clamp(rotateX + move[1], -LIMIT_X, LIMIT_X);
+      paint();
+    });
+    paint();
+  }
+  function buildScene(choice) {
+    const variant = blade3dVariant(choice);
+    const label = bladeLabel(variant);
+    const rig = make("div", { class: "cb-blade3d__rig" });
+    rig.append(buildBlade(variant));
+    const scene = make("div", {
+      class: "cb-blade3d__scene",
+      attrs: {
+        tabindex: "0",
+        role: "img",
+        "aria-label": `${label}. Drag, or use the arrow keys, to rotate the 3D view.`
+      },
+      children: [rig]
+    });
+    makeDraggable(scene, rig);
+    return make("div", {
+      class: "cb-blade3d",
+      children: [
+        scene,
+        make("p", { class: "cb-blade3d__note", text: NO_3D_NOTE })
+      ]
+    });
+  }
+  function buildModel(url, choice) {
+    ensureModelViewer();
+    const viewer = document.createElement("model-viewer");
+    viewer.className = "cb-blade3d__model";
+    viewer.setAttribute("src", url);
+    viewer.setAttribute("alt", `Interactive 3D ${bladeLabel(blade3dVariant(choice))}`);
+    viewer.setAttribute("camera-controls", "");
+    viewer.setAttribute("auto-rotate", "");
+    viewer.setAttribute("touch-action", "pan-y");
+    viewer.setAttribute("shadow-intensity", "1");
+    viewer.setAttribute("loading", "lazy");
+    return make("div", { class: "cb-blade3d", children: [viewer] });
+  }
+  function renderHost(host, urls, choice) {
+    const url = selectBlade3dUrl(urls, choice);
+    host.replaceChildren(url === null ? buildScene(choice) : buildModel(url, choice));
+  }
+  function mountBlade3d() {
+    let choice = DEFAULT_CHOICE;
+    const inert = {
+      select: (next) => {
+        choice = next;
+      },
+      choice: () => choice
+    };
+    if (typeof document === "undefined") {
+      return inert;
+    }
+    const urls = readBlade3dUrls(document);
+    const hosts = qsa("[data-cb-blade-3d]");
+    if (hosts.length === 0) {
+      return inert;
+    }
+    const paint = () => {
+      for (const host of hosts) {
+        renderHost(host, urls, choice);
+      }
+    };
+    const select = (next) => {
+      choice = next;
+      paint();
+    };
+    for (const tab of qsa("[data-cb-blade-3d-tab]")) {
+      tab.addEventListener("click", () => {
+        const variant = tab.dataset["cbBlade3dTab"];
+        if (variant === "spray") {
+          select({ style: "spray", kitKey: "front" });
+        } else if (variant === "rear") {
+          select({ style: "standard", kitKey: "rear" });
+        } else {
+          select({ style: "standard", kitKey: "front" });
+        }
+        for (const other of qsa("[data-cb-blade-3d-tab]")) {
+          const active = other === tab;
+          other.setAttribute("aria-selected", active ? "true" : "false");
+          other.classList.toggle("cb-tabs__tab--active", active);
+        }
+      });
+    }
+    const panel = document.querySelector("[data-cb-blade-3d-panel]");
+    const kitGroup = document.querySelector("[data-cb-stage-kit]");
+    const setView = (threeD) => {
+      if (panel !== null) {
+        panel.toggleAttribute("hidden", !threeD);
+      }
+      if (kitGroup !== null) {
+        kitGroup.toggleAttribute("hidden", threeD);
+      }
+      for (const tile of qsa("[data-cb-stage-view]")) {
+        const active = tile.dataset["cbStageView"] === "3d" === threeD;
+        tile.classList.toggle("cb-thumb-tile--active", active);
+        if (active) {
+          tile.setAttribute("aria-current", "true");
+        } else {
+          tile.removeAttribute("aria-current");
+        }
+      }
+    };
+    for (const opener of qsa("[data-cb-stage-view]")) {
+      opener.addEventListener("click", () => {
+        setView(opener.dataset["cbStageView"] === "3d");
+      });
+    }
+    paint();
+    return { select, choice: () => choice };
+  }
+
+  // src/contact.ts
+  function readContactPrefill(search) {
+    const params = new URLSearchParams(search);
+    const requested = params.get("contact") === "1" || params.get("contact") === "true";
+    return {
+      requested,
+      vehicle: (params.get("vehicle") ?? "").trim(),
+      style: parseBladeStyle(params.get("style"))
+    };
+  }
+  function mountContact(root = document) {
+    if (typeof document === "undefined") {
+      return;
+    }
+    const host = qs("[data-cb-contact-host]", root);
+    if (host === null) {
+      return;
+    }
+    const prefill = readContactPrefill(window.location.search);
+    if (prefill.requested) {
+      show(host, true);
+      show(qs("[data-cb-search-section]", root), false);
+      show(qs("[data-cb-car-preview-host]", root), false);
+    }
+    const vehicle = qs("[data-cb-contact-vehicle]", root);
+    if (vehicle !== null && prefill.vehicle !== "") {
+      vehicle.value = prefill.vehicle;
+    }
+    const style = qs("[data-cb-contact-style]", root);
+    if (style !== null) {
+      style.value = BLADE_STYLE_LABELS[prefill.style];
+    }
+    const styleNote = qs("[data-cb-contact-style-note]", root);
+    if (styleNote !== null) {
+      styleNote.textContent = prefill.style === "spray" ? "Spray Wiper: our team confirms the integrated washer jet fit for your car before dispatch." : "Standard beam blades: our team confirms your exact fit before dispatch.";
+    }
+  }
+
   // src/car-images.ts
   var CAR_IMAGE_ENDPOINT = "https://carimagesapi.com/image";
   var CAR_IMAGE_META = "cb-car-images-key";
@@ -1796,11 +2106,6 @@
     "front-rear": "Front + Rear",
     rear: "Rear Only"
   };
-  var KIT_PILL_LABELS = {
-    front: "Front only kit",
-    "front-rear": "Front + rear kit",
-    rear: "Rear only kit"
-  };
   function isRecord2(value) {
     return typeof value === "object" && value !== null;
   }
@@ -1988,10 +2293,10 @@
     );
     show(host, view.lines.length > 0);
   }
-  function renderKitPill(view, key) {
+  function renderKitPill(key, style) {
     const pill = qs("[data-cb-kit-pill]");
     if (pill !== null) {
-      pill.textContent = KIT_PILL_LABELS[key];
+      pill.textContent = kitPillText(key, style);
     }
   }
   function renderPickSlip(view) {
@@ -2360,6 +2665,7 @@
       const parsed = Number.parseInt(select?.value ?? "", 10);
       return Number.isInteger(parsed) ? parsed : 0;
     };
+    let bladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get("style"));
     const showPrice = () => {
       const key = selectedKey();
       const amount = priceFor(view, payload.variants, key);
@@ -2377,13 +2683,32 @@
         save.textContent = saved > 0 ? `Save ${money(saved)}` : "";
         show(save, saved > 0);
       }
-      renderKitPill(view, key);
+      renderKitPill(key, bladeStyle);
     };
     select?.addEventListener("change", () => {
       showPrice();
-      renderPickSlipInto(view, selectedKey());
+      renderPickSlipInto(view, selectedKey(), bladeStyle);
+      deps.blade3d?.select({ style: bladeStyle, kitKey: selectedKey() });
     });
     showPrice();
+    const applyBladeStyle = (style) => {
+      bladeStyle = style;
+      for (const button of qsa("[data-cb-blade-style]")) {
+        const active = button.dataset["cbBladeStyle"] === style;
+        button.classList.toggle("cb-bladerow__pill--active", active);
+        button.setAttribute("aria-pressed", active ? "true" : "false");
+      }
+      show(qs("[data-cb-spray-callout]"), style === "spray");
+      show(qs("[data-cb-spray-media]"), style === "spray");
+      renderKitPill(selectedKey(), style);
+      renderPickSlipInto(view, selectedKey(), style);
+      deps.blade3d?.select({ style, kitKey: selectedKey() });
+    };
+    for (const button of qsa("[data-cb-blade-style]")) {
+      onClick(button, () => {
+        applyBladeStyle(parseBladeStyle(button.dataset["cbBladeStyle"]));
+      });
+    }
     const payloadFor = (key) => {
       if (view.bound && key !== "rear") {
         return buildCartAdd(index, vehicle, { includeRear: key === "front-rear" }).payload;
@@ -2443,8 +2768,9 @@
       });
     }
     renderPickSlipInto(view, selectedKey());
+    applyBladeStyle(bladeStyle);
   }
-  function renderPickSlipInto(view, key) {
+  function renderPickSlipInto(view, key, style = "standard") {
     const body = qs("[data-cb-pick-slip-body]");
     if (body === null) {
       return;
@@ -2453,6 +2779,7 @@
     const lines = kit === void 0 ? view.lines : view.lines.filter((line) => kit.skus.includes(line.sku));
     body.replaceChildren(
       renderPickSlip({ ...view, lines }),
+      make("p", { class: "cb-pickslip__style", text: pickSlipStyleLine(style) }),
       make("p", {
         class: "cb-pickslip__total",
         text: `Kit subtotal ${money(kit?.aud ?? 0)} AUD`
@@ -2481,6 +2808,8 @@
       return;
     }
     const drawer = createCartDrawer();
+    const blade3d = mountBlade3d();
+    mountContact();
     const addKit = async (vehicle, includeRear) => {
       const index = await loadIndex();
       const result = buildCartAdd(index, vehicle, { includeRear });
@@ -2518,7 +2847,8 @@
         });
         mountProductPage(index, {
           openCart: drawer.open,
-          refreshCart: drawer.refresh
+          refreshCart: drawer.refresh,
+          blade3d
         });
       }).catch(() => {
         const message = "We could not load the vehicle list. Refresh the page, or call us and we will find your blades.";

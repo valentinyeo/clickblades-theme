@@ -58,6 +58,48 @@ export const KIT_LABELS: Readonly<Record<KitKey, string>> = {
   rear: 'Rear Only',
 };
 
+/** The kit label shown on the blade stage pill. */
+export const KIT_PILL_LABELS: Readonly<Record<KitKey, string>> = {
+  front: 'Front only kit',
+  'front-rear': 'Front + rear kit',
+  rear: 'Rear only kit',
+};
+
+/**
+ * The blade family a shopper picks above the kit chooser.
+ *
+ * `spray` is Matt's spray wiper, a beam blade with the washer jets built into
+ * the blade instead of the arm. It changes what the page says, never which
+ * Shopify variant the cart posts: spray blades ship as their own SKUs once the
+ * variant ids exist, and rule 6 refuses any unbound SKU either way.
+ */
+export type BladeStyle = 'standard' | 'spray';
+
+/** How each blade family is named to a customer. */
+export const BLADE_STYLE_LABELS: Readonly<Record<BladeStyle, string>> = {
+  standard: 'Standard Beam',
+  spray: 'Spray Wiper',
+};
+
+/** Read a blade style from a URL parameter or a data attribute. */
+export function parseBladeStyle(raw: string | null | undefined): BladeStyle {
+  return (raw ?? '').trim().toLowerCase() === 'spray' ? 'spray' : 'standard';
+}
+
+/** The stage pill: the blade family, then the kit that ships. */
+export function kitPillText(key: KitKey, style: BladeStyle): string {
+  const label = KIT_PILL_LABELS[key];
+  if (style === 'spray') {
+    return `${BLADE_STYLE_LABELS.spray} · ${label.toLowerCase()}`;
+  }
+  return label;
+}
+
+/** The blade style line the warehouse pick slip carries. */
+export function pickSlipStyleLine(style: BladeStyle): string {
+  return `Blade style: ${BLADE_STYLE_LABELS[style]}`;
+}
+
 function readAdaptor(index: FitmentIndex, position: BladeRole, code: string): Adaptor | null {
   return index.adaptors[adaptorKeyFor(position, code)] ?? null;
 }

@@ -28,6 +28,10 @@
       "type": "cb-blade-types",
       "settings": {}
     },
+    "cb-3d-showcase": {
+      "type": "cb-3d-showcase",
+      "settings": {}
+    },
     "cb-direct-value": {
       "type": "cb-direct-value",
       "settings": {}
@@ -56,6 +60,7 @@
     "cb-delivery-safety",
     "cb-stats-bar",
     "cb-blade-types",
+    "cb-3d-showcase",
     "cb-direct-value",
     "cb-makes-grid",
     "cb-install-steps",

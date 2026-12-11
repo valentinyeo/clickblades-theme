@@ -23,8 +23,9 @@ import { postCartAdd } from './cart-api.ts';
 import { createCarThumb, readCarImagesKey } from './car-images.ts';
 import { data, make, money, onClick, qs, qsa, show } from './dom.ts';
 import { kitHandle } from './fitment.ts';
-import { buildKitView } from './kit.ts';
-import type { KitKey, KitPosition, KitPrice, KitView } from './kit.ts';
+import { buildKitView, kitPillText, parseBladeStyle, pickSlipStyleLine } from './kit.ts';
+import type { BladeStyle, KitKey, KitPosition, KitPrice, KitView } from './kit.ts';
+import type { Blade3dController } from './blade-3d.ts';
 import type { CartAddPayload, FitmentIndex, VehicleFitment } from './types.ts';
 
 /** A car kit variant as the section rendered it. */
@@ -47,6 +48,8 @@ interface ProductPayload {
 export interface ProductDeps {
   readonly openCart: () => void;
   readonly refreshCart: () => void;
+  /** The 3D viewer, so the blade stage follows the chosen blade style. */
+  readonly blade3d?: Blade3dController;
 }
 
 /** How a page resolved the car it should show. */
@@ -63,12 +66,6 @@ const KIT_CHOOSER_LABELS: Readonly<Record<KitKey, string>> = {
   front: 'Front Only',
   'front-rear': 'Front + Rear',
   rear: 'Rear Only',
-};
-
-const KIT_PILL_LABELS: Readonly<Record<KitKey, string>> = {
-  front: 'Front only kit',
-  'front-rear': 'Front + rear kit',
-  rear: 'Rear only kit',
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -291,10 +288,10 @@ function renderStageSizes(view: KitView): void {
   show(host, view.lines.length > 0);
 }
 
-function renderKitPill(view: KitView, key: KitKey): void {
+function renderKitPill(key: KitKey, style: BladeStyle): void {
   const pill = qs<HTMLElement>('[data-cb-kit-pill]');
   if (pill !== null) {
-    pill.textContent = KIT_PILL_LABELS[key];
+    pill.textContent = kitPillText(key, style);
   }
 }
 
@@ -713,6 +710,9 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     const parsed = Number.parseInt(select?.value ?? '', 10);
     return Number.isInteger(parsed) ? parsed : 0;
   };
+  // A spray fit request keeps its blade family across a refresh, so the page
+  // opens on the style the shopper was reading.
+  let bladeStyle: BladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get('style'));
   const showPrice = (): void => {
     const key = selectedKey();
     const amount = priceFor(view, payload.variants, key);
@@ -730,14 +730,40 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       save.textContent = saved > 0 ? `Save ${money(saved)}` : '';
       show(save, saved > 0);
     }
-    renderKitPill(view, key);
+    renderKitPill(key, bladeStyle);
   };
 
   select?.addEventListener('change', () => {
     showPrice();
-    renderPickSlipInto(view, selectedKey());
+    renderPickSlipInto(view, selectedKey(), bladeStyle);
+    deps.blade3d?.select({ style: bladeStyle, kitKey: selectedKey() });
   });
   showPrice();
+
+  /**
+   * The blade family toggle. It changes what the page says, the pick slip note
+   * and the 3D view. It never changes the variant the cart posts: spray blades
+   * ship as their own SKUs once their variant ids exist, and rule 6 refuses an
+   * unbound SKU on either style before any line is built.
+   */
+  const applyBladeStyle = (style: BladeStyle): void => {
+    bladeStyle = style;
+    for (const button of qsa<HTMLElement>('[data-cb-blade-style]')) {
+      const active = button.dataset['cbBladeStyle'] === style;
+      button.classList.toggle('cb-bladerow__pill--active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    show(qs<HTMLElement>('[data-cb-spray-callout]'), style === 'spray');
+    show(qs<HTMLElement>('[data-cb-spray-media]'), style === 'spray');
+    renderKitPill(selectedKey(), style);
+    renderPickSlipInto(view, selectedKey(), style);
+    deps.blade3d?.select({ style, kitKey: selectedKey() });
+  };
+  for (const button of qsa<HTMLElement>('[data-cb-blade-style]')) {
+    onClick(button, () => {
+      applyBladeStyle(parseBladeStyle(button.dataset['cbBladeStyle']));
+    });
+  }
 
   const payloadFor = (key: KitKey): CartAddPayload | null => {
     if (view.bound && key !== 'rear') {
@@ -805,11 +831,14 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     });
   }
 
+  // The chooser starts on its first kit, so paint that pick slip from the
+  // chooser itself, then let the blade style add its own line.
   renderPickSlipInto(view, selectedKey());
+  applyBladeStyle(bladeStyle);
 }
 
 /** Rewrite the warehouse pick slip for one kit, so it always matches the chooser. */
-function renderPickSlipInto(view: KitView, key: KitKey): void {
+function renderPickSlipInto(view: KitView, key: KitKey, style: BladeStyle = 'standard'): void {
   const body = qs<HTMLElement>('[data-cb-pick-slip-body]');
   if (body === null) {
     return;
@@ -818,6 +847,7 @@ function renderPickSlipInto(view: KitView, key: KitKey): void {
   const lines = kit === undefined ? view.lines : view.lines.filter((line) => kit.skus.includes(line.sku));
   body.replaceChildren(
     renderPickSlip({ ...view, lines }),
+    make('p', { class: 'cb-pickslip__style', text: pickSlipStyleLine(style) }),
     make('p', {
       class: 'cb-pickslip__total',
       text: `Kit subtotal ${money(kit?.aud ?? 0)} AUD`,

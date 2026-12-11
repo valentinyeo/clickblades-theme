@@ -28,6 +28,14 @@
       safe in page source.
     {%- endcomment -%}
     <meta name="cb-car-images-key" content="{{ settings.car_images_api_key | default: '' | escape }}">
+    {%- comment -%}
+      Optional 3D blade models. assets/cb-app.js (src/blade-3d.ts) reads these
+      three meta tags: a value mounts Google model-viewer with that .glb, an
+      empty value keeps the drag-to-rotate CSS 3D blade the theme draws itself.
+    {%- endcomment -%}
+    <meta name="cb-blade-3d-standard" content="{{ settings.blade_3d_standard_url | default: '' | escape }}">
+    <meta name="cb-blade-3d-spray" content="{{ settings.blade_3d_spray_url | default: '' | escape }}">
+    <meta name="cb-blade-3d-rear" content="{{ settings.blade_3d_rear_url | default: '' | escape }}">
     <link rel="canonical" href="{{ canonical_url }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
