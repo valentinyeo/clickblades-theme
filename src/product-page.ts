@@ -204,8 +204,13 @@ function renderSizes(view: KitView): HTMLElement {
 const DIAGRAM_ROWS: Readonly<Record<string, number>> = { driver: 0, passenger: 1, rear: 2 };
 const DIAGRAM_MAX_IN = 28;
 const DIAGRAM_WIDTH = 300;
+/** Tall enough for the two front rows at y 0 and 46, each 50px deep. */
+const DIAGRAM_VIEWBOX_FRONT_ONLY = '0 0 300 105';
+/** Adds the rear row at y 92, so the drawing holds all three rows. */
+const DIAGRAM_VIEWBOX_WITH_REAR = '0 0 300 150';
 
 function renderDiagram(view: KitView): void {
+  const diagram = qs<SVGSVGElement>('[data-cb-product] .cb-bladediagram');
   const line = (position: KitPosition): { sizeIn: number; mm: number; label: string } | null => {
     const found = view.lines.find((entry) => entry.position === position);
     return found === undefined
@@ -229,10 +234,13 @@ function renderDiagram(view: KitView): void {
       continue;
     }
     if (row === null) {
+      // An SVG group ignores the HTML hidden attribute, so hide it both ways.
       group.setAttribute('hidden', '');
+      group.style.display = 'none';
       continue;
     }
     group.removeAttribute('hidden');
+    group.style.display = '';
     const width =
       row.sizeIn <= 0 ? 0 : Math.round(Math.min(1, row.sizeIn / DIAGRAM_MAX_IN) * DIAGRAM_WIDTH);
     group.querySelector('[data-cb-diagram-bar]')?.setAttribute('width', String(width));
@@ -247,6 +255,13 @@ function renderDiagram(view: KitView): void {
     const index = DIAGRAM_ROWS[name] ?? 0;
     group.setAttribute('transform', `translate(0 ${String(index * 46)})`);
   }
+
+  // A front-only car has no rear row to draw, so the frame shrinks to fit it
+  // instead of leaving two rows of blank space under the front blades.
+  diagram?.setAttribute(
+    'viewBox',
+    rows['rear'] === null ? DIAGRAM_VIEWBOX_FRONT_ONLY : DIAGRAM_VIEWBOX_WITH_REAR,
+  );
 }
 
 /** The size chips laid over the blade stage. */

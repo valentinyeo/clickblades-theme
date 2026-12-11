@@ -8,10 +8,13 @@ skill never touches it.
 ## Sub-features
 
 - List the store's themes and confirm `#189884399866` is present and unpublished.
-- Push the branch to `#189884399866` without publishing it.
+- Push the branch to `#189884399866` without publishing it, through `npm run push`, so
+  the push always ends with the validated 1-click preview link.
 - Open the 1-click preview at
   `https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview`.
-- Read the same theme server-rendered and read it back through the preview parameter.
+- Drive the pushed theme in Chromium at 390x844 and 1440x900 with
+  `gh workflow run verify-live.yml`, which saves screenshots to `.audit/verify-live/`
+  and uploads them as the `verify-live-screenshots` artifact.
 - Compare what the browser boots: `assets/cb-app.js` deferred, the token sheet
   `assets/clickblades-tokens.css` first, `assets/cb-storefront.css` second, Poppins once,
   and the header hooks in `sections/cb-header.liquid` on every template.
@@ -26,27 +29,32 @@ skill never touches it.
 3. A customer sees it only if the merchant publishes it, so the preview is the safe
    place to look before a release.
 
-## Driving it with Node + curl
+## Driving it from the repo
 
 ```bash
 # 1. The theme is listed and unpublished.
 shopify theme list --store click-blades-v0qnjz9h.myshopify.com
 
-# 2. Push the branch to the preview theme only.
-shopify theme push --store click-blades-v0qnjz9h.myshopify.com --theme 189884399866
+# 2. Push the branch to the preview theme only, and print the preview link.
+npm run push -- --theme 189884399866
 
-# 3. Read the preview server-rendered and check the hooks the layout guarantees.
-curl -sL "https://click-blades-v0qnjz9h.myshopify.com/?preview_theme_id=189884399866" \
+# 3. Drive the real store in Chromium at 390x844 and 1440x900.
+gh workflow run verify-live.yml
+gh run download <run-id> --name verify-live-screenshots --dir .audit/verify-live
+
+# 4. Read the preview server-rendered and check the hooks the layout guarantees.
+curl -sL "https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview" \
   | grep -o 'cb-app.js\|clickblades-tokens.css\|cb-storefront.css\|data-cb-cart-count\|data-cb-header-search\|id="MainContent"' | sort | uniq -c
 
-# 4. Prove the page boots the same script the repo built.
+# 5. Prove the page boots the same script the repo built.
 curl -sL "https://click-blades-v0qnjz9h.myshopify.com/" | grep -o 'assets/cb-app.js'
 ```
 
-Observable end state: the preview HTML carries `id="MainContent"`, the token stylesheet
-before `assets/cb-storefront.css`, `assets/cb-app.js` with `defer`, the header cart hook,
-the header search form and the hero heading. A page missing the token stylesheet is a
-broken push.
+Observable end state: the Playwright run prints PASS for every check at both sizes and
+uploads screenshots with no sideways scroll; the preview HTML carries `id="MainContent"`,
+the token stylesheet before `assets/cb-storefront.css`, `assets/cb-app.js` with `defer`,
+the header cart hook, the header search form and the hero heading. A page missing the
+token stylesheet is a broken push.
 
 ## Gotchas
 
@@ -60,7 +68,7 @@ broken push.
 - Header search runs on every page, so a broken header hides the whole shop, not one
   section. Check `/`, `/search`, `/cart` and one product page before calling a push good.
 - `assets/cb-storefront.css` is hand-written and committed, while `assets/cb-app.js` is
-  built from `src/` in CI. Push the committed asset; if it looks stale, compare it with
-  the bundle CI uploads rather than rebuilding here.
+  built from `src/`. Run `npm run build:js` after editing `src/` and commit the rebuilt
+  file; CI fails when the bundle and the source disagree.
 - The preview theme is shared with other work. Do not publish it, do not delete it, and
   do not reset it without saying so in the evidence folder.

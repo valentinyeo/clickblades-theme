@@ -6,13 +6,20 @@
   assets/cb-app.js fills the lengths, the pill and the size chips from the
   fitment index. With JavaScript off the drawing frame and the caption still
   render, so the page never shows an empty box.
+  A car with no rear wiper gets no rear row: `has_rear` decides the drawing, and
+  renderDiagram in src/product-page.ts repeats the same decision from the index
+  when the car page resolves a different vehicle.
 {%- endcomment -%}
+{%- assign diagram_viewbox = '0 0 300 150' -%}
+{%- if has_rear != true -%}
+  {%- assign diagram_viewbox = '0 0 300 105' -%}
+{%- endif -%}
 <div class="cb-product__visual">
   <div class="cb-stage">
     <p class="cb-stage__pill" data-cb-kit-pill>Front only kit</p>
 
     <div class="cb-stage__frame" data-cb-kit-image>
-      <svg class="cb-bladediagram" viewBox="0 0 300 150" role="img" aria-labelledby="cb-bladediagram-title">
+      <svg class="cb-bladediagram" viewBox="{{ diagram_viewbox }}" role="img" aria-labelledby="cb-bladediagram-title">
         <title id="cb-bladediagram-title">Blade lengths for {{ vehicle_name | default: 'this vehicle' }}</title>
         <g data-cb-diagram-row="driver" transform="translate(0 0)">
           <text class="cb-bladediagram__label" x="0" y="16" data-cb-diagram-label="driver">Front driver</text>
@@ -24,7 +31,7 @@
           <rect class="cb-bladediagram__bar cb-bladediagram__bar--soft" x="0" y="24" width="0" height="14" rx="7" data-cb-diagram-bar="passenger"></rect>
           <text class="cb-bladediagram__value" x="0" y="50" data-cb-diagram-value="passenger"></text>
         </g>
-        <g data-cb-diagram-row="rear" transform="translate(0 92)">
+        <g data-cb-diagram-row="rear" transform="translate(0 92)"{% if has_rear != true %} hidden{% endif %}>
           <text class="cb-bladediagram__label" x="0" y="16" data-cb-diagram-label="rear">Rear</text>
           <rect class="cb-bladediagram__bar cb-bladediagram__bar--rear" x="0" y="24" width="0" height="14" rx="7" data-cb-diagram-bar="rear"></rect>
           <text class="cb-bladediagram__value" x="0" y="50" data-cb-diagram-value="rear"></text>

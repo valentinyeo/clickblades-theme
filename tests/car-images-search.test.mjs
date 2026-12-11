@@ -283,3 +283,87 @@ test('the finder reads the chip attributes as the camelCase dataset keys', () =>
   assert.match(finder, /dataset\['cbMake'\]/);
   assert.match(finder, /dataset\['cbModel'\]/);
 });
+
+// ---------------------------------------------------------------------------
+// A phone screen is narrower than every page: no sideways scroll
+// ---------------------------------------------------------------------------
+
+test('every box keeps its padding inside its own width', () => {
+  assert.match(CSS, /\*,\s*\*::before,\s*\*::after\s*\{\s*box-sizing: border-box;/);
+  assert.match(CSS, /html,\s*body\s*\{[^}]*max-width: 100%;[^}]*overflow-x: clip;/);
+  assert.match(CSS, /img,\s*svg,[\s\S]{0,120}max-width: 100%;/);
+});
+
+test('the comparison table scrolls in its own box instead of widening the page', () => {
+  const rule = /\.cb-compare \{([^}]*)\}/.exec(CSS);
+  assert.ok(rule !== null, 'the comparison table has no style');
+  assert.match(rule[1], /display: block/);
+  assert.match(rule[1], /max-width: 100%/);
+  assert.match(rule[1], /overflow-x: auto/);
+  assert.match(rule[1], /-webkit-overflow-scrolling: touch/);
+  assert.doesNotMatch(rule[1], /display: grid/);
+});
+
+test('no auto-fit grid asks for a column wider than 200px without a phone guard', () => {
+  const tooWide = [...CSS.matchAll(/repeat\(auto-(?:fit|fill),\s*minmax\((\d+)px,\s*1fr\)\)/g)]
+    .filter((match) => Number(match[1]) >= 200)
+    .map((match) => match[0]);
+  assert.deepEqual(tooWide, [], 'wrap the track in min(Npx, 100%) so a 320px screen fits');
+});
+
+test('the phone header keeps the wordmark, Menu and Cart on one row', () => {
+  const block = /@media \(max-width: 749px\) \{([\s\S]*?)\n\}/.exec(CSS);
+  assert.ok(block !== null, 'there is no phone breakpoint');
+  assert.match(block[1], /\.cb-container \{\s*padding: 0 var\(--cb-space-4\);/);
+  assert.match(block[1], /\.cb-header__inner \{[^}]*justify-content: space-between;/);
+  assert.match(block[1], /\.cb-header__inner \{[^}]*gap: var\(--cb-space-2\);/);
+  assert.match(block[1], /\.cb-announce__list \{[^}]*gap: var\(--cb-space-1\) var\(--cb-space-3\);/);
+});
+
+test('a 375px phone keeps a narrower car thumbnail beside a wrapping title', () => {
+  const block = /@media \(max-width: 480px\) \{([\s\S]*?)\n\}/.exec(CSS);
+  assert.ok(block !== null, 'there is no 480px breakpoint');
+  assert.match(block[1], /\.cb-vehicle-card \{[^}]*grid-template-columns: 84px minmax\(0, 1fr\);/);
+});
+
+// ---------------------------------------------------------------------------
+// Blade drawing: a front-only car shows no Rear row
+// ---------------------------------------------------------------------------
+
+/** Render the snippet's rear-row guard the way Liquid does, for both cars. */
+function renderRearRow(hasRear) {
+  const tag = /<g data-cb-diagram-row="rear"[^>]*>/.exec(STAGE_SNIPPET)?.[0];
+  assert.ok(tag !== undefined, 'the drawing has no rear row');
+  const guard = /\{%-? if has_rear != true -?%\} hidden\{%-? endif -?%\}/.exec(tag);
+  assert.ok(guard !== null, 'the rear row is not guarded by has_rear');
+  return hasRear ? tag.replace(guard[0], '') : tag.replace(guard[0], ' hidden');
+}
+
+test('a front-only car hides the rear row in the blade drawing', () => {
+  assert.match(renderRearRow(false), /data-cb-diagram-row="rear"[^>]* hidden>$/);
+  assert.doesNotMatch(renderRearRow(true), / hidden>/);
+  // The drawing only has room for the two front rows without a rear row.
+  assert.match(STAGE_SNIPPET, /has_rear != true[\s\S]{0,120}'0 0 300 105'/);
+  assert.match(STAGE_SNIPPET, /viewBox="\{\{ diagram_viewbox \}\}"/);
+  // An SVG group ignores the HTML hidden attribute, so the stylesheet hides it too.
+  assert.match(CSS, /\[data-cb-diagram-row\]\[hidden\] \{\s*display: none;/);
+});
+
+test('the car page hides or shows the rear row from the vehicle it resolved', () => {
+  const diagram = functionBody(PRODUCT_PAGE, 'renderDiagram');
+  assert.match(diagram, /group\.setAttribute\('hidden', ''\);/);
+  assert.match(diagram, /group\.style\.display = 'none';/);
+  assert.match(diagram, /group\.style\.display = '';/);
+  assert.match(diagram, /viewBox/);
+  assert.match(PRODUCT_PAGE, /DIAGRAM_VIEWBOX_FRONT_ONLY = '0 0 300 105'/);
+  assert.match(PRODUCT_PAGE, /DIAGRAM_VIEWBOX_WITH_REAR = '0 0 300 150'/);
+});
+
+test('the Hilux the live run opens is front only, the CX-5 has a rear wiper', () => {
+  const hilux = INDEX.vehicles.find((entry) => entry.id === 'toyota-hilux-2015-2026-ute');
+  const cx5 = INDEX.vehicles.find((entry) => entry.id === 'mazda-cx-5-2017-2026-kf');
+  assert.ok(hilux !== undefined, 'the front-only car the live run opens is gone');
+  assert.ok(cx5 !== undefined, 'the rear-wiper car the live run opens is gone');
+  assert.equal(hilux.rear, null);
+  assert.notEqual(cx5.rear, null);
+});

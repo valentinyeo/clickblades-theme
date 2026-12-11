@@ -8,6 +8,34 @@
    Base
    --------------------------------------------------------------------------- */
 
+/*
+ * Every box keeps its padding inside its own width. Without this, `.cb-container`
+ * (width: 100%; padding: 0 1.5rem) and every card and field with the same pair
+ * push 48px past the right edge of a phone.
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/*
+ * Defence in depth only. Every wider-than-screen box below is fixed on its own
+ * terms, so the page does not need the clip to stay still.
+ */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
 .cb-body {
   margin: 0;
   background: var(--cb-surface-alt);
@@ -729,12 +757,12 @@
 
 .cb-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: var(--cb-space-5);
 }
 
 .cb-cards--four {
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
 }
 
 .cb-card {
@@ -895,7 +923,7 @@
 
 .cb-split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: var(--cb-space-5);
 }
 
@@ -984,11 +1012,18 @@
 
 /* Comparison table */
 
+/*
+ * The comparison table scrolls inside its own rounded border box. Each row keeps
+ * its column widths (620px on a phone), so the page never widens to fit it.
+ */
 .cb-compare {
-  display: grid;
+  display: block;
+  max-width: 100%;
   border: 1px solid var(--cb-border);
   border-radius: var(--cb-radius-lg);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   background: var(--cb-surface);
 }
 
@@ -1089,7 +1124,7 @@
 
 .cb-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: var(--cb-space-5);
 }
 
@@ -1524,6 +1559,15 @@
   height: auto;
 }
 
+/*
+ * An SVG group ignores the HTML hidden attribute, so a group that carries it is
+ * hidden here as well as by the inline display the car page sets. A front-only
+ * car must never leave an empty "Rear" row floating under the front blades.
+ */
+.cb-bladediagram [data-cb-diagram-row][hidden] {
+  display: none;
+}
+
 .cb-bladediagram__bar {
   fill: var(--cb-blue);
 }
@@ -1722,7 +1766,7 @@
 
 .cb-product__detail {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: var(--cb-space-5);
   margin: var(--cb-space-6) 0 0;
 }
@@ -2607,10 +2651,33 @@ html[data-cb-car-preview] .cb-faq-section {
     display: block;
   }
 
+  .cb-container {
+    padding: 0 var(--cb-space-4);
+  }
+
   .cb-header__inner {
+    justify-content: space-between;
     flex-wrap: wrap;
+    gap: var(--cb-space-2);
     min-height: 64px;
-    gap: var(--cb-space-3);
+  }
+
+  .cb-header__mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .cb-wordmark {
+    font-size: var(--cb-text-md);
+  }
+
+  .cb-announce__list {
+    gap: var(--cb-space-1) var(--cb-space-3);
+    text-align: center;
+  }
+
+  .cb-announce__item + .cb-announce__item::before {
+    margin-right: 0;
   }
 
   .cb-header__cart-label {
@@ -2667,12 +2734,18 @@ html[data-cb-car-preview] .cb-faq-section {
     max-height: 320px;
   }
 
-  .cb-compare {
-    overflow-x: auto;
-  }
-
   .cb-compare__row {
     min-width: 620px;
+  }
+
+  .cb-sizes {
+    table-layout: fixed;
+  }
+
+  .cb-sizes th,
+  .cb-sizes td {
+    padding: var(--cb-space-2);
+    overflow-wrap: anywhere;
   }
 
   .cb-cart-page__foot {
@@ -2685,6 +2758,30 @@ html[data-cb-car-preview] .cb-faq-section {
 
   .cb-drawer__panel {
     width: 100%;
+  }
+}
+
+/*
+ * 375-480px phones: a narrower car thumbnail leaves the long vehicle title and
+ * the Exact Fit Guarantee badge room to wrap, instead of pushing past the edge.
+ */
+@media (max-width: 480px) {
+  .cb-vehicle-card {
+    grid-template-columns: 84px minmax(0, 1fr);
+    padding: var(--cb-space-3);
+  }
+
+  .cb-vehicle-card__name {
+    overflow-wrap: anywhere;
+  }
+
+  .cb-pickslip,
+  .cb-pickslip table {
+    max-width: 100%;
+  }
+
+  .cb-header__results {
+    max-width: 100%;
   }
 }
 
