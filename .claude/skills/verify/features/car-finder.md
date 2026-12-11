@@ -60,7 +60,11 @@ import('./src/header-search.ts').then((h) => {
 
 Observable end state: the hero HTML carries the finder and header-search hooks, the
 lookup prints a real make count, year count and the exact car label, and the header
-search prints Hilux generations newest first with none of another model.
+search prints Hilux generations newest first with none of another model. On the live
+store, `gh workflow run verify-live.yml` drives all three steps on both viewports: it
+picks Toyota, then Hilux, waits for `[data-cb-year-visual]`, presses a
+`[data-cb-generation]` row and reads the `[data-cb-full-page]` link the result card
+carries. It also presses the Ford Ranger chip and reads the two dropdown values back.
 
 ## Gotchas
 
@@ -77,6 +81,12 @@ search prints Hilux generations newest first with none of another model.
   year, not as text. A search for `Hilux 1975` is correctly empty.
 - `sections/cb-shop-by-make.liquid` has no `[data-cb-year-visual]`, so the generation
   list stays absent there by design instead of erroring.
+- The step 3 list is empty in the served HTML. `src/finder.ts` fills it only after a
+  make and a model are chosen, so any browser check on `[data-cb-year-visual]` has to
+  set both dropdowns first and wait for the rows to appear.
+- A generation row is a `button[data-cb-generation="<id>"]`, not an `<option>`. Its
+  click fills `[data-cb-result]` in place, so the URL stays on `/` and the result card,
+  not the URL, is what proves the pick landed.
 - `indexProblems` in `src/fitment.ts` is the guard behind the picker: run
   `node scripts/build-catalog.mjs` before blaming a lookup, because a broken index
   fails there first.

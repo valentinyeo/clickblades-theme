@@ -3,6 +3,9 @@ name: Verify live storefront
 # Drives the real store in a real Chromium: a 390x844 phone and a 1440x900
 # desktop. It runs here and never on the shared VPS, so the screenshots in
 # .audit/verify-live/ are the proof a shopper's phone shows no sideways scroll.
+#
+# Pass preview_theme_id to prove an unpublished draft theme before anyone
+# publishes it: every navigation is then served by that theme.
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +13,10 @@ on:
         description: Storefront base URL
         required: false
         default: https://click-blades-v0qnjz9h.myshopify.com
+      preview_theme_id:
+        description: Draft theme id to verify before publishing (numeric, for example 189884399866)
+        required: false
+        default: ""
 
 concurrency:
   group: verify-live
@@ -22,7 +29,7 @@ jobs:
   verify-live:
     name: Playwright phone 390x844 and desktop 1440x900
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -37,10 +44,11 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1
           npx playwright install --with-deps chromium
 
-      - name: Verify the live storefront
+      - name: Verify the storefront
         env:
           STORE_URL: ${{ inputs.store_url || 'https://click-blades-v0qnjz9h.myshopify.com' }}
           SHOPIFY_STOREFRONT_PASSWORD: ${{ secrets.SHOPIFY_STOREFRONT_PASSWORD }}
+          PREVIEW_THEME_ID: ${{ inputs.preview_theme_id }}
         run: node scripts/verify-live.mjs
 
       - name: Upload the screenshots

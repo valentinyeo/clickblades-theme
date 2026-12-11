@@ -26,11 +26,17 @@ the skeleton still renders the vehicle, the price, the size table and the FAQ.
 - Related models band: `[data-cb-related-heading]` reads `More <Make> models` and
   `[data-cb-related]` lists that make's other models.
 - Install video modal: `[data-cb-video-open]` opens `[data-cb-video-modal]`, a native
-  `dialog` that closes on its button, the backdrop and Escape.
+  `dialog` that closes on its button, the backdrop and Escape. The close button is
+  `[data-cb-video-close]`, and the three steps land in `[data-cb-fitting-steps]`.
+  `src/product-page.ts` only wires it when `dialog.showModal` exists, so a browser
+  without it leaves the tile inert instead of throwing.
 - FAQ band in `snippets/cb-product-faq.liquid`, which replaces the generic
   `sections/cb-faq.liquid` band while a car page is open, so one FAQ renders once.
 - Car thumbnail and photo: `src/car-images.ts` asks the CarImages API for a front
-  three-quarter photo and falls back to an inline token-coloured silhouette.
+  three-quarter photo and falls back to an inline token-coloured silhouette. With no
+  `settings.car_images_api_key` the meta tag is empty and no photo is requested, so a
+  check on `.cb-car-thumb img` has to read `meta[name="cb-car-images-key"]` first or it
+  will fail against a silhouette that is working exactly as designed.
 - An unknown `?car=` value keeps the generic search usable and prints a plain note in
   `[data-cb-car-preview-note]` instead of a blank page. That note and the search band
   it sits in come from `sections/cb-search.liquid`, which stays hidden while a car page
@@ -74,7 +80,8 @@ container and a `data-cb-related-heading`; the front-only skeleton already hides
 rear row; the Node run prints the three kit keys with prices for a rear-wiper car; the
 test run proves the grid has two columns and the pick slip starts on the kit the
 dropdown starts on. On the live store, `gh workflow run verify-live.yml` proves the
-same two cars at 390x844 and 1440x900.
+same two cars at 390x844 and 1440x900, and on the Hilux it also proves the car photo
+loads and the fitting guide opens and closes.
 
 ## Gotchas
 

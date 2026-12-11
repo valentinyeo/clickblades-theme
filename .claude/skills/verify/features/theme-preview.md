@@ -13,8 +13,9 @@ skill never touches it.
 - Open the 1-click preview at
   `https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview`.
 - Drive the pushed theme in Chromium at 390x844 and 1440x900 with
-  `gh workflow run verify-live.yml`, which saves screenshots to `.audit/verify-live/`
-  and uploads them as the `verify-live-screenshots` artifact.
+  `gh workflow run verify-live.yml -f preview_theme_id=189884399866`, which binds the
+  browser context to that unpublished theme and saves six screenshots plus `report.txt`
+  to the `verify-live-screenshots` artifact.
 - Compare what the browser boots: `assets/cb-app.js` deferred, the token sheet
   `assets/clickblades-tokens.css` first, `assets/cb-storefront.css` second, Poppins once,
   and the header hooks in `sections/cb-header.liquid` on every template.
@@ -38,8 +39,8 @@ shopify theme list --store click-blades-v0qnjz9h.myshopify.com
 # 2. Push the branch to the preview theme only, and print the preview link.
 npm run push -- --theme 189884399866
 
-# 3. Drive the real store in Chromium at 390x844 and 1440x900.
-gh workflow run verify-live.yml
+# 3. Drive the draft theme in Chromium at 390x844 and 1440x900, before publishing.
+gh workflow run verify-live.yml -f preview_theme_id=189884399866
 gh run download <run-id> --name verify-live-screenshots --dir .audit/verify-live
 
 # 4. Read the preview server-rendered and check the hooks the layout guarantees.
@@ -51,7 +52,10 @@ curl -sL "https://click-blades-v0qnjz9h.myshopify.com/" | grep -o 'assets/cb-app
 ```
 
 Observable end state: the Playwright run prints PASS for every check at both sizes and
-uploads screenshots with no sideways scroll; the preview HTML carries `id="MainContent"`,
+uploads `home-mobile-390.png`, `home-desktop-1440.png`, `hilux-mobile-390.png`,
+`hilux-desktop-1440.png`, `cx5-mobile-390.png`, `cx5-desktop-1440.png` and `report.txt`,
+with no sideways scroll and the requested theme id on the first line of the report. The
+preview HTML carries `id="MainContent"`,
 the token stylesheet before `assets/cb-storefront.css`, `assets/cb-app.js` with `defer`,
 the header cart hook, the header search form and the hero heading. A page missing the
 token stylesheet is a broken push.
@@ -60,7 +64,9 @@ token stylesheet is a broken push.
 
 - The admin preview URL needs a merchant session. Without one it can land on the
   published theme instead, so prove which theme answered by checking for a change only
-  this branch carries, never by the URL alone.
+  this branch carries, never by the URL alone. A theme id that does not exist on the
+  shop also falls back to the published theme without a warning, which is why
+  `report.txt` names the id that was asked for.
 - `shopify theme push` without `--theme` targets the published theme. Always pass the id.
 - The theme is a single layout with header and footer groups. Pushing one section file
   (`--only sections/cb-hero.liquid`) is enough to see a section change, but pushing the
