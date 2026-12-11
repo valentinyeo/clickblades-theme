@@ -1,0 +1,56 @@
+name: Verify live storefront
+
+# Drives the real store in a real Chromium: a 390x844 phone and a 1440x900
+# desktop. It runs here and never on the shared VPS, so the screenshots in
+# .audit/verify-live/ are the proof a shopper's phone shows no sideways scroll.
+on:
+  workflow_dispatch:
+    inputs:
+      store_url:
+        description: Storefront base URL
+        required: false
+        default: https://click-blades-v0qnjz9h.myshopify.com
+
+concurrency:
+  group: verify-live
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-live:
+    name: Playwright phone 390x844 and desktop 1440x900
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+
+      - name: Verify the live storefront
+        env:
+          STORE_URL: ${{ inputs.store_url || 'https://click-blades-v0qnjz9h.myshopify.com' }}
+          SHOPIFY_STOREFRONT_PASSWORD: ${{ secrets.SHOPIFY_STOREFRONT_PASSWORD }}
+        run: node scripts/verify-live.mjs
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-live-screenshots
+          path: |
+            .audit/verify-live/*.png
+            .audit/verify-live/report.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 30

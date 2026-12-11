@@ -1,90 +1,163 @@
 ---
 name: verify
-description: Drive the Click Blades storefront the way a customer does — header, hero, car finder and kit cart — on the preview theme at click-blades-v0qnjz9h.myshopify.com, and capture proof before shipping. Use for any change to sections, snippets, layout, tokens, src/ or data/.
+description: Prove a Click Blades change on the real storefront, the way a customer meets it, before shipping. Node gates plus the GitHub-hosted Playwright run at 390x844 and 1440x900, with screenshots. Use for any change to sections, snippets, layout, templates, tokens, CSS, src/ or data/.
 ---
 
 # Verify Click Blades
 
-The store is customer-facing: a person finds their car, adds the right blades to a
-real cart and checks out. Verification drives that path on a preview theme, never on
-the published theme. Run the steps in order and stop at the first failure.
+Click Blades is a live shop: a customer searches their car, opens its page, picks a
+kit and checks out. Verification drives that path against the real storefront. It has
+three parts, in this order, and stops at the first failure:
 
-## Launch
+1. the free Node gates in this checkout;
+2. the GitHub-hosted Playwright run, which drives the store in Chromium at a phone
+   width and a desktop width and saves screenshots;
+3. the 1-click theme preview link, when a human wants to look with their own eyes.
 
-1. `shopify theme list --store click-blades-v0qnjz9h.myshopify.com` and confirm the
-   theme `#189884399866` is listed. That theme is the shared preview, the only theme
-   this skill ever writes to.
-2. Push the branch to it:
-   `shopify theme push --store click-blades-v0qnjz9h.myshopify.com --theme 189884399866`.
-   Add `--only sections/cb-hero.liquid` to push one changed file faster.
-3. Open the 1-click preview:
-   `https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview`.
-   For a scripted check use the storefront with the preview parameter:
-   `curl -sL "https://click-blades-v0qnjz9h.myshopify.com/?preview_theme_id=189884399866"`.
-4. Ready means usable, not merely reachable: the HTML carries `data-cb-section="hero"`,
-   `.cb-title` with the section heading, and `[data-cb-cart-count]` in the header.
-   If the heading is empty or the cart count is missing, the push landed broken.
+No browser runs on the shared VPS. Compiling, and every Playwright run, happen on
+GitHub Actions: `.github/workflows/ci.yml` for the gates and
+`.github/workflows/verify-live.yml` for the browser run.
 
-Never run `shopify theme publish` and never push without `--theme`. The published
-theme is the shop's live checkout.
+Store: `click-blades-v0qnjz9h.myshopify.com`. Shared preview theme: `#189884399866`.
+The published theme is the live shop and this skill never publishes to it.
 
-## Doctor
+## 1. Node gates
 
-Run `.claude/skills/verify/scripts/doctor.mjs` from the repo root. It is read-only and
-prints one line per check as `OK`, `WARN`, `SKIP` or `FAIL`, then exits non-zero when
-anything failed. It proves the theme files, the token sheet, the compiled fitment
-index and the theme linter are all still sound, and reports whether the Shopify CLI
-is installed and whether theme `#189884399866` is visible to it. Run it first whenever
-a preview looks wrong, so a missing file is not blamed on Shopify.
+Run from the repo root. Every one of these is free and takes seconds.
 
-## Drive
+```bash
+npm ci
+npm run typecheck
+npm run build:js          # writes assets/cb-app.js; commit the rebuilt file
+npm run build:data        # writes assets/cb-fitment-index.json and docs/*.csv
+npm run lint              # tokens, foreign brands, Liquid rules, JSON schemas
+npm test                  # preview link, compiler, linter self-tests, all suites
+node --experimental-strip-types .claude/skills/formal-fitment-cart/scripts/verify-invariants.mjs
+```
 
-Harness: `curl` for server-rendered markup, plain `node` for the exact TypeScript the
-browser runs from `assets/cb-app.js`. No browser automation is needed to prove the
-payload rules.
+`npm run build:data` must leave `git status` clean on `assets/cb-fitment-index.json`
+and `docs/`: CI fails when the generated files drift from `data/`.
 
-1. Header and hero hooks:
-   `curl -sL "https://click-blades-v0qnjz9h.myshopify.com/" | grep -o 'data-cb-cart-count\|data-cb-section="hero"\|cb-btn--primary'`
-   expects the cart count hook, the hero section hook and the primary button.
-2. Cart payload, in Node: `node --experimental-strip-types -e "import('./src/cart.ts').then(async (m) => { const index = JSON.parse(require('node:fs').readFileSync('assets/cb-fitment-index.json')); const v = index.vehicles[0]; try { console.log(JSON.stringify(m.buildCartAdd(index, v, { includeRear: true }))); } catch (e) { console.log(e.code); } })"`.
-   With today's unbound data this prints `unbound-variant`, which is the correct
-   refusal, not a bug.
-3. Vehicle lookup in Node: import `src/fitment.ts` and call `findVehicles(index, { make: 'Toyota', model: 'Hilux' })`;
-   every match must carry a non-zero `front.driver.sku` and a `label` the customer sees.
-4. Cart line properties after an add: `Fits Vehicle`, `Position` and `Adaptor` are the
-   three properties `/cart/add.js` receives, and `src/index.ts` refreshes
-   `[data-cb-cart-count]` from `/cart.js` once Shopify accepts the lines.
-5. Picker hooks, when a section renders the form: `[data-cb-fitment]`, `[data-cb-make]`,
-   `[data-cb-model]`, `[data-cb-year]`, `[data-cb-status]`, plus `window.ClickBlades`.
-   No section renders them yet; `src/index.ts` mounts the picker only when
-   `[data-cb-fitment]` is on the page.
+Before blaming a file, run the read-only preflight
+`.claude/skills/verify/scripts/doctor.mjs`. It prints `OK`, `WARN`, `SKIP` or `FAIL`
+per check and exits non-zero only on `FAIL`.
+
+## 2. Live browser proof on GitHub
+
+`scripts/verify-live.mjs` opens Chromium twice: 390x844 with `isMobile: true`, and
+1440x900. It unlocks `/password` with the `SHOPIFY_STOREFRONT_PASSWORD` secret when the
+shop asks for one, then drives four journeys on both sizes.
+
+| Journey | What must be true |
+| --- | --- |
+| Home page `/` | all 82 makes load in `[data-cb-make]`, the header search input is visible, `document.scrollWidth <= window.innerWidth`, and every visible header, hero, finder and compare box ends inside the screen |
+| Header search | typing `Hilux` opens `[data-cb-header-results]` with `[data-cb-header-pick]` rows, and the first row lands on `/search?car=...` |
+| Front-only car `/search?car=toyota-hilux-2015-2026-ute` | `[data-cb-kit-title]` names the car, `.cb-vehicle-card` is visible, `[data-cb-diagram-row="rear"]` is **not** visible, no horizontal overflow, and `.cb-product__grid` has one column on the phone and two on the desktop |
+| Rear-wiper car `/search?car=mazda-cx-5-2017-2026-kf` | `[data-cb-diagram-row="rear"]` **is** visible, and `[data-cb-kit-select]` offers and accepts `front`, `front-rear` and `rear` |
+
+Run it:
+
+```bash
+gh workflow run verify-live.yml
+gh run list --workflow=verify-live.yml --limit 1     # take the run id
+gh run view <run-id> --log                           # the PASS/FAIL lines
+```
+
+Optional input: `gh workflow run verify-live.yml -f store_url=https://<store>`.
+Screenshots and `report.txt` come back as the `verify-live-screenshots` artifact,
+uploaded even when the run fails:
+
+```bash
+gh run download <run-id> --name verify-live-screenshots --dir .audit/verify-live
+```
+
+The files are `home-mobile-390.png`, `home-desktop-1440.png`,
+`hilux-mobile-390.png`, `hilux-desktop-1440.png` and `cx5-mobile-390.png`, plus
+`report.txt`. A local `.audit/` directory is gitignored scratch, never evidence you
+send to someone.
+
+`scripts/verify-live.mjs` needs Playwright, which the workflow installs. Running it
+from this checkout means installing Playwright here, which this repo does not do: a
+shared VPS never runs a browser. Use the workflow.
+
+## 3. The 1-click preview link
+
+A human looks at the theme through the admin preview, so proof always ends with the
+direct link:
+
+```bash
+npm run push -- --theme 189884399866
+```
+
+`scripts/push-theme.mjs` pushes with the Shopify CLI, refuses the live theme unless
+`--allow-live` is passed, and prints the validated
+`https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview` link in
+Markdown form. Send that link, never a bare store URL and never
+`?preview_theme_id=`: the shop answers both with `/password`, so the operator gets
+stuck on a password wall.
+
+## Real selectors
+
+These are the hooks that exist today. A journey that asserts anything else is testing
+a scaffold that is not on the page.
+
+| Selector | Lives in | Proves |
+| --- | --- | --- |
+| `[data-cb-header-search]`, `[data-cb-header-input]`, `[data-cb-header-results]`, `[data-cb-header-pick]` | `sections/cb-header.liquid`, `src/header-search.ts` | the car search on every page and the row it opens |
+| `[data-cb-cart-count]`, `[data-cb-drawer-open]` | `sections/cb-header.liquid`, `src/cart-drawer.ts` | the cart count and the slide-over cart |
+| `[data-cb-make]`, `[data-cb-model]`, `[data-cb-year]`, `[data-cb-status]`, `[data-cb-year-visual]` | `sections/cb-hero.liquid`, `src/finder.ts` | the make, model and year picker |
+| `[data-cb-makes]`, `[data-cb-makes-list]` | `sections/cb-makes-grid.liquid`, `src/makes.ts` | all 82 makes on the home page |
+| `[data-cb-search]`, `[data-cb-suggestions]` | `sections/cb-hero.liquid` | the in-hero search and its suggestions |
+| `[data-cb-car-preview-host]` | `sections/cb-product.liquid` | the car page, hidden until `?car=` resolves |
+| `[data-cb-product]`, `[data-cb-kit-title]`, `[data-cb-vehicle-card-title]` | `sections/cb-product.liquid`, `src/product-page.ts` | the page a car opens, its H1 and its vehicle card |
+| `[data-cb-kit-select]`, `[data-cb-kit-key]`, `[data-cb-add]`, `[data-cb-status]` | `sections/cb-product.liquid`, `src/product-page.ts` | the kit chooser, Add to cart and the message it prints |
+| `[data-cb-diagram-row="driver\|passenger\|rear"]` | `snippets/cb-car-preview-stage.liquid` | the blade drawing; the rear row must be hidden on a front-only car |
+| `[data-cb-related-heading]`, `[data-cb-video-open]` | `sections/cb-product.liquid` | related models and the fitting video |
+| `.cb-compare` | `sections/cb-direct-value.liquid` | the comparison table, which scrolls inside its own box |
 
 ## Evidence
 
-Write every proof under `.audit/verify/<YYYY-MM-DDTHH-MM-SSZ>/` so it survives cleanup:
-`doctor.txt` (the doctor output), `lint.txt` (the linter output), `hero.html` (the
-curl body), `cart-payload.json` (the built payload) and `hero.png` (the preview
-screenshot). A proof must show the customer action and the resulting state: the
-payload that would be posted and the cart count that changed, not just a green exit
-code. Use the real preview theme and real cart, and name the theme id in the evidence.
-`node scripts/lint-theme.mjs` and `node scripts/build-catalog.mjs` are part of the
-proof: the first enforces tokens and Liquid rules, the second re-derives the index and
-fails when the shipped JSON drifts from `data/`.
+Keep two kinds, both cheap:
 
-## Cleanup
+1. the workflow run URL and its screenshot artifact, which prove the customer path at
+   390px and 1440px;
+2. `.audit/verify/<YYYY-MM-DDTHH-MM-SSZ>/` for the Node proof of the same change:
+   `lint.txt`, `tests.txt`, `doctor.txt`, `invariants.txt`.
 
-Stop only the processes this run started, by the id it recorded, never by process
-name. Leave theme `#189884399866` in place: it is the shared preview other work also
-uses, so do not delete it and do not reset it to main without a push. Keep the
-`.audit/verify/` directory; cleanup removes scratch files and processes, never proof.
-Scratch JSON pulled from the storefront goes in the evidence folder or is deleted.
+A proof shows the customer action and the state it produced: the car the search
+opened, the screenshot with no sideways scroll, the kit option that prices itself.
+A green exit code alone is not proof.
+
+## Gotchas
+
+- `overflow-x: clip` on `html, body` is a backstop, not the fix. A page passes only
+  when no visible box ends past `window.innerWidth`. Fix the box, do not hide it.
+- `box-sizing: border-box` is set for every element at the top of
+  `assets/cb-storefront.css`. A new full-width box with padding does not need its own
+  copy of the rule, and a stylesheet loaded after this one must not undo it.
+- The blade drawing hides the rear row with the `hidden` attribute, an inline
+  `display: none` and a `[data-cb-diagram-row][hidden]` rule, because an SVG `g` does
+  not obey the HTML `hidden` attribute. It also shrinks the `viewBox` to
+  `0 0 300 105` for a front-only car and `0 0 300 150` when the car has a rear wiper.
+- Every SKU still carries the `0000000000000` sentinel, so a real cart add is refused
+  with `unbound-variant`. That is rule 6 of `CLAUDE.md` working. Bind ids in memory in
+  a Node test; never soften the guard so a browser can complete an add.
+- `shopify theme push` without `--theme` targets the published theme. Always go through
+  `npm run push`, which passes the id and prints the preview link.
+- The preview theme is shared. Do not publish it, do not delete it, and do not reset it
+  without saying so in the evidence.
 
 ## Helpers
 
-- `.claude/skills/verify/scripts/doctor.mjs` — the read-only preflight described above.
-- `.claude/skills/verify/features/README.md` — the feature map this skill drives, with
-  one file per feature and the exact observable end state.
-- `node scripts/lint-theme.mjs` — five lint rules over the storefront files.
-- `node scripts/build-catalog.mjs` — compiler self-check with no `--build`, so it never
-  rewrites generated data.
-- `node --test tests/fitment-cart.test.mjs` — the fitment and cart suite.
+- `scripts/verify-live.mjs`: the Playwright run above, Chromium at 390x844 and 1440x900.
+- `.github/workflows/verify-live.yml`: the workflow that runs it and uploads the screenshots.
+- `.github/workflows/ci.yml`: typecheck, build, lint, tests, Shopify theme check, package.
+- `.claude/skills/verify/scripts/doctor.mjs`: the read-only preflight.
+- `.claude/skills/verify/features/`: one file per customer-facing feature, with its own
+  observable end state; `README.md` is the map.
+- `.claude/skills/formal-fitment-cart/scripts/verify-invariants.mjs`: proves every
+  vehicle and SKU still reaches the cart guard it is meant to hit.
+- `scripts/lint-theme.mjs`, `scripts/build-catalog.mjs`: the static rules and the data
+  compiler, both with `--self-test`.
+- `tests/car-images-search.test.mjs`, `tests/fitment-cart.test.mjs`,
+  `tests/preview-link.test.mjs`, `tests/storefront.test.mjs`, `tests/contract.test.mjs`.

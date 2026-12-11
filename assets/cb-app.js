@@ -1917,7 +1917,10 @@
   var DIAGRAM_ROWS = { driver: 0, passenger: 1, rear: 2 };
   var DIAGRAM_MAX_IN = 28;
   var DIAGRAM_WIDTH = 300;
+  var DIAGRAM_VIEWBOX_FRONT_ONLY = "0 0 300 105";
+  var DIAGRAM_VIEWBOX_WITH_REAR = "0 0 300 150";
   function renderDiagram(view) {
+    const diagram = qs("[data-cb-product] .cb-bladediagram");
     const line = (position) => {
       const found = view.lines.find((entry) => entry.position === position);
       return found === void 0 ? null : {
@@ -1938,9 +1941,11 @@
       }
       if (row === null) {
         group.setAttribute("hidden", "");
+        group.style.display = "none";
         continue;
       }
       group.removeAttribute("hidden");
+      group.style.display = "";
       const width = row.sizeIn <= 0 ? 0 : Math.round(Math.min(1, row.sizeIn / DIAGRAM_MAX_IN) * DIAGRAM_WIDTH);
       group.querySelector("[data-cb-diagram-bar]")?.setAttribute("width", String(width));
       const label = group.querySelector("[data-cb-diagram-label]");
@@ -1954,6 +1959,10 @@
       const index = DIAGRAM_ROWS[name] ?? 0;
       group.setAttribute("transform", `translate(0 ${String(index * 46)})`);
     }
+    diagram?.setAttribute(
+      "viewBox",
+      rows["rear"] === null ? DIAGRAM_VIEWBOX_FRONT_ONLY : DIAGRAM_VIEWBOX_WITH_REAR
+    );
   }
   function renderStageSizes(view) {
     const host = qs("[data-cb-stage-sizes]");

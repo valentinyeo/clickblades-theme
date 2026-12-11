@@ -28,6 +28,15 @@
 {%- if product != blank -%}
   {%- assign is_product_page = true -%}
 {%- endif -%}
+{%- comment -%}
+  A car with no rear blade gets no rear row in the blade drawing, so a front-only
+  car never shows an empty "Rear" label. The live car page starts from the index
+  and src/product-page.ts makes the same call again for the car it resolves.
+{%- endcomment -%}
+{%- assign has_rear = false -%}
+{%- if sku_rear != blank -%}
+  {%- assign has_rear = true -%}
+{%- endif -%}
 
 {%- capture vehicle_name -%}{{ product.title }}{%- endcapture -%}
 {%- if v_make != blank and v_model != blank -%}
@@ -72,7 +81,7 @@
       </nav>
 
       <div class="cb-product__grid">
-        {% render 'cb-car-preview-stage', vehicle_name: vehicle_name %}
+        {% render 'cb-car-preview-stage', vehicle_name: vehicle_name, has_rear: has_rear %}
 
         <div class="cb-product__buy">
           <div class="cb-vehicle-card">

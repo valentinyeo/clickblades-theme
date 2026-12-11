@@ -64,6 +64,9 @@ search prints Hilux generations newest first with none of another model.
 
 ## Gotchas
 
+- The public store URL answers with `/password`, so a `curl` against it proves only the
+  password page. Use the 1-click admin preview link from `npm run push`, or the
+  GitHub-hosted Playwright run, for anything a customer would see.
 - `listYears` expands `yearFrom` to `yearTo`, so a 2015-2026 fitment answers 2015,
   2016 and so on. A year with no fitment returns an empty list, never a guess.
 - Two vehicles may share a make and model (Nissan Pulsar N14 hatch, 2 door and 4 door).

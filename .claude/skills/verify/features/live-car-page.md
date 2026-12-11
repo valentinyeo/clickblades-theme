@@ -19,6 +19,10 @@ the skeleton still renders the vehicle, the price, the size table and the FAQ.
   price, kit chooser, Add to cart, blade and adaptor box, pick slip preview).
 - Blade stage drawn to the real blade length per position, with the kit pill reading
   `Front only kit`, `Front + rear kit` or `Rear only kit` as the chooser changes.
+- The blade drawing shows a rear row only when the car has a rear wiper. A front-only
+  car hides `[data-cb-diagram-row="rear"]` and shrinks the `viewBox` to
+  `0 0 300 105`, so no empty "Rear" label floats under the front blades. A car with a
+  rear wiper shows the row again and sets `viewBox="0 0 300 150"`.
 - Related models band: `[data-cb-related-heading]` reads `More <Make> models` and
   `[data-cb-related]` lists that make's other models.
 - Install video modal: `[data-cb-video-open]` opens `[data-cb-video-modal]`, a native
@@ -66,11 +70,21 @@ node --test tests/car-images-search.test.mjs
 ```
 
 Observable end state: the served HTML carries `data-cb-product`, the grid inside one
-container and a `data-cb-related-heading`; the Node run prints the three kit keys with
-prices for a rear-wiper car; the test run proves the grid has two columns and the pick
-slip starts on the kit the dropdown starts on.
+container and a `data-cb-related-heading`; the front-only skeleton already hides the
+rear row; the Node run prints the three kit keys with prices for a rear-wiper car; the
+test run proves the grid has two columns and the pick slip starts on the kit the
+dropdown starts on. On the live store, `gh workflow run verify-live.yml` proves the
+same two cars at 390x844 and 1440x900.
 
 ## Gotchas
+
+- An SVG `g` ignores the HTML `hidden` attribute, so `src/product-page.ts` hides the
+  rear row with the attribute, an inline `display: none` and the
+  `[data-cb-diagram-row][hidden]` rule in `assets/cb-storefront.css`. A change that
+  keeps only the attribute brings the stray "Rear" label back.
+- The skeleton hides the rear row from `has_rear` in `sections/cb-product.liquid`. The
+  live car page starts with no product, so `has_rear` is false and
+  `renderDiagram` reveals the row for the car it resolves.
 
 - A car page with no Shopify product behind it cannot add to cart. That is rule 6: the
   page refuses in plain words instead of posting a fake variant id.

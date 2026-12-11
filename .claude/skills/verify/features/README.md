@@ -15,8 +15,9 @@ gains a surface, add it to the feature's file, not to a new skill.
 | Kit cart | the blade lines, kit chooser and adaptor note a kit adds to the Shopify cart | `kit-cart.md` |
 | Theme preview | pushing a branch to preview theme `#189884399866` and reading it back | `theme-preview.md` |
 
-Harness for all of them: `curl` against `https://click-blades-v0qnjz9h.myshopify.com/`
-plus plain `node` against the same TypeScript the browser runs. The preflight is
+Harness for all of them: `curl` and plain `node` against the same TypeScript the browser
+runs, plus the GitHub-hosted Playwright run in `scripts/verify-live.mjs` for anything a
+customer sees on a phone. The preflight is
 `.claude/skills/verify/scripts/doctor.mjs`.
 
 Repo gates that back the proof: `node scripts/lint-theme.mjs` (tokens, inline scripts,
