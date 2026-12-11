@@ -23,8 +23,10 @@ the live one. The preflight is `.claude/skills/verify/scripts/doctor.mjs`.
 
 Repo gates that back the proof: `node scripts/lint-theme.mjs` (tokens, inline scripts,
 foreign brands), `node scripts/build-catalog.mjs --self-test` (the index still compiles
-from `data/`) and `node --test tests/car-images-search.test.mjs` (car photo URL, live
-car page link, header search matching, car page layout and copy).
+from `data/`), `node --test tests/car-images-search.test.mjs` (car photo URL, live
+car page link, header search matching, car page layout and copy) and
+`node --test tests/storefront-state.tear.test.mjs` (a seeded `@anomaly/tear` walk over
+random make, model, year, kit and add sequences on the shipped 2,505-car index).
 
 ## Adding a feature
 

@@ -52,12 +52,12 @@ eight journeys on both sizes.
 
 | Journey | What must be true |
 | --- | --- |
-| Home page `/` | all 82 makes load in `[data-cb-make]`, the header search input is visible, `overflow-x: clip` on `html` and `body` is lifted before measuring, `document.scrollWidth` and `body.scrollWidth` are both `<= window.innerWidth`, every visible section, card, header, stage and footer box ends inside the screen, and no box other than `.cb-compare` scrolls sideways |
+| Home page `/` | all 82 makes load in `[data-cb-make]`, the header search input is visible, `overflow-x: clip` on `html` and `body` is lifted before measuring, `document.scrollWidth` and `body.scrollWidth` are both `<= window.innerWidth`, every visible section, card, header, stage and footer box ends inside the screen, and no box scrolls sideways except `.cb-compare` and `.cb-sizes__scroll`, each only while its own box ends on screen |
 | Hero finder, steps 1 to 3 | picking `Toyota` fills `[data-cb-model]`, picking `Hilux` makes `[data-cb-year-visual]` visible with at least one `[data-cb-generation]`, and pressing a generation fills `[data-cb-result]` with a card titled after the car and a link to `/search?car=` |
 | Popular quick pick | pressing the Ford Ranger `[data-cb-chip]` sets `[data-cb-make]` to `Ford` and `[data-cb-model]` to `Ranger` |
 | Header search | typing `Hilux` opens `[data-cb-header-results]` with `[data-cb-header-pick]` rows, and the first row lands on `/search?car=...` |
 | Front-only car `/search?car=toyota-hilux-2015-2026-ute` | `[data-cb-kit-title]` names the car, `.cb-vehicle-card` is visible, `[data-cb-diagram-row="rear"]` is **not** visible, no horizontal overflow, and `.cb-product__grid` has one column on the phone and two on the desktop |
-| Car photo | with a non-empty `<meta name="cb-car-images-key">`, `.cb-vehicle-card .cb-car-thumb img` finishes loading with `complete === true` and `naturalWidth > 0`; with no key the run reports `SKIP` because the theme draws the silhouette instead |
+| Car photo | with a non-empty `<meta name="cb-car-images-key">`, `.cb-vehicle-card .cb-car-thumb img` finishes loading with `complete === true` and `naturalWidth > 0` before the car page screenshot is taken; with no key the run reports `SKIP` because the theme draws the silhouette instead |
 | Installation Video | pressing `[data-cb-video-open]` shows `[data-cb-video-modal]` with its three fitting steps, and `[data-cb-video-close]` hides it again |
 | Rear-wiper car `/search?car=mazda-cx-5-2017-2026-kf` | `[data-cb-diagram-row="rear"]` **is** visible, and `[data-cb-kit-select]` offers and accepts `front`, `front-rear` and `rear` |
 
@@ -142,7 +142,8 @@ a scaffold that is not on the page.
 | `[data-cb-related-heading]` | `sections/cb-product.liquid` | related models for the same make |
 | `[data-cb-full-page]`, `[data-cb-generation]`, `[data-cb-chip]` | `src/finder.ts`, `sections/cb-hero.liquid` | the result card's live car page link, the step 3 generation rows and the popular chips |
 | `meta[name="cb-car-images-key"]`, `.cb-car-thumb` | `layout/theme.liquid`, `src/car-images.ts` | the published CarImages key and the car photo or silhouette tile it drives |
-| `.cb-compare` | `sections/cb-direct-value.liquid` | the comparison table, the one box allowed to scroll sideways |
+| `.cb-compare` | `sections/cb-direct-value.liquid` | the comparison table, one of the two boxes allowed to scroll sideways |
+| `.cb-sizes__scroll` | `src/product-page.ts`, `assets/cb-storefront.css` | the Sizes and SKUs table and the pick slip on a phone: the box stays on screen and its contents scroll |
 
 ## Evidence
 
@@ -163,8 +164,16 @@ A green exit code alone is not proof.
   real mobile overflow. `scripts/verify-live.mjs` therefore sets `overflow-x: visible`
   on `html` and `body` inside the page, measures, and restores both in `finally`. A
   page passes only when no visible box ends past `window.innerWidth` with the clip
-  lifted, and only when no element other than `.cb-compare` scrolls sideways. If a run
-  fails here after a change, the clip was hiding the box; fix the box, do not hide it.
+  lifted, and only when no element scrolls sideways unless it sits in `.cb-compare` or
+  `.cb-sizes__scroll` and that box itself ends on screen. If a run fails here after a
+  change, the clip was hiding the box; fix the box, do not hide it.
+- A CarImages key rides in the photo URL as `?key=...`, so `scripts/verify-live.mjs`
+  redacts it to `key=REDACTED` before any `src`, console line or check detail reaches
+  `report.txt` or the CI log. A key that appears in the artifact is a bug in the script.
+- The only console message the run ignores is Shopify's own Shop Pay iframe noise on
+  the password-protected store (`Framing 'https://shop.app/' violates` plus the paired
+  `shop.app` 403). Every theme, script, asset, CarImages and uncaught JS error still
+  fails the run.
 - A stylesheet that puts `overflow-x` back with `!important` would defeat that lift and
   turn the measurement into a false pass, so the run checks that the lift took effect
   before it trusts any width.
@@ -179,7 +188,8 @@ A green exit code alone is not proof.
   with `unbound-variant`. That is rule 6 of `CLAUDE.md` working. Bind ids in memory in
   a Node test; never soften the guard so a browser can complete an add.
 - `shopify theme push` without `--theme` targets the published theme. Always go through
-  `npm run push`, which passes the id and prints the preview link.
+  `npm run push`, which passes the id, ignores `config/settings_data.json` so a code
+  push cannot wipe the merchant's Theme Customizer settings, and prints the preview link.
 - The preview theme is shared. Do not publish it, do not delete it, and do not reset it
   without saying so in the evidence.
 - A draft theme id that does not exist on the shop makes Shopify serve the published
@@ -202,4 +212,6 @@ A green exit code alone is not proof.
 - `scripts/lint-theme.mjs`, `scripts/build-catalog.mjs`: the static rules and the data
   compiler, both with `--self-test`.
 - `tests/car-images-search.test.mjs`, `tests/fitment-cart.test.mjs`,
-  `tests/preview-link.test.mjs`, `tests/storefront.test.mjs`, `tests/contract.test.mjs`.
+  `tests/preview-link.test.mjs`, `tests/storefront.test.mjs`, `tests/contract.test.mjs`,
+  `tests/storefront-state.tear.test.mjs` (the random make, model, year and kit walk
+  through `@anomaly/tear`).

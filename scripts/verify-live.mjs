@@ -68,8 +68,9 @@ const VIEWPORTS = [
 /**
  * Visible boxes that must never reach past the right edge of the screen. The
  * broad scan in `layoutProblems` adds every section and card on top of these.
- * `.cb-compare` is the one box allowed to scroll inside itself; its children
- * are skipped there by the scroller rule, not by being named here.
+ * `.cb-compare` and `.cb-sizes__scroll` are the two boxes allowed to scroll
+ * inside themselves, and only while they end on screen; their children are
+ * skipped there by the scroller rule, not by being named here.
  */
 const EDGE_SELECTORS = [
   '.cb-announce',
@@ -95,8 +96,16 @@ const reportLines = [];
 let passes = 0;
 const failures = [];
 
+/**
+ * Strip a credential before it reaches a log or a CI artifact. The CarImages key
+ * rides in the photo URL as `?key=...`, and a failed image request logs that URL.
+ */
+function redactSecrets(text) {
+  return String(text).replace(/([?&]key=)[^&\s"']*/gi, '$1REDACTED');
+}
+
 function check(name, ok, detail = '') {
-  const suffix = detail === '' ? '' : ` (${detail})`;
+  const suffix = detail === '' ? '' : ` (${redactSecrets(detail)})`;
   const line = `${ok ? 'PASS' : 'FAIL'} ${name}${suffix}`;
   reportLines.push(line);
   console.log(line);
@@ -109,8 +118,9 @@ function check(name, ok, detail = '') {
 
 /** A line of evidence that is not a pass or a fail, such as a skipped check. */
 function note(line) {
-  reportLines.push(line);
-  console.log(line);
+  const safe = redactSecrets(line);
+  reportLines.push(safe);
+  console.log(safe);
 }
 
 /** One store URL. A draft theme id rides on the navigations this script drives. */
@@ -122,15 +132,48 @@ function storeUrl(path) {
   return url.toString();
 }
 
+/**
+ * The one console error that belongs to Shopify's platform, not to this theme.
+ *
+ * On a password-protected dev store the Shop Pay button is an iframe served from
+ * shop.app. Shopify's own frame policy refuses to be framed there and the browser
+ * logs a 403 for the same request. Neither line comes from a theme file and
+ * neither can be fixed in this repo.
+ *
+ * Everything else stays a hard failure: any console error or page error from a
+ * theme file, a script, an asset, a CarImages request, or an uncaught exception.
+ */
+function isShopifyPlatformNoise(message) {
+  const text = message.text();
+  if (/Framing 'https:\/\/shop\.app\/' violates/.test(text)) {
+    return true;
+  }
+  const source = message.location()?.url ?? '';
+  return source.startsWith('https://shop.app') && /status of 403/.test(text);
+}
+
 /** Collect every console error and uncaught exception a page raises. */
-function watchErrors(page, bucket) {
+function watchErrors(page, bucket, platformNoise = []) {
   page.on('console', (message) => {
-    if (message.type() === 'error') {
-      bucket.push(`console: ${message.text()}`);
+    if (message.type() !== 'error') {
+      return;
     }
+    if (isShopifyPlatformNoise(message)) {
+      platformNoise.push(redactSecrets(message.text()));
+      return;
+    }
+    bucket.push(redactSecrets(`console: ${message.text()}`));
   });
   page.on('pageerror', (error) => {
-    bucket.push(`pageerror: ${error.message}`);
+    bucket.push(redactSecrets(`pageerror: ${error.message}`));
+  });
+}
+
+/** The CarImages key the layout published, empty when the shop has none. */
+async function carImagesKey(page) {
+  return page.evaluate(() => {
+    const meta = document.querySelector('meta[name="cb-car-images-key"]');
+    return meta instanceof HTMLMetaElement ? meta.content.trim() : '';
   });
 }
 
@@ -256,23 +299,40 @@ async function layoutProblems(page) {
         }
       }
 
-      // The comparison table is the one box allowed to scroll sideways. Any
-      // other element that clips content behind a sideways scroll is hiding a
-      // box that is too wide, which is the same false pass the clip gave us.
-      const sideScrollers = [];
-      for (const element of document.querySelectorAll('body *')) {
-        if (element.closest('.cb-compare') !== null) {
-          continue;
+      // Two tables are allowed to scroll sideways, each inside its own box: the
+      // comparison table, and the Sizes and SKUs table on a phone. The allowance
+      // only holds while that box itself ends on screen, so a scroller can never
+      // hide a box that is genuinely too wide.
+      const ALLOWED_SCROLLERS = ['.cb-compare', '.cb-sizes__scroll'];
+      const allowedScrollerFor = (element) => {
+        for (const selector of ALLOWED_SCROLLERS) {
+          const owner = element.closest(selector);
+          if (owner !== null) {
+            return owner;
+          }
         }
+        return null;
+      };
+      const sideScrollers = [];
+      const allowedSideScrollers = [];
+      for (const element of document.querySelectorAll('body *')) {
         const overflow = getComputedStyle(element).overflowX;
         if (overflow !== 'auto' && overflow !== 'scroll') {
           continue;
         }
-        if (element.scrollWidth > element.clientWidth + 2) {
-          sideScrollers.push(
-            `${selectorFor(element)} scrollWidth=${String(element.scrollWidth)} clientWidth=${String(element.clientWidth)}`,
-          );
+        if (element.scrollWidth <= element.clientWidth + 2) {
+          continue;
         }
+        const line = `${selectorFor(element)} scrollWidth=${String(element.scrollWidth)} clientWidth=${String(element.clientWidth)}`;
+        const owner = allowedScrollerFor(element);
+        if (owner !== null) {
+          const rect = owner.getBoundingClientRect();
+          if (rect.left >= -1 && rect.right <= window.innerWidth + 1) {
+            allowedSideScrollers.push(line);
+            continue;
+          }
+        }
+        sideScrollers.push(line);
       }
 
       return {
@@ -281,6 +341,7 @@ async function layoutProblems(page) {
         innerWidth: window.innerWidth,
         offenders,
         sideScrollers,
+        allowedSideScrollers,
         unmasked: {
           root: getComputedStyle(root).overflowX,
           body: getComputedStyle(body).overflowX,
@@ -313,10 +374,15 @@ async function checkNoOverflow(page, label) {
     layout.offenders.join(', '),
   );
   check(
-    `${label}: only the comparison table scrolls sideways`,
+    `${label}: only the comparison and sizes tables scroll sideways`,
     layout.sideScrollers.length === 0,
     layout.sideScrollers.join(', '),
   );
+  if (layout.allowedSideScrollers.length > 0) {
+    note(
+      `INFO ${label}: a named table scrolls inside its own box on screen: ${layout.allowedSideScrollers.join(', ')}`,
+    );
+  }
 }
 
 async function isRearRowVisible(page) {
@@ -473,10 +539,7 @@ async function verifyQuickPickChip(page, label) {
  * with no key the theme draws a silhouette instead, so there is nothing to load.
  */
 async function verifyCarPhoto(page, label) {
-  const key = await page.evaluate(() => {
-    const meta = document.querySelector('meta[name="cb-car-images-key"]');
-    return meta instanceof HTMLMetaElement ? meta.content.trim() : '';
-  });
+  const key = await carImagesKey(page);
   if (key === '') {
     note(`SKIP ${label}: car photo not requested, cb-car-images-key is empty so the silhouette is shown`);
     return;
@@ -568,6 +631,27 @@ async function openCarPage(page, errors, path, label, screenshot) {
     undefined,
     { timeout: 30000 },
   );
+  // The screenshot is the proof a shopper sees their own car, so give the
+  // primary vehicle-card photo its chance to load first. It is the eager one,
+  // and it is the only photo loaded before anyone scrolls. A photo that never
+  // arrives is reported by verifyCarPhoto, not swallowed here.
+  const key = await carImagesKey(page);
+  if (key !== '') {
+    try {
+      await page.waitForFunction(
+        () => {
+          const image = document.querySelector('.cb-vehicle-card .cb-car-thumb img');
+          return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
+        },
+        undefined,
+        { timeout: 15000 },
+      );
+    } catch {
+      note(
+        `INFO ${label}: the primary car photo was still loading when ${screenshot} was taken; verifyCarPhoto reports why`,
+      );
+    }
+  }
   await page.waitForTimeout(400);
   await checkNoOverflow(page, label);
   await page.screenshot({ path: `${OUT_DIR}/${screenshot}`, fullPage: true });
@@ -579,7 +663,8 @@ async function verifyViewport(context, viewportName) {
   const page = await context.newPage();
   const label = viewportName === 'mobile-390' ? 'phone 390x844' : 'desktop 1440x900';
   const errors = [];
-  watchErrors(page, errors);
+  const platformNoise = [];
+  watchErrors(page, errors, platformNoise);
 
   // 1. Home page: the finder, the header search and a page that fits the screen.
   await page.goto(storeUrl('/'), { waitUntil: 'domcontentloaded' });
@@ -724,6 +809,12 @@ async function verifyViewport(context, viewportName) {
     }
   }
   check(`${label}: every kit option can be selected`, everyKitSelectable);
+
+  if (platformNoise.length > 0) {
+    note(
+      `INFO ${label}: ignored ${String(platformNoise.length)} Shopify shop.app iframe message(s) from the password-protected store`,
+    );
+  }
 
   await page.close();
 }

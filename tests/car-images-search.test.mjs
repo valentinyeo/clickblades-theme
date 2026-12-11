@@ -114,6 +114,24 @@ test('a car photo is quoted at the newest model year of its fitment', () => {
   assert.equal(url.includes('width=240'), true);
 });
 
+test('the vehicle card photo loads eagerly and every list thumbnail stays lazy', () => {
+  // On a 390px phone the Fits Your Vehicle card is above the fold, so its photo
+  // must start downloading with the page, not after the layout settles. The
+  // header dropdown and the step 3 generation list keep their lazy photos so a
+  // list of ten cars does not spend ten CarImages calls before anyone looks.
+  const source = readFileSync(`${ROOT}src/car-images.ts`, 'utf8');
+  assert.match(source, /createCarThumb\(\s*vehicle: VehicleFitment,\s*key: string,\s*width = 240,\s*eager = false,\s*\)/);
+  assert.match(source, /loading: eager \? 'eager' : 'lazy'/);
+  assert.match(source, /fetchpriority: 'high'/);
+  assert.match(PRODUCT_PAGE, /createCarThumb\(view\.vehicle, readCarImagesKey\(\), 320, true\)/);
+  const eagerCallers = [...PRODUCT_PAGE.matchAll(/createCarThumb\(/g)];
+  assert.equal(eagerCallers.length, 1, 'the vehicle card is the only eager photo on a car page');
+  const header = readFileSync(`${ROOT}src/header-search.ts`, 'utf8');
+  assert.equal(/createCarThumb\([^)]*true\)/.test(header), false, 'search results stay lazy');
+  const finder = readFileSync(`${ROOT}src/finder.ts`, 'utf8');
+  assert.equal(/createCarThumb\([^)]*true\)/.test(finder), false, 'step 3 thumbnails stay lazy');
+});
+
 // ---------------------------------------------------------------------------
 // Live car page link
 // ---------------------------------------------------------------------------
@@ -302,6 +320,24 @@ test('the comparison table scrolls in its own box instead of widening the page',
   assert.match(rule[1], /overflow-x: auto/);
   assert.match(rule[1], /-webkit-overflow-scrolling: touch/);
   assert.doesNotMatch(rule[1], /display: grid/);
+});
+
+test('the sizes table scrolls in its own box on a phone instead of breaking words', () => {
+  const phone = /@media \(max-width: 749px\) \{([\s\S]*?)\n\}/.exec(CSS);
+  assert.ok(phone !== null, 'there is no phone breakpoint');
+  const scroller = /\.cb-sizes__scroll \{([^}]*)\}/.exec(phone[1]);
+  assert.ok(scroller !== null, 'the sizes table has no phone scroll box');
+  assert.match(scroller[1], /max-width: 100%/);
+  assert.match(scroller[1], /overflow-x: auto/);
+  assert.match(scroller[1], /-webkit-overflow-scrolling: touch/);
+  // A cell holds "Passenger" and a SKU, so it keeps its column and scrolls
+  // rather than breaking a header into "Passe / nger".
+  const cells = /\.cb-sizes__scroll \.cb-sizes th,\s*\n\s*\.cb-sizes__scroll \.cb-sizes td \{([^}]*)\}/.exec(CSS);
+  assert.ok(cells !== null, 'the phone sizes cells have no wrapping rule');
+  assert.match(cells[1], /white-space: nowrap/);
+  // The fixed layout and mid-word wrapping that squeezed the columns are gone.
+  assert.doesNotMatch(phone[1], /\.cb-sizes \{\s*table-layout: fixed;/);
+  assert.doesNotMatch(phone[1], /overflow-wrap: anywhere/);
 });
 
 test('no auto-fit grid asks for a column wider than 200px without a phone guard', () => {

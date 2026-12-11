@@ -1803,6 +1803,12 @@ canvas {
   font-size: var(--cb-text-xs);
 }
 
+/* The Sizes and SKUs table and the warehouse pick slip scroll inside this box on
+   a phone, so five columns never squeeze a header into "Posit / ion". */
+.cb-sizes__scroll {
+  max-width: 100%;
+}
+
 .cb-adaptor__body {
   display: flex;
   align-items: center;
@@ -2738,14 +2744,25 @@ html[data-cb-car-preview] .cb-faq-section {
     min-width: 620px;
   }
 
-  .cb-sizes {
-    table-layout: fixed;
+  .cb-sizes__scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
-  .cb-sizes th,
-  .cb-sizes td {
+  /* A cell holds a word such as "Passenger" or a SKU that has no break point a
+     reader wants, so the table keeps its columns and scrolls instead. */
+  .cb-sizes__scroll .cb-sizes {
+    width: auto;
+    min-width: 100%;
+    table-layout: auto;
+  }
+
+  .cb-sizes__scroll .cb-sizes th,
+  .cb-sizes__scroll .cb-sizes td {
     padding: var(--cb-space-2);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
 
   .cb-cart-page__foot {
