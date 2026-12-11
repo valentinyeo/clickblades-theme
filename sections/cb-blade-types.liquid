@@ -1,16 +1,17 @@
 {%- comment -%}
-  Blade types: conventional, hybrid and the frameless beam we ship.
+  Blade types: conventional, hybrid, the frameless beam we ship, and Matt's
+  spray wiper with the washer jets built into the blade.
 {%- endcomment -%}
 <section class="cb-band cb-band--surface">
   <div class="cb-container">
     {% render 'cb-section-head',
       eyebrow: 'Blade types',
       heading: 'Which Wiper Blade is Right for You?',
-      lede: 'Three designs are sold in Australia. One of them is worth your money on a modern car.',
+      lede: 'Four designs are sold in Australia. Two of them are worth your money on a modern car.',
       centre: true
     %}
 
-    <ul class="cb-cards" role="list">
+    <ul class="cb-cards cb-cards--four" role="list">
       <li class="cb-card cb-card--type">
         <span class="cb-badge cb-badge--muted">Older cars</span>
         <h3 class="cb-card__title">Conventional</h3>
@@ -39,6 +40,16 @@
           <li>{% render 'cb-icon', name: 'check' %} Even pressure across the whole blade</li>
           <li>{% render 'cb-icon', name: 'check' %} Quiet at 110km/h in a storm</li>
           <li>{% render 'cb-icon', name: 'check' %} UV-stable rubber, 12-month warranty</li>
+        </ul>
+      </li>
+      <li class="cb-card cb-card--type">
+        <span class="cb-badge cb-badge--muted">Integrated washer</span>
+        <h3 class="cb-card__title">Spray Wiper</h3>
+        <p class="cb-card__text">A beam blade with washer jets built into the blade itself. Fluid sprays along the rubber edge instead of over the top of it, so the screen clears where you look.</p>
+        <ul class="cb-list cb-list--tight" role="list">
+          <li>{% render 'cb-icon', name: 'check' %} Jets sit on the blade, not the bonnet</li>
+          <li>{% render 'cb-icon', name: 'check' %} Clears the wiped band, not the whole screen</li>
+          <li class="cb-list__con">Fit is model-specific: our team confirms yours before dispatch</li>
         </ul>
       </li>
     </ul>

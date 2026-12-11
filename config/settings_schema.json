@@ -51,5 +51,28 @@
         "info": "Optional free or paid key from carimagesapi.com (5,000 free calls/mo). Leave blank to show clean car silhouettes."
       }
     ]
+  },
+  {
+    "name": "3D Wiper Models",
+    "settings": [
+      {
+        "type": "url",
+        "id": "blade_3d_standard_url",
+        "label": "Standard Beam 3D model (.glb URL)",
+        "info": "Optional. Paste a .glb uploaded to Files. Leave blank and the storefront shows its own drag-to-rotate 3D blade instead."
+      },
+      {
+        "type": "url",
+        "id": "blade_3d_spray_url",
+        "label": "Spray Wiper 3D model (.glb URL)",
+        "info": "Optional. Shows on the Spray Wiper tab and when a shopper picks the Spray Wiper blade style."
+      },
+      {
+        "type": "url",
+        "id": "blade_3d_rear_url",
+        "label": "Rear Wiper 3D model (.glb URL)",
+        "info": "Optional. Shows on the Rear Blade tab, and on a car page showing a rear-only kit."
+      }
+    ]
   }
 ]

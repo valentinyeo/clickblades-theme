@@ -1,0 +1,88 @@
+{%- comment -%}
+  Vehicle-prefilled contact form.
+
+  Two ways in, one form. `templates/page.contact.json` shows it plainly on the
+  contact page. `templates/search.json` also carries it, hidden, so
+  /search?contact=1&vehicle=... always has a place to land before the contact
+  page exists in the Shopify admin: assets/cb-app.js (src/contact.ts) unhides
+  the host, hides the search results and fills the vehicle and blade style.
+{%- endcomment -%}
+<section class="cb-band cb-band--surface cb-contact" data-cb-contact>
+  <div class="cb-container" data-cb-contact-host{% unless template.name == 'page' %} hidden{% endunless %}>
+    <div class="cb-section-head">
+      <p class="cb-eyebrow">Exact-fit request</p>
+      <h1 class="cb-section-head__title">Request your exact-fit blades</h1>
+      <p class="cb-section-head__lede">Send us the car. Our Australian team confirms the blade sizes, the adaptor and the spray wiper fit, then dispatches the same day.</p>
+    </div>
+
+    <div class="cb-contact__body">
+      <div class="cb-contact__form">
+        {%- form 'contact' -%}
+          {%- if form.posted_successfully? -%}
+            <p class="cb-note" role="status">Thanks. Your request is in and our team replies within one business day.</p>
+          {%- endif -%}
+          {%- if form.errors -%}
+            <p class="cb-note cb-note--warn" role="alert">{{ form.errors | default_errors }}</p>
+          {%- endif -%}
+
+          <label class="cb-field">
+            <span class="cb-field__label">Your name</span>
+            <input type="text" name="contact[name]" value="{{ form.name | escape }}" autocomplete="name" required>
+          </label>
+
+          <label class="cb-field">
+            <span class="cb-field__label">Email</span>
+            <input type="email" name="contact[email]" value="{{ form.email | escape }}" autocomplete="email" required>
+          </label>
+
+          <label class="cb-field">
+            <span class="cb-field__label">Vehicle</span>
+            <input type="text" name="contact[vehicle]" value="" data-cb-contact-vehicle placeholder="Make, model, year, body" autocomplete="off">
+          </label>
+
+          <label class="cb-field">
+            <span class="cb-field__label">Blade style</span>
+            <select name="contact[blade_style]" data-cb-contact-style>
+              <option value="Standard Beam">Standard Beam</option>
+              <option value="Spray Wiper">Spray Wiper</option>
+            </select>
+          </label>
+          <p class="cb-note" data-cb-contact-style-note>Standard beam blades: our team confirms your exact fit before dispatch.</p>
+
+          <label class="cb-field">
+            <span class="cb-field__label">What do you need?</span>
+            <textarea name="contact[body]" rows="5" required placeholder="Front, rear or both, and anything we should know">{{ form.body }}</textarea>
+          </label>
+
+          <input type="hidden" name="contact[tags]" value="exact-fit-request">
+
+          <button class="cb-btn cb-btn--primary cb-contact__submit" type="submit">Send my request</button>
+        {%- endform -%}
+      </div>
+
+      <aside class="cb-contact__aside">
+        <h2 class="cb-contact__title">What happens next</h2>
+        <ul class="cb-list cb-list--tight" role="list">
+          <li>{% render 'cb-icon', name: 'check' %} We read your car and confirm the exact blades.</li>
+          <li>{% render 'cb-icon', name: 'check' %} You get one reply with sizes, price and the connector.</li>
+          <li>{% render 'cb-icon', name: 'check' %} Approve it and we dispatch the same day, free in Australia.</li>
+        </ul>
+        <p class="cb-note">Prefer email? Reply to any order email and the same team answers.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Contact request",
+  "tag": "div",
+  "class": "cb-contact-section",
+  "settings": [],
+  "presets": [
+    {
+      "name": "Contact request"
+    }
+  ]
+}
+{% endschema %}
