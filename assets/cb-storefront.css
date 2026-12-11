@@ -2083,7 +2083,9 @@ canvas {
 .cb-finder__generations[hidden],
 .cb-stage__sizes[hidden],
 .cb-car-preview[hidden],
-.cb-related[hidden] {
+.cb-related[hidden],
+.cb-spraymedia[hidden],
+.cb-contact:has(> [data-cb-contact-host][hidden]) {
   display: none;
 }
 
