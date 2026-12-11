@@ -32,9 +32,6 @@ body {
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  /* The cart drawer locks body scroll; a stable gutter stops the page behind it
-     jumping sideways when a classic scrollbar disappears. */
-  scrollbar-gutter: stable;
 }
 
 img,
@@ -2140,7 +2137,6 @@ canvas {
 /* The hidden attribute has to win over the display these blocks set. */
 .cb-header__results[hidden],
 .cb-finder__generations[hidden],
-.cb-stage__sizes[hidden],
 .cb-car-preview[hidden],
 .cb-related[hidden],
 .cb-spraymedia[hidden],
@@ -3429,6 +3425,7 @@ html[data-cb-car-preview] .cb-faq-section {
   min-height: calc(var(--cb-text-xs) * var(--cb-leading-body) + var(--cb-space-2) + 2px);
 }
 
+/* Hidden chips keep their row instead of taking no room. */
 .cb-stage__sizes[hidden] {
   display: flex;
   visibility: hidden;

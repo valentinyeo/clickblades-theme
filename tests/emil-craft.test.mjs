@@ -162,6 +162,18 @@ test('popovers grow from their field and the video modal from its centre', () =>
       .map((rule) => declarations(rule.body))
       .find((decls) => decls.has('transform-origin'));
     assert.equal(base?.get('transform-origin'), 'top center', `${selector} origin`);
+    // @starting-style only runs when the element goes from display: none to shown,
+    // so a block that sets its own display needs [hidden] to win back.
+    const shown = rulesFor(selector, (rule) => rule.parents.length === 0)
+      .map((rule) => declarations(rule.body))
+      .find((decls) => decls.has('display'));
+    if (shown !== undefined && shown.get('display') !== 'none') {
+      const hidden = rulesFor(`${selector}[hidden]`, (rule) => rule.parents.length === 0)
+        .map((rule) => declarations(rule.body))
+        .filter((decls) => decls.has('display'))
+        .at(-1);
+      assert.equal(hidden?.get('display'), 'none', `${selector} never hides, so it never enters`);
+    }
     const start = rulesFor(selector, (rule) => rule.parents.at(-1) === '@starting-style' && rule.parents.length === 1);
     assert.equal(start.length, 1, `${selector} has one entry state`);
     assert.match(start[0].body, /opacity:\s*0/);
@@ -227,8 +239,12 @@ test('the car page holds its layout while the fitment index loads', () => {
   assert.ok(now, 'the empty price reserves its line');
   assert.ok(rulesFor('.cb-vehicle-card__thumb').some((rule) => /aspect-ratio:\s*16 \/ 9/.test(rule.body)));
   assert.ok(rulesFor('.cb-car-thumb').some((rule) => /aspect-ratio:\s*16 \/ 9/.test(rule.body)));
-  const sizes = rulesFor('.cb-stage__sizes[hidden]').map((rule) => declarations(rule.body));
-  assert.equal(sizes[0]?.get('visibility'), 'hidden', 'hidden size chips keep their row');
+  const sizes = rulesFor('.cb-stage__sizes[hidden]')
+    .map((rule) => declarations(rule.body))
+    .filter((decls) => decls.has('display'))
+    .at(-1);
+  assert.equal(sizes?.get('display'), 'flex', 'hidden size chips keep their row');
+  assert.equal(sizes?.get('visibility'), 'hidden');
 });
 
 test('reduced motion keeps fades and drops every move', () => {
