@@ -158,45 +158,60 @@ function isThemeFailure(url) {
  * The browser gives that 403 console line no URL of its own, so it is only
  * swallowed while shop.app really did fail and no file the theme owns failed.
  */
-function isShopifyPlatformNoise(message, failedResponseUrls) {
-  const text = message.text();
-  if (/Framing 'https:\/\/shop\.app\/' violates/.test(text)) {
+function isShopifyPlatformNoise(entry, failedUrls) {
+  if (/Framing 'https:\/\/shop\.app\/' violates/.test(entry.text)) {
     return true;
   }
-  if (!/status of 403/.test(text)) {
+  if (!/status of 403/.test(entry.text)) {
     return false;
   }
-  const source = message.location()?.url ?? '';
-  if (source !== '') {
-    return source.startsWith('https://shop.app');
+  if (entry.url !== '') {
+    return entry.url.startsWith('https://shop.app');
   }
   return (
-    failedResponseUrls.some((url) => url.startsWith('https://shop.app')) &&
-    failedResponseUrls.every((url) => !isThemeFailure(url))
+    failedUrls.some((url) => url.startsWith('https://shop.app')) &&
+    failedUrls.every((url) => !isThemeFailure(url))
   );
 }
 
-/** Collect every console error and uncaught exception a page raises. */
-function watchErrors(page, bucket, platformNoise = []) {
-  const failedResponseUrls = [];
+/**
+ * Remember every console error, uncaught exception and failed response a page
+ * raises. Nothing is classified here: a response can arrive after the console
+ * line it caused, so the split happens once the page has settled.
+ */
+function watchErrors(page) {
+  const watched = { errors: [], failedUrls: [] };
   page.on('response', (response) => {
     if (response.status() >= 400) {
-      failedResponseUrls.push(response.url());
+      watched.failedUrls.push(response.url());
     }
+  });
+  page.on('requestfailed', (request) => {
+    watched.failedUrls.push(request.url());
   });
   page.on('console', (message) => {
-    if (message.type() !== 'error') {
-      return;
+    if (message.type() === 'error') {
+      watched.errors.push({ text: `console: ${message.text()}`, url: message.location()?.url ?? '' });
     }
-    if (isShopifyPlatformNoise(message, failedResponseUrls)) {
-      platformNoise.push(redactSecrets(message.text()));
-      return;
-    }
-    bucket.push(redactSecrets(`console: ${message.text()}`));
   });
   page.on('pageerror', (error) => {
-    bucket.push(redactSecrets(`pageerror: ${error.message}`));
+    watched.errors.push({ text: `pageerror: ${error.message}`, url: '' });
   });
+  return watched;
+}
+
+/** Split what a page logged into Shopify's platform noise and real failures. */
+function splitErrors(watched, from = 0) {
+  const noise = [];
+  const real = [];
+  for (const entry of watched.errors.slice(from)) {
+    if (isShopifyPlatformNoise(entry, watched.failedUrls)) {
+      noise.push(redactSecrets(entry.text));
+    } else {
+      real.push(redactSecrets(entry.text));
+    }
+  }
+  return { noise, real };
 }
 
 /** The CarImages key the layout published, empty when the shop has none. */
@@ -648,8 +663,8 @@ async function verifyInstallationVideo(page, label) {
 }
 
 
-async function openCarPage(page, errors, path, label, screenshot) {
-  const from = errors.length;
+async function openCarPage(page, watched, path, label, screenshot) {
+  const from = watched.errors.length;
   await page.goto(storeUrl(path), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-cb-car-preview-host]:not([hidden])', { timeout: 30000 });
   await page.waitForSelector('[data-cb-kit-title]', { timeout: 30000 });
@@ -685,16 +700,14 @@ async function openCarPage(page, errors, path, label, screenshot) {
   await page.waitForTimeout(400);
   await checkNoOverflow(page, label);
   await page.screenshot({ path: `${OUT_DIR}/${screenshot}`, fullPage: true });
-  const raised = errors.slice(from);
+  const raised = splitErrors(watched, from).real;
   check(`${label}: no console error or uncaught exception`, raised.length === 0, raised.join(' | '));
 }
 
 async function verifyViewport(context, viewportName) {
   const page = await context.newPage();
   const label = viewportName === 'mobile-390' ? 'phone 390x844' : 'desktop 1440x900';
-  const errors = [];
-  const platformNoise = [];
-  watchErrors(page, errors, platformNoise);
+  const watched = watchErrors(page);
 
   // 1. Home page: the finder, the header search and a page that fits the screen.
   await page.goto(storeUrl('/'), { waitUntil: 'domcontentloaded' });
@@ -737,14 +750,15 @@ async function verifyViewport(context, viewportName) {
   await verifyHeroFinder(page, label);
   await verifyQuickPickChip(page, label);
   await checkNoOverflow(page, `${label} home with a result card`);
+  const homeErrors = splitErrors(watched).real;
   check(
     `${label} home: no console error or uncaught exception`,
-    errors.length === 0,
-    errors.join(' | '),
+    homeErrors.length === 0,
+    homeErrors.join(' | '),
   );
 
   // 4. Header search: type Hilux, open the dropdown, follow the first result.
-  const beforeSearch = errors.length;
+  const beforeSearch = watched.errors.length;
   await page.locator('[data-cb-header-input]').first().fill('Hilux');
   let searchWorked = false;
   let landedOn = '';
@@ -764,7 +778,7 @@ async function verifyViewport(context, viewportName) {
     check(`${label}: the header search opens a car page`, false, String(error));
   }
   check(`${label}: the first search result lands on /search?car=`, searchWorked, landedOn);
-  const searchErrors = errors.slice(beforeSearch);
+  const searchErrors = splitErrors(watched, beforeSearch).real;
   check(
     `${label} header search: no console error or uncaught exception`,
     searchErrors.length === 0,
@@ -775,7 +789,7 @@ async function verifyViewport(context, viewportName) {
   // real car photo and a fitting guide that opens and shuts.
   await openCarPage(
     page,
-    errors,
+    watched,
     FRONT_ONLY_CAR,
     `${label} front-only Hilux`,
     `hilux-${viewportName}.png`,
@@ -805,7 +819,7 @@ async function verifyViewport(context, viewportName) {
   // 8. Rear-wiper car: the Rear row is back and all three kits are pickable.
   await openCarPage(
     page,
-    errors,
+    watched,
     REAR_WIPER_CAR,
     `${label} CX-5 rear wiper`,
     `cx5-${viewportName}.png`,
@@ -840,9 +854,10 @@ async function verifyViewport(context, viewportName) {
   }
   check(`${label}: every kit option can be selected`, everyKitSelectable);
 
-  if (platformNoise.length > 0) {
+  if (watched.errors.length > 0) {
+    const split = splitErrors(watched);
     note(
-      `INFO ${label}: ignored ${String(platformNoise.length)} Shopify shop.app iframe message(s) from the password-protected store`,
+      `INFO ${label}: ${String(split.noise.length)} Shopify shop.app iframe message(s) ignored, ${String(split.real.length)} real console error(s); failed responses: ${watched.failedUrls.length === 0 ? 'none' : watched.failedUrls.map(redactSecrets).join(', ')}`,
     );
   }
 
