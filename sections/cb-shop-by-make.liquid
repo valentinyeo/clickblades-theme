@@ -25,6 +25,7 @@
           <span class="cb-field__label">{{ 'fitment.year' | t }}</span>
           <select data-cb-year data-cb-placeholder="{{ 'fitment.choose_year' | t }}" aria-label="{{ 'fitment.year' | t }}"></select>
         </label>
+        <ul class="cb-finder__generations" data-cb-year-visual role="list" aria-label="Pick your exact model" hidden></ul>
         <button class="cb-btn cb-btn--primary cb-finder__submit" type="submit">Find My Blades</button>
       </form>
 
@@ -36,7 +37,6 @@
         <ul class="cb-suggestions" data-cb-suggestions role="list" hidden></ul>
       </div>
 
-      <div class="cb-finder__result" data-cb-result aria-live="polite" hidden></div>
       <p class="cb-note cb-note--warn cb-finder__status" data-cb-status role="status" hidden></p>
     </div>
   </div>

@@ -18,6 +18,7 @@ import test from 'node:test';
 
 import { buildCarImageUrl, vehicleImageUrl } from '../src/car-images.ts';
 import { decodeIndex } from '../src/codec.ts';
+import { finderChoice } from '../src/finder.ts';
 import { matchVehicles, MAX_HEADER_RESULTS, normaliseTerm } from '../src/header-search.ts';
 import { buildKitView } from '../src/kit.ts';
 import { previewPageHref } from '../src/preview.ts';
@@ -142,6 +143,73 @@ test('every vehicle gets a live car page at /search?car=<id>', () => {
   assert.equal(previewPageHref(vehicle), `/search?car=${encodeURIComponent(vehicle.id)}`);
   assert.equal(previewPageHref(vehicle).startsWith('/search?car='), true);
   assert.equal(INDEX.vehicles.every((entry) => previewPageHref(entry).includes(entry.id)), true);
+});
+
+// ---------------------------------------------------------------------------
+// The finder opens the car page
+// ---------------------------------------------------------------------------
+
+test('a year that fits one car opens that car page, never a card of its own', () => {
+  const hilux = finderChoice(INDEX, { make: 'Toyota', model: 'Hilux', year: 2019 });
+  assert.equal(hilux.kind, 'vehicle');
+  assert.equal(hilux.vehicle.id, 'toyota-hilux-2015-2026-ute');
+  assert.equal(previewPageHref(hilux.vehicle), '/search?car=toyota-hilux-2015-2026-ute');
+
+  // A make and model with a single generation needs no year at all.
+  const giulia = finderChoice(INDEX, { make: 'Alfa Romeo', model: 'Giulia', year: null });
+  assert.equal(giulia.kind, 'vehicle');
+  assert.equal(previewPageHref(giulia.vehicle), '/search?car=alfa-romeo-giulia-2016-2023');
+});
+
+test('a year with several bodies leaves the pick to the shopper, newest first', () => {
+  const ranger = finderChoice(INDEX, { make: 'Ford', model: 'Ranger', year: 2022 });
+  assert.equal(ranger.kind, 'generations', 'four Rangers share 2022, so one is not guessed');
+  assert.equal(ranger.vehicles.length, 4);
+  assert.equal(
+    ranger.vehicles.every((vehicle) => vehicle.yearFrom <= 2022 && vehicle.yearTo >= 2022),
+    true,
+  );
+
+  const hilux = finderChoice(INDEX, { make: 'Toyota', model: 'Hilux', year: null });
+  assert.equal(hilux.kind, 'generations');
+  assert.deepEqual(
+    hilux.vehicles.map((vehicle) => vehicle.id),
+    [
+      'toyota-hilux-2015-2026-ute',
+      'toyota-hilux-2005-2015-ute',
+      'toyota-hilux-1997-2005-ute',
+      'toyota-hilux-1989-1997-ute',
+    ],
+    'the step 3 list runs newest generation first',
+  );
+});
+
+test('an empty form asks for a make and model, an uncovered car says so', () => {
+  assert.equal(finderChoice(INDEX, { make: '', model: '', year: null }).kind, 'needs-choice');
+  assert.equal(finderChoice(INDEX, { make: 'Toyota', model: '', year: null }).kind, 'needs-choice');
+  assert.equal(finderChoice(INDEX, { make: 'Toyota', model: 'Hilux', year: 1965 }).kind, 'none');
+});
+
+test('every generation row is a real car page link and no section draws a result card', () => {
+  const finder = readFileSync(`${ROOT}src/finder.ts`, 'utf8');
+  assert.match(finder, /class: 'cb-generation'/, 'the row class ships');
+  assert.match(
+    finder,
+    /attrs: \{ href: previewPageHref\(vehicle\), 'data-cb-generation': vehicle\.id \}/,
+    'a row carries the car page href, so a tap, a middle-click and a new tab all work',
+  );
+  assert.doesNotMatch(finder, /data-cb-result|renderResult|cb-kit__/, 'the finder draws no kit of its own');
+  assert.equal(
+    (finder.match(/window\.location\.assign/g) ?? []).length,
+    1,
+    'one door to the car page, not one per control',
+  );
+
+  for (const path of ['sections/cb-hero.liquid', 'sections/cb-shop-by-make.liquid']) {
+    const section = readFileSync(`${ROOT}${path}`, 'utf8');
+    assert.doesNotMatch(section, /data-cb-result/, `${path} carries no inline result panel`);
+    assert.match(section, /data-cb-year-visual/, `${path} offers the step 3 generation list`);
+  }
 });
 
 // ---------------------------------------------------------------------------

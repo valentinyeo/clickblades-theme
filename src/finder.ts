@@ -2,29 +2,69 @@
  * Vehicle finder.
  *
  * One component mounts everywhere the shop asks a customer for their car: the
- * homepage hero and the Shop by Make page. Make, model and year come from the
- * shipped fitment index, the search box matches every mapped vehicle, and the
- * result panel shows the exact blades before anything is added to the cart.
+ * homepage hero and the Shop by Make page. The three dropdowns and the search
+ * box narrow the shop to one car, and choosing that car opens its live product
+ * page at `/search?car=<id>`. The finder never draws its own copy of the kit:
+ * sizes, adaptors and the buy buttons already live on that page, so the card
+ * stays one screen tall and no shopper reads the same car twice.
  */
 
 import { createCarThumb, readCarImagesKey } from './car-images.ts';
-import { make, money, onClick, qs, qsa, setData, show } from './dom.ts';
+import { make, onClick, qs, qsa, setData, show } from './dom.ts';
 import { findVehicles, listMakes, listModels, listYears } from './fitment.ts';
-import { buildKitView, kitCall, sizeSummary } from './kit.ts';
-import type { KitView } from './kit.ts';
+import { buildKitView, sizeSummary } from './kit.ts';
 import { previewPageHref } from './preview.ts';
 import type { FitmentIndex, VehicleFitment } from './types.ts';
 
 /** What the finder needs from the rest of the page. */
 export interface FinderDeps {
-  /** Add a kit and open the cart drawer. Resolves when the request settles. */
-  readonly addKit: (vehicle: VehicleFitment, includeRear: boolean) => Promise<void>;
-  /** Called when a kit cannot be bought yet, with a plain explanation. */
-  readonly onError: (message: string) => void;
+  /**
+   * Open one car page. Defaults to a real navigation. It is injectable so a
+   * test can read the href without loading a page, and so the finder keeps one
+   * door to the product page instead of one per control.
+   */
+  readonly navigate?: (href: string) => void;
 }
 
 /** The event a makes grid fires to preselect a make in the finder. */
 export const FIND_MAKE_EVENT = 'cb:find-make';
+
+/** What a shopper sees when the form has nothing to look up yet. */
+const NEEDS_MAKE_AND_MODEL = 'Choose your make and model first.';
+
+/** What the form says when a real make and model has no fitment. */
+const NO_FITMENT = 'No blades listed for that car yet. Call or email us and we will match them today.';
+
+/**
+ * What make, model and year add up to, decided before anything is drawn.
+ *
+ * `vehicle` is the one the finder can open straight away. `generations` means
+ * more than one car still fits, so the shopper picks the exact one from the
+ * step 3 list instead of the finder guessing a trim.
+ */
+export type FinderChoice =
+  | { readonly kind: 'vehicle'; readonly vehicle: VehicleFitment; readonly vehicles: readonly VehicleFitment[] }
+  | { readonly kind: 'generations'; readonly vehicles: readonly VehicleFitment[] }
+  | { readonly kind: 'needs-choice' }
+  | { readonly kind: 'none' };
+
+/** One answer for the year picker and the submit button, so they never disagree. */
+export function finderChoice(
+  index: FitmentIndex,
+  query: { readonly make: string; readonly model: string; readonly year: number | null },
+): FinderChoice {
+  if (query.make.trim() === '' || query.model.trim() === '') {
+    return { kind: 'needs-choice' };
+  }
+  const vehicles = newestFirst(
+    findVehicles(index, { make: query.make, model: query.model, year: query.year }),
+  );
+  const only = onlyMatch(vehicles);
+  if (only !== null) {
+    return { kind: 'vehicle', vehicle: only, vehicles };
+  }
+  return vehicles.length === 0 ? { kind: 'none' } : { kind: 'generations', vehicles };
+}
 
 interface Suggestion {
   readonly label: string;
@@ -32,11 +72,19 @@ interface Suggestion {
   readonly model: string;
 }
 
-function newestOf(vehicles: readonly VehicleFitment[]): VehicleFitment | null {
-  const sorted = vehicles
+/** Newest generation first, the order a shopper recognises their own car in. */
+function newestFirst(vehicles: readonly VehicleFitment[]): VehicleFitment[] {
+  return vehicles
     .slice()
-    .sort((a, b) => b.yearTo - a.yearTo || b.yearFrom - a.yearFrom || a.label.localeCompare(b.label));
-  return sorted[0] ?? null;
+    .sort(
+      (a, b) =>
+        b.yearTo - a.yearTo || b.yearFrom - a.yearFrom || a.label.localeCompare(b.label),
+    );
+}
+
+/** The one car a choice points at, or null while more than one still fits. */
+function onlyMatch(vehicles: readonly VehicleFitment[]): VehicleFitment | null {
+  return vehicles.length === 1 ? (vehicles[0] ?? null) : null;
 }
 
 function fillSelect(select: HTMLSelectElement, values: readonly string[], placeholder: string): void {
@@ -45,135 +93,6 @@ function fillSelect(select: HTMLSelectElement, values: readonly string[], placeh
     blank,
     ...values.map((value) => make('option', { text: value, attrs: { value } })),
   );
-}
-
-function selectLabel(text: string, control: HTMLElement): HTMLLabelElement {
-  return make('label', {
-    class: 'cb-field',
-    children: [make('span', { class: 'cb-field__label', text }), control],
-  });
-}
-
-/** Render the matched kit into the result panel. */
-function renderResult(index: FitmentIndex, view: KitView, deps: FinderDeps): HTMLElement {
-  const { vehicle } = view;
-  const frontKit = view.kits[0];
-  const fullKit = view.kits.find((entry) => entry.key === 'front-rear');
-  const note = make('p', { class: 'cb-finder__note' });
-  const notice = make('p', { class: 'cb-note cb-note--warn cb-finder__notice' });
-
-  const lineItems = view.lines.map((entry) =>
-    make('li', {
-      class: 'cb-kit__line',
-      children: [
-        make('span', { class: 'cb-kit__pos', text: entry.position }),
-        make('span', { class: 'cb-kit__size', text: `${String(entry.sizeIn)} in / ${String(entry.mm)} mm` }),
-        make('code', { class: 'cb-kit__sku', text: entry.sku }),
-        make('span', {
-          class: entry.needsStaffCheck ? 'cb-badge cb-badge--warn' : 'cb-badge',
-          text: entry.adaptorLabel,
-        }),
-      ],
-    }),
-  );
-
-  const addButton = (label: string, includeRear: boolean): HTMLElement => {
-    const button = make('button', {
-      class: 'cb-btn cb-btn--primary',
-      text: label,
-      attrs: { type: 'button' },
-    });
-    button.addEventListener('click', () => {
-      button.setAttribute('disabled', '');
-      note.textContent = 'Adding your blades…';
-      deps
-        .addKit(vehicle, includeRear)
-        .then(() => {
-          note.textContent = 'Added. Your blades are in the cart.';
-        })
-        .catch(() => {
-          note.textContent = 'We could not add that kit. Call or email us and we will sort it today.';
-        })
-        .finally(() => {
-          button.removeAttribute('disabled');
-        });
-    });
-    return button;
-  };
-
-  const actions = make('div', { class: 'cb-kit__actions' });
-  if (view.bound) {
-    if (frontKit !== undefined) {
-      actions.append(addButton(`Add ${frontKit.label} · ${money(frontKit.aud)}`, false));
-    }
-    if (fullKit !== undefined) {
-      actions.append(
-        make('button', {
-          class: 'cb-btn cb-btn--secondary',
-          text: `Add ${fullKit.label} · ${money(fullKit.aud)}`,
-          attrs: { type: 'button', 'data-cb-add-rear': 'true' },
-        }),
-      );
-      const full = actions.lastElementChild;
-      if (full instanceof HTMLElement) {
-        full.addEventListener('click', () => {
-          deps.addKit(vehicle, true).catch(() => {
-            note.textContent = 'We could not add that kit. Call or email us and we will sort it today.';
-          });
-        });
-      }
-    }
-  } else {
-    // The blades have no Shopify variant yet, so only a handle the store really
-    // published becomes a product link. Everything else keeps the exact sizes
-    // on screen and asks for the order, because a guessed handle is a 404.
-    const call = kitCall(index, view);
-    if (call !== null) {
-      actions.append(
-        make('a', {
-          class: 'cb-btn cb-btn--primary',
-          text: call.label,
-          attrs: { href: call.href },
-        }),
-      );
-      if (call.kind === 'request') {
-        notice.textContent = call.notice;
-      }
-    }
-  }
-
-  if (frontKit !== undefined) {
-    note.textContent = `From ${money(frontKit.aud)} AUD, delivered in Australia.`;
-  }
-
-  // Every car has a live page at `/search?car=<id>`, product import or not, so
-  // the shopper can always open the full product page from the finder result.
-  const fullPage = make('a', {
-    class: 'cb-btn cb-btn--primary cb-kit__full-page',
-    text: 'View Full Product Page',
-    attrs: { href: previewPageHref(vehicle), 'data-cb-full-page': vehicle.id },
-  });
-
-  const card = make('div', {
-    class: 'cb-kit',
-    children: [
-      make('p', { class: 'cb-eyebrow', text: 'Exact fit' }),
-      make('h3', { class: 'cb-kit__title', text: vehicle.label }),
-      make('p', { class: 'cb-kit__sizes', text: sizeSummary(view) }),
-      make('ul', { class: 'cb-kit__lines', children: lineItems }),
-      view.staffCheck
-        ? make('p', {
-            class: 'cb-note cb-note--warn',
-            text: 'Our team confirms this adaptor before the order ships, at no extra cost.',
-          })
-        : null,
-      actions,
-      fullPage,
-      note,
-      notice.textContent === '' ? null : notice,
-    ],
-  });
-  return card;
 }
 
 /**
@@ -189,7 +108,12 @@ export function showFinderStatus(message: string): void {
 }
 
 /** Mount every finder on the page. Safe to call more than once. */
-export function mountFinder(index: FitmentIndex, deps: FinderDeps): void {
+export function mountFinder(index: FitmentIndex, deps: FinderDeps = {}): void {
+  const navigate =
+    deps.navigate ??
+    ((href: string): void => {
+      window.location.assign(href);
+    });
   const suggestions: Suggestion[] = [];
   const seen = new Set<string>();
   for (const vehicle of index.vehicles) {
@@ -212,14 +136,14 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps): void {
     const makeSelect = qs<HTMLSelectElement>('[data-cb-make]', root);
     const modelSelect = qs<HTMLSelectElement>('[data-cb-model]', root);
     const yearSelect = qs<HTMLSelectElement>('[data-cb-year]', root);
-    const result = qs<HTMLElement>('[data-cb-result]', root);
+    const status = qs<HTMLElement>('[data-cb-status]', root);
     const search = qs<HTMLInputElement>('[data-cb-search]', root);
     const list = qs<HTMLElement>('[data-cb-suggestions]', root);
     const form = qs<HTMLFormElement>('[data-cb-finder-form]', root);
     const yearVisual = qs<HTMLElement>('[data-cb-year-visual]', root);
     const carImageKey = readCarImagesKey();
 
-    if (makeSelect === null || modelSelect === null || yearSelect === null || result === null) {
+    if (makeSelect === null || modelSelect === null || yearSelect === null) {
       continue;
     }
 
@@ -227,18 +151,77 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps): void {
     const modelPlaceholder = modelSelect.dataset['cbPlaceholder'] ?? 'Model';
     const yearPlaceholder = yearSelect.dataset['cbPlaceholder'] ?? 'Year';
 
-    const clearResult = (): void => {
-      show(result, false);
-      result.replaceChildren();
-    };
-
-    const showVehicle = (vehicle: VehicleFitment | null): void => {
-      if (vehicle === null) {
-        clearResult();
+    const say = (message: string): void => {
+      if (status === null) {
         return;
       }
-      result.replaceChildren(renderResult(index, buildKitView(index, vehicle), deps));
-      show(result, true);
+      status.textContent = message;
+      show(status, message !== '');
+    };
+
+    /** One car, one page. The finder never renders a second copy of the kit. */
+    const openVehicle = (vehicle: VehicleFitment): void => {
+      say('');
+      navigate(previewPageHref(vehicle));
+    };
+
+    /** What the three dropdowns add up to right now. */
+    const currentChoice = (): FinderChoice => {
+      const year = Number.parseInt(yearSelect.value, 10);
+      return finderChoice(index, {
+        make: makeSelect.value,
+        model: modelSelect.value,
+        year: Number.isNaN(year) ? null : year,
+      });
+    };
+
+    /** The cars the step 3 list should show, empty until a make and model are on. */
+    const generationsNow = (): readonly VehicleFitment[] => {
+      const choice = currentChoice();
+      return choice.kind === 'vehicle' || choice.kind === 'generations' ? choice.vehicles : [];
+    };
+
+    /**
+     * Step 3: every generation on sale for the chosen model, newest first, each
+     * with its car thumbnail on the right. Every row is a real link, so a tap,
+     * a middle-click and a new tab all land on the same car page.
+     */
+    const renderGenerations = (vehicles: readonly VehicleFitment[] = generationsNow()): void => {
+      if (yearVisual === null) {
+        return;
+      }
+      if (vehicles.length === 0) {
+        yearVisual.replaceChildren();
+        show(yearVisual, false);
+        return;
+      }
+      yearVisual.replaceChildren(
+        ...vehicles.map((vehicle) =>
+          make('li', {
+            class: 'cb-generation__item',
+            children: [
+              make('a', {
+                class: 'cb-generation',
+                attrs: { href: previewPageHref(vehicle), 'data-cb-generation': vehicle.id },
+                children: [
+                  make('span', {
+                    class: 'cb-generation__body',
+                    children: [
+                      make('span', { class: 'cb-generation__name', text: vehicle.label }),
+                      make('span', {
+                        class: 'cb-generation__sizes',
+                        text: sizeSummary(buildKitView(index, vehicle)),
+                      }),
+                    ],
+                  }),
+                  createCarThumb(vehicle, carImageKey, 96),
+                ],
+              }),
+            ],
+          }),
+        ),
+      );
+      show(yearVisual, true);
     };
 
     const fillModels = (makeName: string, modelName: string): void => {
@@ -249,79 +232,10 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps): void {
       }
     };
 
-    const fillYears = (year: string): void => {
+    const fillYears = (): void => {
       const years = modelSelect.value === '' ? [] : listYears(index, makeSelect.value, modelSelect.value);
       fillSelect(yearSelect, years.map(String), yearPlaceholder);
-      if (year !== '' && years.map(String).includes(year)) {
-        yearSelect.value = year;
-      }
       renderGenerations();
-    };
-
-    /**
-     * The visual step 3 list: every generation on sale for the chosen model,
-     * newest first, each with its car thumbnail on the right. Clicking a row
-     * picks that exact car and skips the year dropdown entirely.
-     */
-    const renderGenerations = (): void => {
-      if (yearVisual === null) {
-        return;
-      }
-      if (makeSelect.value === '' || modelSelect.value === '') {
-        yearVisual.replaceChildren();
-        show(yearVisual, false);
-        return;
-      }
-      const generations = findVehicles(index, {
-        make: makeSelect.value,
-        model: modelSelect.value,
-      })
-        .slice()
-        .sort(
-          (a, b) =>
-            b.yearTo - a.yearTo || b.yearFrom - a.yearFrom || a.label.localeCompare(b.label),
-        );
-      if (generations.length === 0) {
-        yearVisual.replaceChildren();
-        show(yearVisual, false);
-        return;
-      }
-      yearVisual.replaceChildren(
-        ...generations.map((vehicle) => {
-          const button = make('button', {
-            class: 'cb-generation',
-            attrs: { type: 'button', 'data-cb-generation': vehicle.id },
-          });
-          button.append(
-            make('span', {
-              class: 'cb-generation__body',
-              children: [
-                make('span', { class: 'cb-generation__name', text: vehicle.label }),
-                make('span', {
-                  class: 'cb-generation__sizes',
-                  text: sizeSummary(buildKitView(index, vehicle)),
-                }),
-              ],
-            }),
-            createCarThumb(vehicle, carImageKey, 96),
-          );
-          button.addEventListener('click', () => {
-            selectGeneration(vehicle);
-          });
-          return make('li', { class: 'cb-generation__item', children: [button] });
-        }),
-      );
-      show(yearVisual, true);
-    };
-
-    const selectGeneration = (vehicle: VehicleFitment): void => {
-      const years = [...yearSelect.options].map((option) => option.value);
-      const newest = String(vehicle.yearTo);
-      if (years.includes(newest)) {
-        yearSelect.value = newest;
-      }
-      showVehicle(vehicle);
-      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
 
     fillSelect(makeSelect, makes, makePlaceholder);
@@ -331,58 +245,56 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps): void {
 
     makeSelect.addEventListener('change', () => {
       fillModels(makeSelect.value, '');
-      fillYears('');
-      clearResult();
+      fillYears();
+      say('');
     });
     modelSelect.addEventListener('change', () => {
-      fillYears('');
-      clearResult();
+      fillYears();
+      say('');
     });
     yearSelect.addEventListener('change', () => {
-      const year = Number.parseInt(yearSelect.value, 10);
-      showVehicle(
-        newestOf(
-          findVehicles(index, {
-            make: makeSelect.value,
-            model: modelSelect.value,
-            year: Number.isNaN(year) ? null : year,
-          }),
-        ),
-      );
+      say('');
+      const choice = currentChoice();
+      if (choice.kind === 'vehicle') {
+        openVehicle(choice.vehicle);
+        return;
+      }
+      // Several generations share this year, so the list narrows to them and
+      // the shopper picks the exact one instead of us guessing.
+      renderGenerations(choice.kind === 'generations' ? choice.vehicles : []);
     });
 
     form?.addEventListener('submit', (event) => {
       event.preventDefault();
-      const year = Number.parseInt(yearSelect.value, 10);
-      showVehicle(
-        newestOf(
-          findVehicles(index, {
-            make: makeSelect.value,
-            model: modelSelect.value,
-            year: Number.isNaN(year) ? null : year,
-          }),
-        ),
-      );
-      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const choice = currentChoice();
+      if (choice.kind === 'needs-choice') {
+        say(NEEDS_MAKE_AND_MODEL);
+        (makeSelect.value === '' ? makeSelect : modelSelect).focus();
+        return;
+      }
+      say('');
+      if (choice.kind === 'vehicle') {
+        openVehicle(choice.vehicle);
+        return;
+      }
+      if (choice.kind === 'none') {
+        say(NO_FITMENT);
+        return;
+      }
+      // A year was skipped and generations overlap, so show the cars instead of
+      // opening one at random.
+      renderGenerations(choice.vehicles);
+      yearVisual?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
 
-    const choose = (makeName: string, modelName: string, year = ''): void => {
+    const choose = (makeName: string, modelName: string): void => {
       if (!makes.includes(makeName)) {
         return;
       }
+      say('');
       makeSelect.value = makeName;
       fillModels(makeName, modelName);
-      fillYears(year);
-      const chosen = Number.parseInt(yearSelect.value, 10);
-      showVehicle(
-        newestOf(
-          findVehicles(index, {
-            make: makeName,
-            model: modelSelect.value,
-            year: Number.isNaN(chosen) ? null : chosen,
-          }),
-        ),
-      );
+      fillYears();
     };
 
     if (search !== null && list !== null) {
@@ -397,15 +309,15 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps): void {
           hideList();
           return;
         }
-        const matches = suggestions
+        const matched = suggestions
           .filter((entry) => entry.label.toLowerCase().includes(term))
           .slice(0, 8);
-        if (matches.length === 0) {
+        if (matched.length === 0) {
           hideList();
           return;
         }
         list.append(
-          ...matches.map((entry) =>
+          ...matched.map((entry) =>
             make('li', {
               children: [
                 make('button', {
@@ -431,14 +343,14 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps): void {
         search.value = '';
         hideList();
         choose(button.dataset['cbMakePick'] ?? '', button.dataset['cbModelPick'] ?? '');
-        result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        yearVisual?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     }
 
     for (const chip of qsa<HTMLElement>('[data-cb-chip]', root)) {
       onClick(chip, () => {
         choose(chip.dataset['cbMake'] ?? '', chip.dataset['cbModel'] ?? '');
-        result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        yearVisual?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     }
 

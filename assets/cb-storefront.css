@@ -686,78 +686,6 @@ canvas {
   }
 }
 
-.cb-finder__result {
-  margin-top: var(--cb-space-4);
-}
-
-.cb-kit {
-  border: 1px solid var(--cb-blue);
-  border-radius: var(--cb-radius-lg);
-  padding: var(--cb-space-4);
-  background: var(--cb-surface);
-}
-
-.cb-kit__title {
-  margin: 0 0 var(--cb-space-1);
-  font-size: var(--cb-text-lg);
-}
-
-.cb-kit__sizes {
-  margin: 0 0 var(--cb-space-3);
-  color: var(--cb-muted);
-  font-size: var(--cb-text-sm);
-}
-
-.cb-kit__lines {
-  display: grid;
-  gap: var(--cb-space-2);
-  margin-bottom: var(--cb-space-3);
-}
-
-.cb-kit__line {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
-  gap: var(--cb-space-2);
-  align-items: center;
-  padding-bottom: var(--cb-space-2);
-  border-bottom: 1px solid var(--cb-border);
-  font-size: var(--cb-text-sm);
-}
-
-.cb-kit__pos {
-  font-weight: 600;
-}
-
-.cb-kit__sku {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--cb-text-xs);
-  color: var(--cb-muted);
-}
-
-.cb-kit__line .cb-badge {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-
-.cb-kit__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cb-space-2);
-  margin-top: var(--cb-space-3);
-}
-
-.cb-kit__actions .cb-btn {
-  flex: 1 1 12rem;
-  padding: var(--cb-space-3) var(--cb-space-4);
-  font-size: var(--cb-text-sm);
-}
-
-.cb-finder__note {
-  margin: var(--cb-space-3) 0 0;
-  font-size: var(--cb-text-xs);
-  color: var(--cb-muted);
-}
-
 /* ---------------------------------------------------------------------------
    Bands, cards and sections
    --------------------------------------------------------------------------- */
@@ -2320,6 +2248,9 @@ html[data-cb-car-preview] .cb-faq-section {
   background: var(--cb-surface);
   font-family: inherit;
   text-align: left;
+  /* A real link, so a tap, a middle-click and a new tab all reach the car page. */
+  color: var(--cb-ink);
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -2350,10 +2281,6 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-generation__sizes {
   font-size: var(--cb-text-xs);
   color: var(--cb-muted);
-}
-
-.cb-kit__full-page {
-  margin-top: var(--cb-space-2);
 }
 
 /* Left column: the kit stage. */

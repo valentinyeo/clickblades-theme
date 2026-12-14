@@ -219,24 +219,6 @@
   function sizeSummary(view) {
     return view.lines.map((entry) => `${entry.position} ${String(entry.sizeIn)} in`).join(" \xB7 ");
   }
-  function kitCall(index, view) {
-    if (view.bound) {
-      return null;
-    }
-    if (index.kitProductVehicleIds.includes(view.vehicle.id)) {
-      return {
-        kind: "kit-page",
-        label: "Open the kit page",
-        href: `/products/${kitHandle(view.vehicle)}`
-      };
-    }
-    return {
-      kind: "request",
-      label: "Request exact-fit order",
-      href: `/pages/contact?vehicle=${encodeURIComponent(view.vehicle.label)}`,
-      notice: "Need help ordering this exact kit? Send your vehicle details and our Australian team will confirm and dispatch your blades."
-    };
-  }
 
   // src/types.ts
   function isShopifyVariantId(value) {
@@ -1478,9 +1460,28 @@
 
   // src/finder.ts
   var FIND_MAKE_EVENT = "cb:find-make";
-  function newestOf(vehicles) {
-    const sorted = vehicles.slice().sort((a, b) => b.yearTo - a.yearTo || b.yearFrom - a.yearFrom || a.label.localeCompare(b.label));
-    return sorted[0] ?? null;
+  var NEEDS_MAKE_AND_MODEL = "Choose your make and model first.";
+  var NO_FITMENT = "No blades listed for that car yet. Call or email us and we will match them today.";
+  function finderChoice(index, query) {
+    if (query.make.trim() === "" || query.model.trim() === "") {
+      return { kind: "needs-choice" };
+    }
+    const vehicles = newestFirst(
+      findVehicles(index, { make: query.make, model: query.model, year: query.year })
+    );
+    const only = onlyMatch(vehicles);
+    if (only !== null) {
+      return { kind: "vehicle", vehicle: only, vehicles };
+    }
+    return vehicles.length === 0 ? { kind: "none" } : { kind: "generations", vehicles };
+  }
+  function newestFirst(vehicles) {
+    return vehicles.slice().sort(
+      (a, b) => b.yearTo - a.yearTo || b.yearFrom - a.yearFrom || a.label.localeCompare(b.label)
+    );
+  }
+  function onlyMatch(vehicles) {
+    return vehicles.length === 1 ? vehicles[0] ?? null : null;
   }
   function fillSelect(select, values, placeholder) {
     const blank = make("option", { text: placeholder, attrs: { value: "" } });
@@ -1489,116 +1490,16 @@
       ...values.map((value) => make("option", { text: value, attrs: { value } }))
     );
   }
-  function renderResult(index, view, deps) {
-    const { vehicle } = view;
-    const frontKit = view.kits[0];
-    const fullKit = view.kits.find((entry) => entry.key === "front-rear");
-    const note = make("p", { class: "cb-finder__note" });
-    const notice = make("p", { class: "cb-note cb-note--warn cb-finder__notice" });
-    const lineItems = view.lines.map(
-      (entry) => make("li", {
-        class: "cb-kit__line",
-        children: [
-          make("span", { class: "cb-kit__pos", text: entry.position }),
-          make("span", { class: "cb-kit__size", text: `${String(entry.sizeIn)} in / ${String(entry.mm)} mm` }),
-          make("code", { class: "cb-kit__sku", text: entry.sku }),
-          make("span", {
-            class: entry.needsStaffCheck ? "cb-badge cb-badge--warn" : "cb-badge",
-            text: entry.adaptorLabel
-          })
-        ]
-      })
-    );
-    const addButton = (label, includeRear) => {
-      const button = make("button", {
-        class: "cb-btn cb-btn--primary",
-        text: label,
-        attrs: { type: "button" }
-      });
-      button.addEventListener("click", () => {
-        button.setAttribute("disabled", "");
-        note.textContent = "Adding your blades\u2026";
-        deps.addKit(vehicle, includeRear).then(() => {
-          note.textContent = "Added. Your blades are in the cart.";
-        }).catch(() => {
-          note.textContent = "We could not add that kit. Call or email us and we will sort it today.";
-        }).finally(() => {
-          button.removeAttribute("disabled");
-        });
-      });
-      return button;
-    };
-    const actions = make("div", { class: "cb-kit__actions" });
-    if (view.bound) {
-      if (frontKit !== void 0) {
-        actions.append(addButton(`Add ${frontKit.label} \xB7 ${money(frontKit.aud)}`, false));
-      }
-      if (fullKit !== void 0) {
-        actions.append(
-          make("button", {
-            class: "cb-btn cb-btn--secondary",
-            text: `Add ${fullKit.label} \xB7 ${money(fullKit.aud)}`,
-            attrs: { type: "button", "data-cb-add-rear": "true" }
-          })
-        );
-        const full = actions.lastElementChild;
-        if (full instanceof HTMLElement) {
-          full.addEventListener("click", () => {
-            deps.addKit(vehicle, true).catch(() => {
-              note.textContent = "We could not add that kit. Call or email us and we will sort it today.";
-            });
-          });
-        }
-      }
-    } else {
-      const call = kitCall(index, view);
-      if (call !== null) {
-        actions.append(
-          make("a", {
-            class: "cb-btn cb-btn--primary",
-            text: call.label,
-            attrs: { href: call.href }
-          })
-        );
-        if (call.kind === "request") {
-          notice.textContent = call.notice;
-        }
-      }
-    }
-    if (frontKit !== void 0) {
-      note.textContent = `From ${money(frontKit.aud)} AUD, delivered in Australia.`;
-    }
-    const fullPage = make("a", {
-      class: "cb-btn cb-btn--primary cb-kit__full-page",
-      text: "View Full Product Page",
-      attrs: { href: previewPageHref(vehicle), "data-cb-full-page": vehicle.id }
-    });
-    const card = make("div", {
-      class: "cb-kit",
-      children: [
-        make("p", { class: "cb-eyebrow", text: "Exact fit" }),
-        make("h3", { class: "cb-kit__title", text: vehicle.label }),
-        make("p", { class: "cb-kit__sizes", text: sizeSummary(view) }),
-        make("ul", { class: "cb-kit__lines", children: lineItems }),
-        view.staffCheck ? make("p", {
-          class: "cb-note cb-note--warn",
-          text: "Our team confirms this adaptor before the order ships, at no extra cost."
-        }) : null,
-        actions,
-        fullPage,
-        note,
-        notice.textContent === "" ? null : notice
-      ]
-    });
-    return card;
-  }
   function showFinderStatus(message) {
     for (const status of qsa("[data-cb-status]")) {
       status.textContent = message;
       show(status, true);
     }
   }
-  function mountFinder(index, deps) {
+  function mountFinder(index, deps = {}) {
+    const navigate = deps.navigate ?? ((href) => {
+      window.location.assign(href);
+    });
     const suggestions = [];
     const seen = /* @__PURE__ */ new Set();
     for (const vehicle of index.vehicles) {
@@ -1619,29 +1520,77 @@
       const makeSelect = qs("[data-cb-make]", root);
       const modelSelect = qs("[data-cb-model]", root);
       const yearSelect = qs("[data-cb-year]", root);
-      const result = qs("[data-cb-result]", root);
+      const status = qs("[data-cb-status]", root);
       const search = qs("[data-cb-search]", root);
       const list = qs("[data-cb-suggestions]", root);
       const form = qs("[data-cb-finder-form]", root);
       const yearVisual = qs("[data-cb-year-visual]", root);
       const carImageKey = readCarImagesKey();
-      if (makeSelect === null || modelSelect === null || yearSelect === null || result === null) {
+      if (makeSelect === null || modelSelect === null || yearSelect === null) {
         continue;
       }
       const makePlaceholder = makeSelect.dataset["cbPlaceholder"] ?? "Make";
       const modelPlaceholder = modelSelect.dataset["cbPlaceholder"] ?? "Model";
       const yearPlaceholder = yearSelect.dataset["cbPlaceholder"] ?? "Year";
-      const clearResult = () => {
-        show(result, false);
-        result.replaceChildren();
-      };
-      const showVehicle = (vehicle) => {
-        if (vehicle === null) {
-          clearResult();
+      const say = (message) => {
+        if (status === null) {
           return;
         }
-        result.replaceChildren(renderResult(index, buildKitView(index, vehicle), deps));
-        show(result, true);
+        status.textContent = message;
+        show(status, message !== "");
+      };
+      const openVehicle = (vehicle) => {
+        say("");
+        navigate(previewPageHref(vehicle));
+      };
+      const currentChoice = () => {
+        const year = Number.parseInt(yearSelect.value, 10);
+        return finderChoice(index, {
+          make: makeSelect.value,
+          model: modelSelect.value,
+          year: Number.isNaN(year) ? null : year
+        });
+      };
+      const generationsNow = () => {
+        const choice = currentChoice();
+        return choice.kind === "vehicle" || choice.kind === "generations" ? choice.vehicles : [];
+      };
+      const renderGenerations = (vehicles = generationsNow()) => {
+        if (yearVisual === null) {
+          return;
+        }
+        if (vehicles.length === 0) {
+          yearVisual.replaceChildren();
+          show(yearVisual, false);
+          return;
+        }
+        yearVisual.replaceChildren(
+          ...vehicles.map(
+            (vehicle) => make("li", {
+              class: "cb-generation__item",
+              children: [
+                make("a", {
+                  class: "cb-generation",
+                  attrs: { href: previewPageHref(vehicle), "data-cb-generation": vehicle.id },
+                  children: [
+                    make("span", {
+                      class: "cb-generation__body",
+                      children: [
+                        make("span", { class: "cb-generation__name", text: vehicle.label }),
+                        make("span", {
+                          class: "cb-generation__sizes",
+                          text: sizeSummary(buildKitView(index, vehicle))
+                        })
+                      ]
+                    }),
+                    createCarThumb(vehicle, carImageKey, 96)
+                  ]
+                })
+              ]
+            })
+          )
+        );
+        show(yearVisual, true);
       };
       const fillModels = (makeName, modelName) => {
         const models = makeName === "" ? [] : listModels(index, makeName);
@@ -1650,69 +1599,10 @@
           modelSelect.value = modelName;
         }
       };
-      const fillYears = (year) => {
+      const fillYears = () => {
         const years = modelSelect.value === "" ? [] : listYears(index, makeSelect.value, modelSelect.value);
         fillSelect(yearSelect, years.map(String), yearPlaceholder);
-        if (year !== "" && years.map(String).includes(year)) {
-          yearSelect.value = year;
-        }
         renderGenerations();
-      };
-      const renderGenerations = () => {
-        if (yearVisual === null) {
-          return;
-        }
-        if (makeSelect.value === "" || modelSelect.value === "") {
-          yearVisual.replaceChildren();
-          show(yearVisual, false);
-          return;
-        }
-        const generations = findVehicles(index, {
-          make: makeSelect.value,
-          model: modelSelect.value
-        }).slice().sort(
-          (a, b) => b.yearTo - a.yearTo || b.yearFrom - a.yearFrom || a.label.localeCompare(b.label)
-        );
-        if (generations.length === 0) {
-          yearVisual.replaceChildren();
-          show(yearVisual, false);
-          return;
-        }
-        yearVisual.replaceChildren(
-          ...generations.map((vehicle) => {
-            const button = make("button", {
-              class: "cb-generation",
-              attrs: { type: "button", "data-cb-generation": vehicle.id }
-            });
-            button.append(
-              make("span", {
-                class: "cb-generation__body",
-                children: [
-                  make("span", { class: "cb-generation__name", text: vehicle.label }),
-                  make("span", {
-                    class: "cb-generation__sizes",
-                    text: sizeSummary(buildKitView(index, vehicle))
-                  })
-                ]
-              }),
-              createCarThumb(vehicle, carImageKey, 96)
-            );
-            button.addEventListener("click", () => {
-              selectGeneration(vehicle);
-            });
-            return make("li", { class: "cb-generation__item", children: [button] });
-          })
-        );
-        show(yearVisual, true);
-      };
-      const selectGeneration = (vehicle) => {
-        const years = [...yearSelect.options].map((option) => option.value);
-        const newest = String(vehicle.yearTo);
-        if (years.includes(newest)) {
-          yearSelect.value = newest;
-        }
-        showVehicle(vehicle);
-        result.scrollIntoView({ behavior: "smooth", block: "nearest" });
       };
       fillSelect(makeSelect, makes, makePlaceholder);
       fillSelect(modelSelect, [], modelPlaceholder);
@@ -1720,56 +1610,50 @@
       renderGenerations();
       makeSelect.addEventListener("change", () => {
         fillModels(makeSelect.value, "");
-        fillYears("");
-        clearResult();
+        fillYears();
+        say("");
       });
       modelSelect.addEventListener("change", () => {
-        fillYears("");
-        clearResult();
+        fillYears();
+        say("");
       });
       yearSelect.addEventListener("change", () => {
-        const year = Number.parseInt(yearSelect.value, 10);
-        showVehicle(
-          newestOf(
-            findVehicles(index, {
-              make: makeSelect.value,
-              model: modelSelect.value,
-              year: Number.isNaN(year) ? null : year
-            })
-          )
-        );
+        say("");
+        const choice = currentChoice();
+        if (choice.kind === "vehicle") {
+          openVehicle(choice.vehicle);
+          return;
+        }
+        renderGenerations(choice.kind === "generations" ? choice.vehicles : []);
       });
       form?.addEventListener("submit", (event) => {
         event.preventDefault();
-        const year = Number.parseInt(yearSelect.value, 10);
-        showVehicle(
-          newestOf(
-            findVehicles(index, {
-              make: makeSelect.value,
-              model: modelSelect.value,
-              year: Number.isNaN(year) ? null : year
-            })
-          )
-        );
-        result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        const choice = currentChoice();
+        if (choice.kind === "needs-choice") {
+          say(NEEDS_MAKE_AND_MODEL);
+          (makeSelect.value === "" ? makeSelect : modelSelect).focus();
+          return;
+        }
+        say("");
+        if (choice.kind === "vehicle") {
+          openVehicle(choice.vehicle);
+          return;
+        }
+        if (choice.kind === "none") {
+          say(NO_FITMENT);
+          return;
+        }
+        renderGenerations(choice.vehicles);
+        yearVisual?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
-      const choose = (makeName, modelName, year = "") => {
+      const choose = (makeName, modelName) => {
         if (!makes.includes(makeName)) {
           return;
         }
+        say("");
         makeSelect.value = makeName;
         fillModels(makeName, modelName);
-        fillYears(year);
-        const chosen = Number.parseInt(yearSelect.value, 10);
-        showVehicle(
-          newestOf(
-            findVehicles(index, {
-              make: makeName,
-              model: modelSelect.value,
-              year: Number.isNaN(chosen) ? null : chosen
-            })
-          )
-        );
+        fillYears();
       };
       if (search !== null && list !== null) {
         const hideList = () => {
@@ -1783,13 +1667,13 @@
             hideList();
             return;
           }
-          const matches2 = suggestions.filter((entry) => entry.label.toLowerCase().includes(term)).slice(0, 8);
-          if (matches2.length === 0) {
+          const matched = suggestions.filter((entry) => entry.label.toLowerCase().includes(term)).slice(0, 8);
+          if (matched.length === 0) {
             hideList();
             return;
           }
           list.append(
-            ...matches2.map(
+            ...matched.map(
               (entry) => make("li", {
                 children: [
                   make("button", {
@@ -1815,13 +1699,13 @@
           search.value = "";
           hideList();
           choose(button.dataset["cbMakePick"] ?? "", button.dataset["cbModelPick"] ?? "");
-          result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          yearVisual?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
       }
       for (const chip of qsa("[data-cb-chip]", root)) {
         onClick(chip, () => {
           choose(chip.dataset["cbMake"] ?? "", chip.dataset["cbModel"] ?? "");
-          result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          yearVisual?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
       }
       document.addEventListener(FIND_MAKE_EVENT, (event) => {
@@ -2810,13 +2694,6 @@
     const drawer = createCartDrawer();
     const blade3d = mountBlade3d();
     mountContact();
-    const addKit = async (vehicle, includeRear) => {
-      const index = await loadIndex();
-      const result = buildCartAdd(index, vehicle, { includeRear });
-      await postCartAdd(result.payload);
-      drawer.refresh();
-      drawer.open();
-    };
     const api = {
       findVehicles,
       listMakes,
@@ -2841,10 +2718,7 @@
       loadIndex().then((index) => {
         mountHeaderSearch(index);
         mountMakes(index);
-        mountFinder(index, {
-          addKit,
-          onError: (message) => drawer.fail(message)
-        });
+        mountFinder(index);
         mountProductPage(index, {
           openCart: drawer.open,
           refreshCart: drawer.refresh,

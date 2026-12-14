@@ -79,14 +79,6 @@ export function boot(): void {
   const blade3d = mountBlade3d();
   mountContact();
 
-  const addKit = async (vehicle: VehicleFitment, includeRear: boolean): Promise<void> => {
-    const index = await loadIndex();
-    const result = buildCartAdd(index, vehicle, { includeRear });
-    await postCartAdd(result.payload);
-    drawer.refresh();
-    drawer.open();
-  };
-
   const api: ClickBladesApi = {
     findVehicles,
     listMakes,
@@ -113,10 +105,7 @@ export function boot(): void {
       .then((index) => {
         mountHeaderSearch(index);
         mountMakes(index);
-        mountFinder(index, {
-          addKit,
-          onError: (message) => drawer.fail(message),
-        });
+        mountFinder(index);
         mountProductPage(index, {
           openCart: drawer.open,
           refreshCart: drawer.refresh,

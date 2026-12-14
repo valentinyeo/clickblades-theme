@@ -11,18 +11,20 @@
  *   1. the home page loads all 82 makes, the header search is visible and the
  *      page is 0px wider than the screen, with the `overflow-x: clip` backstop
  *      lifted so a clipped box can never pass as a fitting one;
- *   2. the hero finder walks make, model and the step 3 generation list, and a
- *      generation opens a result card that links to the live car page;
- *   3. a popular quick-pick chip fills the make and model dropdowns;
- *   4. typing "Hilux" opens the header dropdown and a result opens a car page;
- *   5. a front-only car (Toyota Hilux ute) has no rear row in its blade drawing
+ *   2. the hero finder walks make, model and the step 3 generation list, where
+ *      every row is a real /search?car= link, and a row opens that car page;
+ *   3. a popular quick-pick chip fills the make and model dropdowns and shows
+ *      the same generation list, with no inline result card and no redirect;
+ *   4. a year and a submit that name one car each open that car page;
+ *   5. typing "Hilux" opens the header dropdown and a result opens a car page;
+ *   6. a front-only car (Toyota Hilux ute) has no rear row in its blade drawing
  *      and one column on a phone, two on a desktop;
- *   6. the car photo the shop publishes under its CarImages key really loads,
+ *   7. the car photo the shop publishes under its CarImages key really loads,
  *      or the drawn silhouette stands in for it;
- *   7. the Installation Video tile opens the fitting guide and closes it again;
- *   8. a car with a rear wiper (Mazda CX-5) shows the rear row and offers all
+ *   8. the Installation Video tile opens the fitting guide and closes it again;
+ *   9. a car with a rear wiper (Mazda CX-5) shows the rear row and offers all
  *      three kits;
- *   9. the warehouse pick slip on that car opens to its four column table and
+ *  10. the warehouse pick slip on that car opens to its four column table and
  *      the phone page still fits the screen with it open.
  *
  * Every check prints PASS or FAIL, real screenshots land in
@@ -450,9 +452,11 @@ async function gridColumnCount(page) {
 }
 
 /**
- * Journey 2: the hero finder, all three steps, ending on a result card that
- * links to the live car page. Step 3 is the visual generation list, which only
- * exists once a make and a model are chosen.
+ * Journey 2: the hero finder walks make, model and the step 3 generation list,
+ * and a generation opens its own car page. Nothing stands in between: the
+ * finder has no result card of its own, so the shopper never reads the same car
+ * twice and never presses a second yellow button. Step 3 only exists once a
+ * make and a model are chosen, and every row in it is a real link.
  */
 async function verifyHeroFinder(page, label) {
   const root = page.locator('[data-cb-finder]').first();
@@ -488,51 +492,52 @@ async function verifyHeroFinder(page, label) {
   }
   const yearVisual = root.locator('[data-cb-year-visual]');
   const yearVisualVisible = (await yearVisual.count()) > 0 && (await yearVisual.first().isVisible());
-  const generations = await page.locator('[data-cb-year-visual] [data-cb-generation]').count();
+  const rows = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-cb-year-visual] [data-cb-generation]')].map((row) => ({
+      tag: row.tagName,
+      href: row.getAttribute('href') ?? '',
+    })),
+  );
   check(
-    `${label} home: step 3 shows a visible generation list for Hilux`,
-    yearVisualVisible && generations > 0,
-    `visible=${String(yearVisualVisible)} generations=${String(generations)}`,
+    `${label} home: step 3 lists the four Hilux generations`,
+    yearVisualVisible && rows.length === 4,
+    `visible=${String(yearVisualVisible)} rows=${String(rows.length)}`,
+  );
+  check(
+    `${label} home: every generation row is a real /search?car= link`,
+    rows.length > 0 && rows.every((row) => row.tag === 'A' && /\/search\?car=/.test(row.href)),
+    rows.map((row) => `${row.tag} ${row.href}`).join(' | '),
+  );
+  check(
+    `${label} home: the finder draws no inline result card`,
+    (await page.locator('[data-cb-result]').count()) === 0,
+    'a [data-cb-result] panel is still on the page',
   );
 
-  const firstGeneration = page.locator('[data-cb-year-visual] [data-cb-generation]').first();
-  let picked = '';
+  const wanted = page
+    .locator('[data-cb-year-visual] [data-cb-generation="toyota-hilux-2015-2026-ute"]')
+    .first();
   try {
-    picked = (await firstGeneration.getAttribute('data-cb-generation')) ?? '';
-    await firstGeneration.click({ timeout: 15000 });
+    await Promise.all([
+      page.waitForURL(/\/search\?car=toyota-hilux-2015-2026-ute/, { timeout: 30000 }),
+      wanted.click({ timeout: 15000 }),
+    ]);
   } catch (error) {
-    check(`${label} home: a generation row can be picked`, false, String(error));
+    check(`${label} home: the 2015-2026 Hilux row opens its car page`, false, String(error));
     return;
   }
-
-  const result = page.locator('[data-cb-result]').first();
-  let resultVisible = false;
-  try {
-    await result.waitFor({ state: 'visible', timeout: 15000 });
-    resultVisible = true;
-  } catch {
-    resultVisible = false;
-  }
-  const cardTitle = resultVisible
-    ? ((await result.locator('.cb-kit__title').first().textContent()) ?? '').trim()
-    : '';
   check(
-    `${label} home: picking a generation opens the result card`,
-    resultVisible && cardTitle.includes('Hilux'),
-    `visible=${String(resultVisible)} title=${cardTitle}`,
-  );
-
-  const fullPageHref = resultVisible
-    ? ((await result.locator('[data-cb-full-page]').first().getAttribute('href')) ?? '')
-    : '';
-  check(
-    `${label} home: the result card links to the live car page`,
-    /\/search\?car=/.test(fullPageHref),
-    `generation=${picked} href=${fullPageHref}`,
+    `${label} home: the 2015-2026 Hilux row opens its car page`,
+    /\/search\?car=toyota-hilux-2015-2026-ute/.test(page.url()),
+    page.url(),
   );
 }
 
-/** Journey 3: a popular chip fills both dropdowns, no year left empty. */
+/**
+ * Journey 3: a popular chip fills both dropdowns and shows the same step 3
+ * list, with no inline result card and no redirect. A year shared by several
+ * bodies narrows the list instead of opening one at random.
+ */
 async function verifyQuickPickChip(page, label) {
   const chip = page.locator('[data-cb-chip][data-cb-make="Ford"][data-cb-model="Ranger"]').first();
   if ((await chip.count()) === 0) {
@@ -576,6 +581,87 @@ async function verifyQuickPickChip(page, label) {
     `${label} home: the Ford Ranger chip fills make and model`,
     selected.make === 'Ford' && selected.model === 'Ranger',
     `make=${selected.make} model=${selected.model}`,
+  );
+
+  const generations = await page.locator('[data-cb-year-visual] [data-cb-generation]').count();
+  const listVisible = await page.locator('[data-cb-year-visual]').first().isVisible();
+  check(
+    `${label} home: the chip shows every Ranger generation and stays on the home page`,
+    listVisible && generations === 8 && new URL(page.url()).pathname === '/',
+    `visible=${String(listVisible)} rows=${String(generations)} url=${page.url()}`,
+  );
+  check(
+    `${label} home: the chip draws no inline result card`,
+    (await page.locator('[data-cb-result]').count()) === 0,
+    'a [data-cb-result] panel is still on the page',
+  );
+
+  // Four Rangers span 2022, so the year narrows the list instead of guessing.
+  try {
+    await page
+      .locator('[data-cb-finder] select[data-cb-year]')
+      .first()
+      .selectOption('2022', { timeout: 15000 });
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-cb-year-visual] [data-cb-generation]').length === 4,
+      undefined,
+      { timeout: 15000 },
+    );
+  } catch {
+    // Read below so the failure names what really happened.
+  }
+  const narrowed = await page.locator('[data-cb-year-visual] [data-cb-generation]').count();
+  check(
+    `${label} home: a year shared by four Rangers narrows the list instead of opening one`,
+    narrowed === 4 && new URL(page.url()).pathname === '/',
+    `rows=${String(narrowed)} url=${page.url()}`,
+  );
+}
+
+/**
+ * Journey 4: the year picker and "Find My Blades" open the car page when the
+ * choice names exactly one car. Hyundai i30 2019 is one generation, and an Alfa
+ * Romeo Giulia has only one generation at all, so no year is needed.
+ */
+async function verifyFinderSubmit(page, label) {
+  let root = page.locator('[data-cb-finder]').first();
+  if ((await root.count()) === 0) {
+    check(`${label} home: the hero finder is on the page`, false, 'no [data-cb-finder]');
+    return;
+  }
+
+  try {
+    await root.locator('select[data-cb-make]').selectOption('Hyundai');
+    await root.locator('select[data-cb-model]').selectOption('i30');
+    await Promise.all([
+      page.waitForURL(/\/search\?car=hyundai-i30-2017-2026-pd-hatch/, { timeout: 30000 }),
+      root.locator('select[data-cb-year]').selectOption('2019', { timeout: 15000 }),
+    ]);
+  } catch (error) {
+    check(`${label} home: picking the 2019 i30 year opens its car page`, false, String(error));
+  }
+  check(
+    `${label} home: picking the 2019 i30 year opens its car page`,
+    /\/search\?car=hyundai-i30-2017-2026-pd-hatch/.test(page.url()),
+    page.url(),
+  );
+
+  await page.goto(storeUrl('/'), { waitUntil: 'domcontentloaded' });
+  root = page.locator('[data-cb-finder]').first();
+  try {
+    await root.locator('select[data-cb-make]').selectOption('Alfa Romeo');
+    await root.locator('select[data-cb-model]').selectOption('Giulia');
+    await Promise.all([
+      page.waitForURL(/\/search\?car=alfa-romeo-giulia-2016-2023/, { timeout: 30000 }),
+      root.locator('.cb-finder__submit').click({ timeout: 15000 }),
+    ]);
+  } catch (error) {
+    check(`${label} home: Find My Blades opens the one car it names`, false, String(error));
+  }
+  check(
+    `${label} home: Find My Blades opens the one car it names`,
+    /\/search\?car=alfa-romeo-giulia-2016-2023/.test(page.url()),
+    page.url(),
   );
 }
 
@@ -807,10 +893,14 @@ async function verifyViewport(context, viewportName) {
   await checkNoOverflow(page, `${label} home`);
   await page.screenshot({ path: `${OUT_DIR}/home-${viewportName}.png`, fullPage: true });
 
-  // 2 and 3. The hero finder, all three steps, then a popular quick pick.
+  // 2. The hero finder walks make, model and generation, then opens the car page.
   await verifyHeroFinder(page, label);
+
+  // 3. Back on the home page: a popular chip fills make and model and shows the
+  //    same step 3 list, with no inline result card and no sideways scroll.
+  await page.goto(storeUrl('/'), { waitUntil: 'domcontentloaded' });
   await verifyQuickPickChip(page, label);
-  await checkNoOverflow(page, `${label} home with a result card`);
+  await checkNoOverflow(page, `${label} home with a generation list`);
   const homeErrors = splitErrors(watched).real;
   check(
     `${label} home: no console error or uncaught exception`,
@@ -818,7 +908,18 @@ async function verifyViewport(context, viewportName) {
     homeErrors.join(' | '),
   );
 
-  // 4. Header search: type Hilux, open the dropdown, follow the first result.
+  // 4. A year and a submit that name one car each open that car page.
+  const beforeFinder = watched.errors.length;
+  await verifyFinderSubmit(page, label);
+  const finderErrors = splitErrors(watched, beforeFinder).real;
+  check(
+    `${label} finder: no console error or uncaught exception`,
+    finderErrors.length === 0,
+    finderErrors.join(' | '),
+  );
+  await page.goto(storeUrl('/'), { waitUntil: 'domcontentloaded' });
+
+  // 5. Header search: type Hilux, open the dropdown, follow the first result.
   const beforeSearch = watched.errors.length;
   await page.locator('[data-cb-header-input]').first().fill('Hilux');
   let searchWorked = false;
@@ -846,7 +947,7 @@ async function verifyViewport(context, viewportName) {
     searchErrors.join(' | '),
   );
 
-  // 5, 6 and 7. Front-only car: no stray Rear row, the right column count, a
+  // 6, 7 and 8. Front-only car: no stray Rear row, the right column count, a
   // real car photo and a fitting guide that opens and shuts.
   await openCarPage(
     page,
@@ -877,7 +978,7 @@ async function verifyViewport(context, viewportName) {
   await verifyCarPhoto(page, label);
   await verifyInstallationVideo(page, label);
 
-  // 8. Rear-wiper car: the Rear row is back and all three kits are pickable.
+  // 9. Rear-wiper car: the Rear row is back and all three kits are pickable.
   await openCarPage(
     page,
     watched,
@@ -916,7 +1017,7 @@ async function verifyViewport(context, viewportName) {
   }
   check(`${label}: every kit option can be selected`, everyKitSelectable);
 
-  // 9. The pick slip, opened, is the widest thing in the buy box.
+  // 10. The pick slip, opened, is the widest thing in the buy box.
   await verifyOpenPickSlip(page, label);
 
   if (watched.errors.length > 0) {

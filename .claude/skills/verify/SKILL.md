@@ -48,13 +48,14 @@ per check and exits non-zero only on `FAIL`.
 `scripts/verify-live.mjs` opens Chromium twice: 390x844 with `isMobile: true`, and
 1440x900. It unlocks `/password` with the `SHOPIFY_STOREFRONT_PASSWORD` secret when the
 shop asks for one, binds the context to a draft theme when one is named, then drives
-eight journeys on both sizes.
+ten journeys on both sizes.
 
 | Journey | What must be true |
 | --- | --- |
 | Home page `/` | all 82 makes load in `[data-cb-make]`, the header search input is visible, `overflow-x: clip` on `html` and `body` is lifted before measuring, `document.scrollWidth` and `body.scrollWidth` are both `<= window.innerWidth`, every visible section, card, header, stage and footer box ends inside the screen, and no box scrolls sideways except `.cb-compare` and `.cb-sizes__scroll`, each only while its own box ends on screen |
-| Hero finder, steps 1 to 3 | picking `Toyota` fills `[data-cb-model]`, picking `Hilux` makes `[data-cb-year-visual]` visible with at least one `[data-cb-generation]`, and pressing a generation fills `[data-cb-result]` with a card titled after the car and a link to `/search?car=` |
-| Popular quick pick | pressing the Ford Ranger `[data-cb-chip]` sets `[data-cb-make]` to `Ford` and `[data-cb-model]` to `Ranger` |
+| Hero finder, steps 1 to 3 | picking `Toyota` fills `[data-cb-model]`, picking `Hilux` makes `[data-cb-year-visual]` visible with four `[data-cb-generation]` rows, each a real `<a href="/search?car=...">`, the page carries no `[data-cb-result]`, and pressing the 2015-2026 Ute row lands on `/search?car=toyota-hilux-2015-2026-ute` |
+| Popular quick pick | pressing the Ford Ranger `[data-cb-chip]` sets `[data-cb-make]` to `Ford` and `[data-cb-model]` to `Ranger`, shows eight generation rows, stays on `/`, and a year shared by four Rangers narrows the list instead of opening one |
+| Finder submit | picking the 2019 `Hyundai i30` year opens `/search?car=hyundai-i30-2017-2026-pd-hatch`, and pressing `Find My Blades` on the single-generation `Alfa Romeo Giulia` opens `/search?car=alfa-romeo-giulia-2016-2023` |
 | Header search | typing `Hilux` opens `[data-cb-header-results]` with `[data-cb-header-pick]` rows, and the first row lands on `/search?car=...` |
 | Front-only car `/search?car=toyota-hilux-2015-2026-ute` | `[data-cb-kit-title]` names the car, `.cb-vehicle-card` is visible, `[data-cb-diagram-row="rear"]` is **not** visible, no horizontal overflow, and `.cb-product__grid` has one column on the phone and two on the desktop |
 | Car photo | with a non-empty `<meta name="cb-car-images-key">`, `.cb-vehicle-card .cb-car-thumb img` finishes loading with `complete === true` and `naturalWidth > 0` before the car page screenshot is taken; with no key the run reports `SKIP` because the theme draws the silhouette instead |
