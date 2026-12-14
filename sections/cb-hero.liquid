@@ -1,8 +1,8 @@
 {%- comment -%}
   Homepage hero and vehicle finder.
-  The three dropdowns, the live search and the result panel are hydrated from
-  assets/cb-fitment-index.json by assets/cb-app.js. Nothing is added to the cart
-  until the customer sees the exact blades for their car.
+  The three dropdowns, the step 3 generation list and the live search are
+  hydrated from assets/cb-fitment-index.json by assets/cb-app.js. Choosing a car
+  opens its own product page, so this card never grows past one screen.
 {%- endcomment -%}
 <section class="cb-hero" id="find-your-car">
   <div class="cb-container cb-hero__inner">
@@ -63,7 +63,6 @@
         </ul>
       </div>
 
-      <div class="cb-finder__result" data-cb-result aria-live="polite" hidden></div>
       <p class="cb-note cb-note--warn cb-finder__status" data-cb-status role="status" hidden></p>
       <noscript>
         <p class="cb-note">Turn on JavaScript, or <a class="cb-link" href="{{ routes.root_url }}pages/shop-by-make">browse by make</a>.</p>

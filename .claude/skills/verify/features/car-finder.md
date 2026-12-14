@@ -13,8 +13,9 @@ can never disagree.
 - Year list for the chosen make and model, newest first, from `listYears`, inside
   `[data-cb-year]`.
 - Step 3 visual picker: `[data-cb-year-visual]` lists each generation with a car
-  thumbnail from `src/car-images.ts`, newest first, and one row click selects that
-  exact trim.
+  thumbnail from `src/car-images.ts`, newest first. Every row is a real
+  `<a class="cb-generation" href="/search?car=<id>">`, so one click opens that exact
+  car page and a middle-click opens it in a new tab.
 - Popular chips (Toyota Hilux, Ford Ranger, BYD Atto 3 and friends) in
   `sections/cb-hero.liquid`, each carrying `data-cb-make` and `data-cb-model`, which
   `src/finder.ts` reads as `dataset['cbMake']` and `dataset['cbModel']`.
@@ -28,9 +29,11 @@ can never disagree.
 
 1. Land on the home page. `sections/cb-hero.liquid` renders the hero and the finder card
    at `#find-your-car`, so the picker is on the page, not behind a link.
-2. Pick a make, a model and a year. The result label in `[data-cb-status]` names the car
-   and the kit that ships.
-3. Or press a popular chip: it fills all three dropdowns and scrolls to the result.
+2. Pick a make and a model. The step 3 list appears under the dropdowns, and picking a
+   row, picking a year that fits one generation, or pressing `Find My Blades` opens that
+   car page at `/search?car=<id>`.
+3. Or press a popular chip: it fills the make and the model and scrolls to the same
+   generation list, with no redirect, so the shopper confirms the exact trim first.
 4. Or type `Toyota Hilux 2019` into the header search, open the dropdown and press a
    row. That goes to `/search?car=<id>`, the live car page.
 
@@ -62,9 +65,11 @@ Observable end state: the hero HTML carries the finder and header-search hooks, 
 lookup prints a real make count, year count and the exact car label, and the header
 search prints Hilux generations newest first with none of another model. On the live
 store, `gh workflow run verify-live.yml` drives all three steps on both viewports: it
-picks Toyota, then Hilux, waits for `[data-cb-year-visual]`, presses a
-`[data-cb-generation]` row and reads the `[data-cb-full-page]` link the result card
-carries. It also presses the Ford Ranger chip and reads the two dropdown values back.
+picks Toyota, then Hilux, waits for `[data-cb-year-visual]`, checks that every row is an
+`<a href="/search?car=...">`, presses the 2015-2026 Ute row and lands on that car page
+with no `[data-cb-result]` anywhere. It also presses the Ford Ranger chip, reads the two
+dropdown values back, and proves the year picker and the submit button each open a car
+page when they name exactly one.
 
 ## Gotchas
 
@@ -79,14 +84,15 @@ carries. It also presses the Ford Ranger chip and reads the two dropdown values 
   The attribute names are `data-cb-make` and `data-cb-model`, never `data-make`.
 - `matchVehicles` needs at least two characters and treats a 4-digit word as a model
   year, not as text. A search for `Hilux 1975` is correctly empty.
-- `sections/cb-shop-by-make.liquid` has no `[data-cb-year-visual]`, so the generation
-  list stays absent there by design instead of erroring.
 - The step 3 list is empty in the served HTML. `src/finder.ts` fills it only after a
   make and a model are chosen, so any browser check on `[data-cb-year-visual]` has to
   set both dropdowns first and wait for the rows to appear.
-- A generation row is a `button[data-cb-generation="<id>"]`, not an `<option>`. Its
-  click fills `[data-cb-result]` in place, so the URL stays on `/` and the result card,
-  not the URL, is what proves the pick landed.
+- A generation row is an `<a data-cb-generation="<id>" href="/search?car=<id>">`, not an
+  `<option>` and not a button. Its click is a real navigation, so the URL leaving `/` is
+  what proves the pick landed. There is no `[data-cb-result]` panel to fill.
+- The finder opens the car page for exactly one match and lists the generations when
+  more fit. `finderChoice` in `src/finder.ts` is that decision, and Ford Ranger 2022
+  (four bodies) is the case that must never open a random trim.
 - `indexProblems` in `src/fitment.ts` is the guard behind the picker: run
   `node scripts/build-catalog.mjs` before blaming a lookup, because a broken index
   fails there first.
