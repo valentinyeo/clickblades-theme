@@ -78,6 +78,7 @@ export async function postCartAdd(payload: CartAddPayload): Promise<void> {
     throw new CartError(
       'cart-rejected',
       `cart add rejected with ${String(response.status)}; the variant may not be imported yet`,
+      response.status,
     );
   }
 }

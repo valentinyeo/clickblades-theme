@@ -36,6 +36,16 @@
     <meta name="cb-blade-3d-standard" content="{{ settings.blade_3d_standard_url | default: '' | escape }}">
     <meta name="cb-blade-3d-spray" content="{{ settings.blade_3d_spray_url | default: '' | escape }}">
     <meta name="cb-blade-3d-rear" content="{{ settings.blade_3d_rear_url | default: '' | escape }}">
+    {%- comment -%}
+      Manual out-of-stock rules. Theme settings hold one entry per line; the
+      captured newline turns each line into the pipe the script splits on so
+      the meta content stays on one line.
+    {%- endcomment -%}
+    {%- capture cb_oos_newline %}
+{% endcapture -%}
+    <meta name="cb-oos-cars" content="{{ settings.out_of_stock_cars | default: '' | replace: cb_oos_newline, '|' | escape }}">
+    <meta name="cb-oos-skus" content="{{ settings.out_of_stock_skus | default: '' | replace: cb_oos_newline, '|' | escape }}">
+    <meta name="cb-oos-note" content="{{ settings.out_of_stock_note | default: '' | strip | escape }}">
     <link rel="canonical" href="{{ canonical_url }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

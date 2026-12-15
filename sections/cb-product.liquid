@@ -54,13 +54,16 @@
   >
     <script type="application/json" data-cb-product-json>
       {
+        "available": {% if is_product_page %}{{ product.available | json }}{% else %}null{% endif %},
+        "tags": {% if is_product_page %}{{ product.tags | json }}{% else %}[]{% endif %},
         "variants": [
           {%- for variant in product.variants -%}
             {
               "id": {{ variant.id }},
               "title": {{ variant.title | json }},
               "price": {{ variant.price | divided_by: 100.0 }},
-              "compareAt": {%- if variant.compare_at_price != blank and variant.compare_at_price > variant.price -%}{{ variant.compare_at_price | divided_by: 100.0 }}{%- else -%}0{%- endif -%}
+              "compareAt": {%- if variant.compare_at_price != blank and variant.compare_at_price > variant.price -%}{{ variant.compare_at_price | divided_by: 100.0 }}{%- else -%}0{%- endif -%},
+              "available": {{ variant.available | json }}
             }{%- unless forloop.last -%},{%- endunless -%}
           {%- endfor -%}
         ],
@@ -89,6 +92,7 @@
             <div class="cb-vehicle-card__copy">
               <p class="cb-vehicle-card__label">Fits your selected vehicle</p>
               <p class="cb-vehicle-card__name" data-cb-vehicle-card-title>{{ vehicle_name | default: 'Your car' }}</p>
+              <span class="cb-badge cb-badge--oos cb-vehicle-card__stock" data-cb-stock-badge hidden>Out of stock</span>
               <a class="cb-vehicle-card__change" href="{{ routes.root_url }}#find-your-car">Change Car</a>
             </div>
             <p class="cb-seal">Exact Fit Guarantee</p>
@@ -155,6 +159,11 @@
             </div>
             <p class="cb-buy__status cb-note" data-cb-status hidden></p>
           </form>
+
+          <div class="cb-oos-panel" data-cb-oos-panel hidden>
+            <p class="cb-oos-panel__note" data-cb-oos-note></p>
+            <a class="cb-btn cb-btn--primary cb-oos-panel__cta" href="{{ routes.search_url }}?contact=1&reason=out-of-stock" data-cb-oos-notify>Notify me when back in stock</a>
+          </div>
 
           <div class="cb-spec-box">
             <h2 class="cb-spec-box__title">Blades and adaptors in this kit</h2>

@@ -14,6 +14,7 @@ import { make, onClick, qs, qsa, setData, show } from './dom.ts';
 import { findVehicles, listMakes, listModels, listYears } from './fitment.ts';
 import { buildKitView, sizeSummary } from './kit.ts';
 import { previewPageHref } from './preview.ts';
+import { isVehicleOutOfStock, readStockConfig } from './stock.ts';
 import type { FitmentIndex, VehicleFitment } from './types.ts';
 
 /** What the finder needs from the rest of the page. */
@@ -126,6 +127,7 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps = {}): void {
   }
   suggestions.sort((a, b) => a.label.localeCompare(b.label));
   const makes = listMakes(index);
+  const stockConfig = readStockConfig();
 
   for (const root of qsa<HTMLElement>('[data-cb-finder]')) {
     if (root.dataset['cbMounted'] === 'true') {
@@ -212,6 +214,9 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps = {}): void {
                         class: 'cb-generation__sizes',
                         text: sizeSummary(buildKitView(index, vehicle)),
                       }),
+                      ...(isVehicleOutOfStock(vehicle, stockConfig)
+                        ? [make('span', { class: 'cb-badge cb-badge--oos', text: 'Out of stock' })]
+                        : []),
                     ],
                   }),
                   createCarThumb(vehicle, carImageKey, 96),

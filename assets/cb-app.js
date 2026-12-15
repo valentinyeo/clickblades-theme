@@ -227,13 +227,16 @@
 
   // src/cart.ts
   var CartError = class extends Error {
-    constructor(code, detail) {
+    constructor(code, detail, status = null) {
       super(`${code}: ${detail}`);
       __publicField(this, "code");
       __publicField(this, "detail");
+      /** The HTTP status when a cart POST was rejected, otherwise null. */
+      __publicField(this, "status");
       this.name = "CartError";
       this.code = code;
       this.detail = detail;
+      this.status = status;
     }
   };
   function toVariantId(raw, sku) {
@@ -706,7 +709,8 @@
     if (!response.ok) {
       throw new CartError(
         "cart-rejected",
-        `cart add rejected with ${String(response.status)}; the variant may not be imported yet`
+        `cart add rejected with ${String(response.status)}; the variant may not be imported yet`,
+        response.status
       );
     }
   }
@@ -1298,13 +1302,22 @@
   }
 
   // src/contact.ts
+  function contactMessage(prefill) {
+    if (prefill.reason !== "out-of-stock") {
+      return "";
+    }
+    const vehicle = prefill.vehicle.trim();
+    return vehicle === "" ? "Please notify me when these wiper blades are back in stock." : `Please notify me when wiper blades for ${vehicle} are back in stock.`;
+  }
   function readContactPrefill(search) {
     const params = new URLSearchParams(search);
     const requested = params.get("contact") === "1" || params.get("contact") === "true";
+    const reason = (params.get("reason") ?? "").trim().toLowerCase();
     return {
       requested,
       vehicle: (params.get("vehicle") ?? "").trim(),
-      style: parseBladeStyle(params.get("style"))
+      style: parseBladeStyle(params.get("style")),
+      reason: reason === "out-of-stock" ? "out-of-stock" : "exact-fit"
     };
   }
   function mountContact(root = document) {
@@ -1332,6 +1345,10 @@
     const styleNote = qs("[data-cb-contact-style-note]", root);
     if (styleNote !== null) {
       styleNote.textContent = prefill.style === "spray" ? "Spray Wiper: our team confirms the integrated washer jet fit for your car before dispatch." : "Standard beam blades: our team confirms your exact fit before dispatch.";
+    }
+    const body = qs("[data-cb-contact-body]", root);
+    if (body !== null && prefill.reason === "out-of-stock") {
+      body.value = contactMessage(prefill);
     }
   }
 
@@ -1458,6 +1475,136 @@
     return `/search?car=${encodeURIComponent(vehicle.id)}`;
   }
 
+  // src/stock.ts
+  var DEFAULT_OUT_OF_STOCK_MESSAGE = "Temporarily out of stock for this vehicle. Leave your details and our Australian team will let you know as soon as it is back.";
+  var SIZE_RULE = /^(front|rear)\s*:\s*(\d+(?:\.\d+)?)$/i;
+  function parseStockEntries(raw) {
+    const entries = [];
+    for (const line of (raw ?? "").split(/\r\n|\r|\n/)) {
+      if (line.trim() === "" || line.trim().startsWith("#")) {
+        continue;
+      }
+      for (const part of line.split(/[|,]/)) {
+        const entry = part.trim();
+        if (entry === "" || entry.startsWith("#")) {
+          continue;
+        }
+        entries.push(entry);
+      }
+    }
+    return entries;
+  }
+  function parseStockConfig(raw = {}) {
+    return {
+      cars: parseStockEntries(raw.cars),
+      skus: parseStockEntries(raw.skus),
+      note: (raw.note ?? "").trim()
+    };
+  }
+  function metaContent(root, name) {
+    const meta = root.querySelector(`meta[name="${name}"]`);
+    if (meta === null) {
+      return "";
+    }
+    return meta.getAttribute("content") ?? "";
+  }
+  function readStockConfig(root = document) {
+    return parseStockConfig({
+      cars: metaContent(root, "cb-oos-cars"),
+      skus: metaContent(root, "cb-oos-skus"),
+      note: metaContent(root, "cb-oos-note")
+    });
+  }
+  function outOfStockMessage(config) {
+    const note = config.note.trim();
+    return note === "" ? DEFAULT_OUT_OF_STOCK_MESSAGE : note;
+  }
+  function tokensOf(value) {
+    return value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter((token) => token !== "");
+  }
+  function containsTokens(target, rule) {
+    if (rule.length === 0 || rule.length > target.length) {
+      return false;
+    }
+    for (let start = 0; start <= target.length - rule.length; start += 1) {
+      let matched = true;
+      for (let offset = 0; offset < rule.length; offset += 1) {
+        if (target[start + offset] !== rule[offset]) {
+          matched = false;
+          break;
+        }
+      }
+      if (matched) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function isVehicleOutOfStock(vehicle, config) {
+    const id = vehicle.id.trim().toLowerCase();
+    const labelTokens = tokensOf(vehicle.label);
+    const identityTokens = tokensOf(`${vehicle.make} ${vehicle.model}`);
+    for (const rule of config.cars) {
+      if (rule.trim().toLowerCase() === id) {
+        return true;
+      }
+      const ruleTokens = tokensOf(rule);
+      if (containsTokens(labelTokens, ruleTokens) || containsTokens(identityTokens, ruleTokens)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function shopifyUnavailable(payload) {
+    if (payload === null || payload === void 0) {
+      return false;
+    }
+    if (payload.available === false) {
+      return true;
+    }
+    if ((payload.tags ?? []).some((tag) => tag.trim().toLowerCase().includes("out-of-stock"))) {
+      return true;
+    }
+    const selectedId = payload.selectedVariantId;
+    if (selectedId !== void 0 && selectedId > 0) {
+      const selected = (payload.variants ?? []).find((variant) => variant.id === selectedId);
+      if (selected?.available === false) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function hasManualSkuRule(lines, entries) {
+    for (const entry of entries) {
+      const lowered = entry.trim().toLowerCase();
+      const sizeRule = SIZE_RULE.exec(entry.trim());
+      const wantedRole = sizeRule?.[1]?.toLowerCase();
+      const wantedSize = sizeRule === null ? Number.NaN : Number(sizeRule[2]);
+      for (const line of lines) {
+        if (line.sku.trim().toLowerCase() === lowered) {
+          return true;
+        }
+        if ((wantedRole === "front" || wantedRole === "rear") && Number.isFinite(wantedSize) && line.role === wantedRole && line.sizeIn === wantedSize) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  function checkKitStock(vehicle, kitLines, config, shopifyPayload = null) {
+    const message = outOfStockMessage(config);
+    if (isVehicleOutOfStock(vehicle, config)) {
+      return { available: false, reason: "manual-car", message };
+    }
+    if (shopifyUnavailable(shopifyPayload)) {
+      return { available: false, reason: "shopify-unavailable", message };
+    }
+    if (hasManualSkuRule(kitLines, config.skus)) {
+      return { available: false, reason: "manual-sku", message };
+    }
+    return { available: true };
+  }
+
   // src/finder.ts
   var FIND_MAKE_EVENT = "cb:find-make";
   var NEEDS_MAKE_AND_MODEL = "Choose your make and model first.";
@@ -1512,6 +1659,7 @@
     }
     suggestions.sort((a, b) => a.label.localeCompare(b.label));
     const makes = listMakes(index);
+    const stockConfig = readStockConfig();
     for (const root of qsa("[data-cb-finder]")) {
       if (root.dataset["cbMounted"] === "true") {
         continue;
@@ -1580,7 +1728,8 @@
                         make("span", {
                           class: "cb-generation__sizes",
                           text: sizeSummary(buildKitView(index, vehicle))
-                        })
+                        }),
+                        ...isVehicleOutOfStock(vehicle, stockConfig) ? [make("span", { class: "cb-badge cb-badge--oos", text: "Out of stock" })] : []
                       ]
                     }),
                     createCarThumb(vehicle, carImageKey, 96)
@@ -1785,7 +1934,7 @@
     );
     return scored.slice(0, Math.max(0, limit)).map((entry) => entry.vehicle);
   }
-  function resultRow(index, vehicle, key) {
+  function resultRow(index, vehicle, key, stockConfig) {
     const summary = sizeSummary(buildKitView(index, vehicle));
     const button = make("button", {
       class: "cb-header-result",
@@ -1797,7 +1946,8 @@
         class: "cb-header-result__body",
         children: [
           make("span", { class: "cb-header-result__name", text: vehicle.label }),
-          make("span", { class: "cb-header-result__sizes", text: summary })
+          make("span", { class: "cb-header-result__sizes", text: summary }),
+          ...isVehicleOutOfStock(vehicle, stockConfig) ? [make("span", { class: "cb-badge cb-badge--oos", text: "Out of stock" })] : []
         ]
       })
     );
@@ -1823,6 +1973,7 @@
     }
     form.dataset["cbMounted"] = "true";
     const key = readCarImagesKey();
+    const stockConfig = readStockConfig();
     let shown = [];
     const close = () => {
       shown = [];
@@ -1836,7 +1987,7 @@
         close();
         return;
       }
-      list.replaceChildren(...matches2.map((vehicle) => resultRow(index, vehicle, key)));
+      list.replaceChildren(...matches2.map((vehicle) => resultRow(index, vehicle, key, stockConfig)));
       show(list, true);
     };
     const go = (vehicle) => {
@@ -2004,11 +2155,13 @@
       return null;
     }
     const compareAt = raw["compareAt"];
+    const available = raw["available"];
     return {
       id,
       title,
       price,
-      compareAt: typeof compareAt === "number" && compareAt > price ? compareAt : 0
+      compareAt: typeof compareAt === "number" && compareAt > price ? compareAt : 0,
+      available: typeof available === "boolean" ? available : null
     };
   }
   function readPayload(raw) {
@@ -2026,7 +2179,12 @@
         variants.push(variant);
       }
     }
+    const tagsRaw = raw["tags"];
+    const tags = Array.isArray(tagsRaw) ? tagsRaw.filter((tag) => typeof tag === "string") : [];
+    const available = raw["available"];
     return {
+      available: typeof available === "boolean" ? available : null,
+      tags,
       variants,
       fitmentId: typeof raw["fitmentId"] === "string" ? raw["fitmentId"] : "",
       handle: typeof raw["handle"] === "string" ? raw["handle"] : ""
@@ -2549,6 +2707,52 @@
       const parsed = Number.parseInt(select?.value ?? "", 10);
       return Number.isInteger(parsed) ? parsed : 0;
     };
+    const stockConfig = readStockConfig();
+    const stockBadge = qs("[data-cb-stock-badge]", root);
+    const oosPanel = qs("[data-cb-oos-panel]", root);
+    const oosNote = qs("[data-cb-oos-note]", root);
+    const oosLink = qs("[data-cb-oos-notify]", root);
+    const addButton = qs("[data-cb-add]", root);
+    let currentStock = { available: true };
+    let adding = false;
+    let cartRejectedKey = null;
+    const linesForKit = (key) => {
+      if (key === "front") {
+        return view.lines.filter((line) => line.role === "front");
+      }
+      if (key === "rear") {
+        return view.lines.filter((line) => line.role === "rear");
+      }
+      return view.lines;
+    };
+    const notifyHref = () => `/search?contact=1&vehicle=${encodeURIComponent(vehicle.label)}&reason=out-of-stock`;
+    const refreshStock = () => {
+      const key = selectedKey();
+      const checked = checkKitStock(vehicle, linesForKit(key), stockConfig, {
+        available: payload.available,
+        tags: payload.tags,
+        variants: payload.variants,
+        selectedVariantId: variantFor(payload.variants, key)?.id
+      });
+      const nextStock = !checked.available ? checked : cartRejectedKey === key ? { available: false, reason: "shopify-unavailable", message: outOfStockMessage(stockConfig) } : checked;
+      currentStock = nextStock;
+      const out = !nextStock.available;
+      show(stockBadge, out);
+      show(oosPanel, out);
+      if (!nextStock.available) {
+        if (oosNote !== null) {
+          oosNote.textContent = nextStock.message;
+        }
+        if (oosLink !== null) {
+          oosLink.setAttribute("href", notifyHref());
+        }
+        show(status, false);
+      }
+      if (addButton !== null) {
+        addButton.disabled = out || adding;
+        addButton.textContent = out ? "Out of stock" : "Add to cart";
+      }
+    };
     let bladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get("style"));
     const showPrice = () => {
       const key = selectedKey();
@@ -2568,8 +2772,10 @@
         show(save, saved > 0);
       }
       renderKitPill(key, bladeStyle);
+      refreshStock();
     };
     select?.addEventListener("change", () => {
+      cartRejectedKey = null;
       showPrice();
       renderPickSlipInto(view, selectedKey(), bladeStyle);
       deps.blade3d?.select({ style: bladeStyle, kitKey: selectedKey() });
@@ -2586,6 +2792,7 @@
       show(qs("[data-cb-spray-media]"), style === "spray");
       renderKitPill(selectedKey(), style);
       renderPickSlipInto(view, selectedKey(), style);
+      refreshStock();
       deps.blade3d?.select({ style, kitKey: selectedKey() });
     };
     for (const button of qsa("[data-cb-blade-style]")) {
@@ -2609,6 +2816,9 @@
     const form = qs("[data-cb-form]", root);
     form?.addEventListener("submit", (event) => {
       event.preventDefault();
+      if (!currentStock.available) {
+        return;
+      }
       const key = selectedKey();
       let body = null;
       try {
@@ -2623,17 +2833,24 @@
         );
         return;
       }
-      const button = qs("[data-cb-add]", root);
-      button?.setAttribute("disabled", "");
+      adding = true;
+      refreshStock();
       say("Adding your blades\u2026");
       postCartAdd(body).then(() => {
+        adding = false;
+        refreshStock();
         say("Added. Your blades are in the cart.");
         deps.refreshCart();
         deps.openCart();
-      }).catch(() => {
+      }).catch((error) => {
+        adding = false;
+        if (error instanceof CartError && error.status === 422) {
+          cartRejectedKey = key;
+          refreshStock();
+          return;
+        }
+        refreshStock();
         say("We could not add that kit just now. Please try again or email us and we will sort it today.");
-      }).finally(() => {
-        button?.removeAttribute("disabled");
       });
     });
     const modal = qs("[data-cb-video-modal]");

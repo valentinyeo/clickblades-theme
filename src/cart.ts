@@ -33,12 +33,15 @@ export const STAFF_CHECK_ADAPTOR_CODE = 'tbc';
 export class CartError extends Error {
   readonly code: CartErrorCode;
   readonly detail: string;
+  /** The HTTP status when a cart POST was rejected, otherwise null. */
+  readonly status: number | null;
 
-  constructor(code: CartErrorCode, detail: string) {
+  constructor(code: CartErrorCode, detail: string, status: number | null = null) {
     super(`${code}: ${detail}`);
     this.name = 'CartError';
     this.code = code;
     this.detail = detail;
+    this.status = status;
   }
 }
 
