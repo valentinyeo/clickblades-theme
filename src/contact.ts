@@ -12,6 +12,9 @@ import { qs, show } from './dom.ts';
 import { BLADE_STYLE_LABELS, parseBladeStyle } from './kit.ts';
 import type { BladeStyle } from './kit.ts';
 
+/** Why the shopper opened the contact form. */
+export type ContactReason = 'exact-fit' | 'out-of-stock';
+
 /** What the URL asks the contact form to prefill. */
 export interface ContactPrefill {
   /** True on `/search?contact=1`, where the form starts hidden. */
@@ -20,6 +23,19 @@ export interface ContactPrefill {
   readonly vehicle: string;
   /** The blade family the shopper was looking at. */
   readonly style: BladeStyle;
+  /** `out-of-stock` prefills a notify-me message; anything else is an exact-fit request. */
+  readonly reason: ContactReason;
+}
+
+/** The message body the contact form starts with for this request. */
+export function contactMessage(prefill: Pick<ContactPrefill, 'vehicle' | 'reason'>): string {
+  if (prefill.reason !== 'out-of-stock') {
+    return '';
+  }
+  const vehicle = prefill.vehicle.trim();
+  return vehicle === ''
+    ? 'Please notify me when these wiper blades are back in stock.'
+    : `Please notify me when wiper blades for ${vehicle} are back in stock.`;
 }
 
 /**
@@ -32,10 +48,12 @@ export interface ContactPrefill {
 export function readContactPrefill(search: string): ContactPrefill {
   const params = new URLSearchParams(search);
   const requested = params.get('contact') === '1' || params.get('contact') === 'true';
+  const reason = (params.get('reason') ?? '').trim().toLowerCase();
   return {
     requested,
     vehicle: (params.get('vehicle') ?? '').trim(),
     style: parseBladeStyle(params.get('style')),
+    reason: reason === 'out-of-stock' ? 'out-of-stock' : 'exact-fit',
   };
 }
 
@@ -70,5 +88,9 @@ export function mountContact(root: ParentNode = document): void {
       prefill.style === 'spray'
         ? 'Spray Wiper: our team confirms the integrated washer jet fit for your car before dispatch.'
         : 'Standard beam blades: our team confirms your exact fit before dispatch.';
+  }
+  const body = qs<HTMLTextAreaElement>('[data-cb-contact-body]', root);
+  if (body !== null && prefill.reason === 'out-of-stock') {
+    body.value = contactMessage(prefill);
   }
 }

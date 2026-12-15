@@ -13,6 +13,8 @@ import { createCarThumb, readCarImagesKey } from './car-images.ts';
 import { make, onClick, qs, show } from './dom.ts';
 import { buildKitView, sizeSummary } from './kit.ts';
 import { previewPageHref } from './preview.ts';
+import { isVehicleOutOfStock, readStockConfig } from './stock.ts';
+import type { StockConfig } from './stock.ts';
 import type { FitmentIndex, VehicleFitment } from './types.ts';
 
 /** How many matches the dropdown shows at once. */
@@ -102,7 +104,12 @@ export function matchVehicles(
   return scored.slice(0, Math.max(0, limit)).map((entry) => entry.vehicle);
 }
 
-function resultRow(index: FitmentIndex, vehicle: VehicleFitment, key: string): HTMLElement {
+function resultRow(
+  index: FitmentIndex,
+  vehicle: VehicleFitment,
+  key: string,
+  stockConfig: StockConfig,
+): HTMLElement {
   const summary = sizeSummary(buildKitView(index, vehicle));
   const button = make('button', {
     class: 'cb-header-result',
@@ -115,6 +122,9 @@ function resultRow(index: FitmentIndex, vehicle: VehicleFitment, key: string): H
       children: [
         make('span', { class: 'cb-header-result__name', text: vehicle.label }),
         make('span', { class: 'cb-header-result__sizes', text: summary }),
+        ...(isVehicleOutOfStock(vehicle, stockConfig)
+          ? [make('span', { class: 'cb-badge cb-badge--oos', text: 'Out of stock' })]
+          : []),
       ],
     }),
   );
@@ -147,6 +157,7 @@ export function mountHeaderSearch(index: FitmentIndex): void {
   form.dataset['cbMounted'] = 'true';
 
   const key = readCarImagesKey();
+  const stockConfig = readStockConfig();
   let shown: readonly VehicleFitment[] = [];
 
   const close = (): void => {
@@ -162,7 +173,7 @@ export function mountHeaderSearch(index: FitmentIndex): void {
       close();
       return;
     }
-    list.replaceChildren(...matches.map((vehicle) => resultRow(index, vehicle, key)));
+    list.replaceChildren(...matches.map((vehicle) => resultRow(index, vehicle, key, stockConfig)));
     show(list, true);
   };
 

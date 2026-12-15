@@ -381,6 +381,10 @@ canvas {
   cursor: progress;
 }
 
+.cb-btn[data-cb-oos="true"]:disabled {
+  cursor: not-allowed;
+}
+
 .cb-field {
   display: flex;
   flex-direction: column;
@@ -515,6 +519,19 @@ canvas {
 .cb-badge--muted {
   background: var(--cb-surface-alt);
   color: var(--cb-muted);
+}
+
+.cb-badge[hidden] {
+  display: none;
+}
+
+.cb-badge--oos {
+  justify-self: start;
+  align-self: start;
+  background: var(--cb-surface);
+  color: var(--cb-danger);
+  border: 1px solid var(--cb-danger);
+  font-weight: 600;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1688,6 +1705,32 @@ canvas {
   margin: 0;
 }
 
+.cb-oos-panel {
+  display: grid;
+  gap: var(--cb-space-3);
+  padding: var(--cb-space-4);
+  border: 1px solid var(--cb-danger);
+  border-radius: var(--cb-radius-md);
+  background: var(--cb-surface-alt);
+}
+
+.cb-oos-panel[hidden] {
+  display: none;
+}
+
+.cb-oos-panel__note {
+  margin: 0;
+  color: var(--cb-ink);
+  font-size: var(--cb-text-sm);
+  line-height: var(--cb-leading-body);
+}
+
+.cb-oos-panel__cta {
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal;
+}
+
 .cb-buy__assurances {
   display: grid;
   gap: var(--cb-space-1);
@@ -2439,6 +2482,10 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-vehicle-card__change {
   font-size: var(--cb-text-xs);
   color: var(--cb-blue);
+}
+
+.cb-vehicle-card__stock {
+  margin-top: var(--cb-space-1);
 }
 
 .cb-seal {

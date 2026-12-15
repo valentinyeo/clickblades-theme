@@ -890,6 +890,26 @@ async function verifyViewport(context, viewportName) {
     `${label}: the header search input is visible`,
     await page.locator('[data-cb-header-input]').first().isVisible(),
   );
+  const oosMeta = await page.evaluate(() => {
+    const read = (name) => {
+      const meta = document.querySelector(`meta[name="${name}"]`);
+      return meta instanceof HTMLMetaElement ? meta.getAttribute('content') : null;
+    };
+    return {
+      cars: read('cb-oos-cars'),
+      skus: read('cb-oos-skus'),
+      note: read('cb-oos-note'),
+    };
+  });
+  check(
+    `${label}: the theme publishes the out-of-stock meta tags`,
+    oosMeta.cars !== null &&
+      oosMeta.skus !== null &&
+      oosMeta.note !== null &&
+      !oosMeta.cars.includes('\n') &&
+      !oosMeta.skus.includes('\n'),
+    `cars=${oosMeta.cars === null ? 'missing' : 'present'} skus=${oosMeta.skus === null ? 'missing' : 'present'} note=${oosMeta.note === null ? 'missing' : 'present'}`,
+  );
   await checkNoOverflow(page, `${label} home`);
   await page.screenshot({ path: `${OUT_DIR}/home-${viewportName}.png`, fullPage: true });
 

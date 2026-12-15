@@ -18,14 +18,16 @@
  * page with no product behind it says so plainly instead of faking a cart line.
  */
 
-import { buildCartAdd, buildKitProductAdd, buildRearAdd } from './cart.ts';
+import { buildCartAdd, buildKitProductAdd, buildRearAdd, CartError } from './cart.ts';
 import { postCartAdd } from './cart-api.ts';
 import { createCarThumb, readCarImagesKey } from './car-images.ts';
 import { data, make, money, onClick, qs, qsa, show } from './dom.ts';
 import { kitHandle } from './fitment.ts';
 import { buildKitView, kitPillText, parseBladeStyle, pickSlipStyleLine } from './kit.ts';
-import type { BladeStyle, KitKey, KitPosition, KitPrice, KitView } from './kit.ts';
+import { checkKitStock, outOfStockMessage, readStockConfig } from './stock.ts';
+import type { BladeStyle, KitKey, KitLine, KitPosition, KitPrice, KitView } from './kit.ts';
 import type { Blade3dController } from './blade-3d.ts';
+import type { KitStockResult } from './stock.ts';
 import type { CartAddPayload, FitmentIndex, VehicleFitment } from './types.ts';
 
 /** A car kit variant as the section rendered it. */
@@ -35,10 +37,15 @@ interface KitVariant {
   readonly price: number;
   /** The was-price Shopify carries, or 0 when the variant has none. */
   readonly compareAt: number;
+  /** Shopify's stock state for this variant, null when it was not published. */
+  readonly available: boolean | null;
 }
 
 /** The JSON payload embedded by the section. */
 interface ProductPayload {
+  /** Shopify's product-level stock state, null on a car page with no product. */
+  readonly available: boolean | null;
+  readonly tags: readonly string[];
   readonly variants: readonly KitVariant[];
   readonly fitmentId: string;
   readonly handle: string;
@@ -83,11 +90,13 @@ function readVariant(raw: unknown): KitVariant | null {
     return null;
   }
   const compareAt = raw['compareAt'];
+  const available = raw['available'];
   return {
     id,
     title,
     price,
     compareAt: typeof compareAt === 'number' && compareAt > price ? compareAt : 0,
+    available: typeof available === 'boolean' ? available : null,
   };
 }
 
@@ -107,7 +116,14 @@ function readPayload(raw: unknown): ProductPayload | null {
       variants.push(variant);
     }
   }
+  const tagsRaw = raw['tags'];
+  const tags = Array.isArray(tagsRaw)
+    ? tagsRaw.filter((tag): tag is string => typeof tag === 'string')
+    : [];
+  const available = raw['available'];
   return {
+    available: typeof available === 'boolean' ? available : null,
+    tags,
     variants,
     fitmentId: typeof raw['fitmentId'] === 'string' ? raw['fitmentId'] : '',
     handle: typeof raw['handle'] === 'string' ? raw['handle'] : '',
@@ -710,9 +726,67 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     const parsed = Number.parseInt(select?.value ?? '', 10);
     return Number.isInteger(parsed) ? parsed : 0;
   };
+  const stockConfig = readStockConfig();
+  const stockBadge = qs<HTMLElement>('[data-cb-stock-badge]', root);
+  const oosPanel = qs<HTMLElement>('[data-cb-oos-panel]', root);
+  const oosNote = qs<HTMLElement>('[data-cb-oos-note]', root);
+  const oosLink = qs<HTMLAnchorElement>('[data-cb-oos-notify]', root);
+  const addButton = qs<HTMLButtonElement>('[data-cb-add]', root);
+  let currentStock: KitStockResult = { available: true };
+  let adding = false;
+  let cartRejectedKey: KitKey | null = null;
   // A spray fit request keeps its blade family across a refresh, so the page
   // opens on the style the shopper was reading.
   let bladeStyle: BladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get('style'));
+  const linesForKit = (key: KitKey): readonly KitLine[] => {
+    if (key === 'front') {
+      return view.lines.filter((line) => line.role === 'front');
+    }
+    if (key === 'rear') {
+      return view.lines.filter((line) => line.role === 'rear');
+    }
+    return view.lines;
+  };
+  const notifyHref = (): string =>
+    `/search?contact=1&vehicle=${encodeURIComponent(vehicle.label)}&reason=out-of-stock${
+      bladeStyle === 'spray' ? '&style=spray' : ''
+    }`;
+  const refreshStock = (): void => {
+    const key = selectedKey();
+    const checked = checkKitStock(vehicle, linesForKit(key), stockConfig, {
+      available: payload.available,
+      tags: payload.tags,
+      variants: payload.variants,
+      selectedVariantId: variantFor(payload.variants, key)?.id,
+    });
+    const nextStock: KitStockResult = !checked.available
+      ? checked
+      : cartRejectedKey === key
+        ? { available: false, reason: 'shopify-unavailable', message: outOfStockMessage(stockConfig) }
+        : checked;
+    currentStock = nextStock;
+    const out = !nextStock.available;
+    show(stockBadge, out);
+    show(oosPanel, out);
+    if (!nextStock.available) {
+      if (oosNote !== null) {
+        oosNote.textContent = nextStock.message;
+      }
+      if (oosLink !== null) {
+        oosLink.setAttribute('href', notifyHref());
+      }
+      show(status, false);
+    }
+    if (addButton !== null) {
+      addButton.disabled = out || adding;
+      if (out) {
+        addButton.dataset['cbOos'] = 'true';
+      } else {
+        delete addButton.dataset['cbOos'];
+      }
+      addButton.textContent = out ? 'Out of stock' : 'Add to cart';
+    }
+  };
   const showPrice = (): void => {
     const key = selectedKey();
     const amount = priceFor(view, payload.variants, key);
@@ -731,9 +805,11 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       show(save, saved > 0);
     }
     renderKitPill(key, bladeStyle);
+    refreshStock();
   };
 
   select?.addEventListener('change', () => {
+    cartRejectedKey = null;
     showPrice();
     renderPickSlipInto(view, selectedKey(), bladeStyle);
     deps.blade3d?.select({ style: bladeStyle, kitKey: selectedKey() });
@@ -757,6 +833,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     show(qs<HTMLElement>('[data-cb-spray-media]'), style === 'spray');
     renderKitPill(selectedKey(), style);
     renderPickSlipInto(view, selectedKey(), style);
+    refreshStock();
     deps.blade3d?.select({ style, kitKey: selectedKey() });
   };
   for (const button of qsa<HTMLElement>('[data-cb-blade-style]')) {
@@ -782,6 +859,9 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   const form = qs<HTMLFormElement>('[data-cb-form]', root);
   form?.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (!currentStock.available) {
+      return;
+    }
     const key = selectedKey();
     let body: CartAddPayload | null = null;
     try {
@@ -796,20 +876,26 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       );
       return;
     }
-    const button = qs<HTMLButtonElement>('[data-cb-add]', root);
-    button?.setAttribute('disabled', '');
+    adding = true;
+    refreshStock();
     say('Adding your blades…');
     postCartAdd(body)
       .then(() => {
+        adding = false;
+        refreshStock();
         say('Added. Your blades are in the cart.');
         deps.refreshCart();
         deps.openCart();
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        adding = false;
+        if (error instanceof CartError && error.status === 422) {
+          cartRejectedKey = key;
+          refreshStock();
+          return;
+        }
+        refreshStock();
         say('We could not add that kit just now. Please try again or email us and we will sort it today.');
-      })
-      .finally(() => {
-        button?.removeAttribute('disabled');
       });
   });
 
