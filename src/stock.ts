@@ -76,11 +76,12 @@ const SIZE_RULE = /^(front|rear)\s*:\s*(\d+(?:\.\d+)?)$/i;
 /** Split one textarea setting into trimmed entries, dropping comments and blanks. */
 export function parseStockEntries(raw: string | null | undefined): readonly string[] {
   const entries: string[] = [];
-  for (const line of (raw ?? '').split(/\r\n|\r|\n/)) {
-    if (line.trim() === '' || line.trim().startsWith('#')) {
+  for (const line of (raw ?? '').split(/\r\n|\r|\n|\|/)) {
+    const trimmedLine = line.trim();
+    if (trimmedLine === '' || trimmedLine.startsWith('#')) {
       continue;
     }
-    for (const part of line.split(/[|,]/)) {
+    for (const part of trimmedLine.split(',')) {
       const entry = part.trim();
       if (entry === '' || entry.startsWith('#')) {
         continue;
@@ -128,6 +129,7 @@ function tokensOf(value: string): readonly string[] {
   return value
     .toLowerCase()
     .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
     .split(' ')

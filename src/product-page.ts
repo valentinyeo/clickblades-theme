@@ -735,6 +735,9 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   let currentStock: KitStockResult = { available: true };
   let adding = false;
   let cartRejectedKey: KitKey | null = null;
+  // A spray fit request keeps its blade family across a refresh, so the page
+  // opens on the style the shopper was reading.
+  let bladeStyle: BladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get('style'));
   const linesForKit = (key: KitKey): readonly KitLine[] => {
     if (key === 'front') {
       return view.lines.filter((line) => line.role === 'front');
@@ -745,7 +748,9 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     return view.lines;
   };
   const notifyHref = (): string =>
-    `/search?contact=1&vehicle=${encodeURIComponent(vehicle.label)}&reason=out-of-stock`;
+    `/search?contact=1&vehicle=${encodeURIComponent(vehicle.label)}&reason=out-of-stock${
+      bladeStyle === 'spray' ? '&style=spray' : ''
+    }`;
   const refreshStock = (): void => {
     const key = selectedKey();
     const checked = checkKitStock(vehicle, linesForKit(key), stockConfig, {
@@ -774,12 +779,14 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     }
     if (addButton !== null) {
       addButton.disabled = out || adding;
+      if (out) {
+        addButton.dataset['cbOos'] = 'true';
+      } else {
+        delete addButton.dataset['cbOos'];
+      }
       addButton.textContent = out ? 'Out of stock' : 'Add to cart';
     }
   };
-  // A spray fit request keeps its blade family across a refresh, so the page
-  // opens on the style the shopper was reading.
-  let bladeStyle: BladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get('style'));
   const showPrice = (): void => {
     const key = selectedKey();
     const amount = priceFor(view, payload.variants, key);

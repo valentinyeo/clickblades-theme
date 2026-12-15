@@ -381,6 +381,10 @@ canvas {
   cursor: progress;
 }
 
+.cb-btn[data-cb-oos="true"]:disabled {
+  cursor: not-allowed;
+}
+
 .cb-field {
   display: flex;
   flex-direction: column;

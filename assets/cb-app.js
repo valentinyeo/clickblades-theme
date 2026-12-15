@@ -1480,11 +1480,12 @@
   var SIZE_RULE = /^(front|rear)\s*:\s*(\d+(?:\.\d+)?)$/i;
   function parseStockEntries(raw) {
     const entries = [];
-    for (const line of (raw ?? "").split(/\r\n|\r|\n/)) {
-      if (line.trim() === "" || line.trim().startsWith("#")) {
+    for (const line of (raw ?? "").split(/\r\n|\r|\n|\|/)) {
+      const trimmedLine = line.trim();
+      if (trimmedLine === "" || trimmedLine.startsWith("#")) {
         continue;
       }
-      for (const part of line.split(/[|,]/)) {
+      for (const part of trimmedLine.split(",")) {
         const entry = part.trim();
         if (entry === "" || entry.startsWith("#")) {
           continue;
@@ -1520,7 +1521,7 @@
     return note === "" ? DEFAULT_OUT_OF_STOCK_MESSAGE : note;
   }
   function tokensOf(value) {
-    return value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter((token) => token !== "");
+    return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter((token) => token !== "");
   }
   function containsTokens(target, rule) {
     if (rule.length === 0 || rule.length > target.length) {
@@ -2716,6 +2717,7 @@
     let currentStock = { available: true };
     let adding = false;
     let cartRejectedKey = null;
+    let bladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get("style"));
     const linesForKit = (key) => {
       if (key === "front") {
         return view.lines.filter((line) => line.role === "front");
@@ -2725,7 +2727,7 @@
       }
       return view.lines;
     };
-    const notifyHref = () => `/search?contact=1&vehicle=${encodeURIComponent(vehicle.label)}&reason=out-of-stock`;
+    const notifyHref = () => `/search?contact=1&vehicle=${encodeURIComponent(vehicle.label)}&reason=out-of-stock${bladeStyle === "spray" ? "&style=spray" : ""}`;
     const refreshStock = () => {
       const key = selectedKey();
       const checked = checkKitStock(vehicle, linesForKit(key), stockConfig, {
@@ -2750,10 +2752,14 @@
       }
       if (addButton !== null) {
         addButton.disabled = out || adding;
+        if (out) {
+          addButton.dataset["cbOos"] = "true";
+        } else {
+          delete addButton.dataset["cbOos"];
+        }
         addButton.textContent = out ? "Out of stock" : "Add to cart";
       }
     };
-    let bladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get("style"));
     const showPrice = () => {
       const key = selectedKey();
       const amount = priceFor(view, payload.variants, key);

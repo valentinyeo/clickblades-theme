@@ -69,6 +69,21 @@ test('parseStockConfig splits newlines, pipes and commas and drops comments', ()
   assert.equal(config.note, 'Back in a week.');
 });
 
+test('parseStockEntries drops a pipe-joined leading comment without losing entries', () => {
+  const config = parseStockConfig({
+    cars: '# Out of stock this week|Toyota Hilux 2015-2026 Ute|Abarth 124',
+  });
+  assert.deepEqual(config.cars, ['Toyota Hilux 2015-2026 Ute', 'Abarth 124']);
+});
+
+test('parseStockEntries drops a pipe-joined comment with commas instead of turning words into rules', () => {
+  const config = parseStockConfig({
+    cars: 'Toyota Hilux|# waiting on stock, back Friday|Abarth 124',
+  });
+  assert.deepEqual(config.cars, ['Toyota Hilux', 'Abarth 124']);
+  assert.equal(config.cars.includes('back Friday'), false);
+});
+
 test('parseStockConfig treats blank and missing settings as empty rules', () => {
   assert.deepEqual(parseStockConfig(), { cars: [], skus: [], note: '' });
   assert.deepEqual(parseStockConfig({ cars: ' \n\t ', skus: '\r\n', note: '   ' }), {
@@ -115,6 +130,23 @@ test('a manual car rule matches the exact fitment id, full label or make and mod
   assert.equal(isVehicleOutOfStock(ABARTH_124, parseStockConfig({ cars: 'Abarth 124' })), true);
   assert.equal(isVehicleOutOfStock(HILUX, parseStockConfig({ cars: 'Hilux 2015-2026' })), true);
   assert.equal(isVehicleOutOfStock(HILUX, EMPTY), false);
+});
+
+test('accented vehicle names match plain ASCII rules', () => {
+  const citroen = {
+    id: 'citroen-c3-2017-2024-hatch',
+    label: 'Citroën C3 2017-2024 Hatch',
+    make: 'Citroën',
+    model: 'C3',
+  };
+  const skoda = {
+    id: 'skoda-octavia-2020-2024-wagon',
+    label: 'Škoda Octavia 2020-2024 Wagon',
+    make: 'Škoda',
+    model: 'Octavia',
+  };
+  assert.equal(isVehicleOutOfStock(citroen, parseStockConfig({ cars: 'Citroen C3' })), true);
+  assert.equal(isVehicleOutOfStock(skoda, parseStockConfig({ cars: 'Skoda Octavia' })), true);
 });
 
 test('Mazda 3 matches the Mazda 3 and never the Mazda 323', () => {
@@ -277,9 +309,16 @@ test('the Stock and Availability settings group has three settings and no blank 
 
 test('the layout publishes the out-of-stock meta tags and normalizes newlines to pipes', () => {
   const layout = readFileSync(join(ROOT, 'layout/theme.liquid'), 'utf8');
-  assert.match(layout, /<meta name="cb-oos-cars" content="\{\{ settings\.out_of_stock_cars[^}]*replace: cb_oos_newline, '\|' \| escape \}\}">/);
-  assert.match(layout, /<meta name="cb-oos-skus" content="\{\{ settings\.out_of_stock_skus[^}]*replace: cb_oos_newline, '\|' \| escape \}\}">/);
+  assert.match(
+    layout,
+    /<meta name="cb-oos-cars" content="\{\{ settings\.out_of_stock_cars \| default: '' \| escape \| newline_to_br \| strip_newlines \| replace: '<br \/>', '\|' \}\}">/,
+  );
+  assert.match(
+    layout,
+    /<meta name="cb-oos-skus" content="\{\{ settings\.out_of_stock_skus \| default: '' \| escape \| newline_to_br \| strip_newlines \| replace: '<br \/>', '\|' \}\}">/,
+  );
   assert.match(layout, /<meta name="cb-oos-note" content="\{\{ settings\.out_of_stock_note \| default: '' \| strip \| escape \}\}">/);
+  assert.doesNotMatch(layout, /cb_oos_newline/);
 });
 
 test('the product payload and page carry the out-of-stock hooks', () => {
@@ -293,6 +332,18 @@ test('the product payload and page carry the out-of-stock hooks', () => {
   assert.match(product, /data-cb-oos-notify/);
   const contact = readFileSync(join(ROOT, 'sections/cb-contact.liquid'), 'utf8');
   assert.match(contact, /data-cb-contact-body/);
+});
+
+test('the out-of-stock notify link forwards the active spray style', () => {
+  const source = readFileSync(join(ROOT, 'src/product-page.ts'), 'utf8');
+  assert.match(source, /bladeStyle === 'spray' \? '&style=spray' : ''/);
+});
+
+test('a permanently disabled out-of-stock button shows a not-allowed cursor', () => {
+  const css = readFileSync(join(ROOT, 'assets/cb-storefront.css'), 'utf8');
+  assert.match(css, /\.cb-btn\[data-cb-oos="true"\]:disabled\s*\{\s*cursor:\s*not-allowed;\s*\}/);
+  const source = readFileSync(join(ROOT, 'src/product-page.ts'), 'utf8');
+  assert.match(source, /addButton\.dataset\['cbOos'\] = 'true'/);
 });
 
 test('the finder and header search rows show a subtle out-of-stock pill', () => {
