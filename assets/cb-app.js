@@ -2064,6 +2064,41 @@
       close();
     });
   }
+  function mountHeaderSearchToggle() {
+    const toggle = qs("[data-cb-header-search-toggle]");
+    const panel = qs("[data-cb-header-search-panel]");
+    const input = qs("[data-cb-header-input]");
+    if (toggle === null || panel === null || input === null || toggle.dataset["cbMounted"] === "true") {
+      return;
+    }
+    toggle.dataset["cbMounted"] = "true";
+    const results = qs("[data-cb-header-results]");
+    const isOpen = () => !panel.hidden;
+    const setOpen = (open, returnFocus) => {
+      show(panel, open);
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open) {
+        input.focus();
+        return;
+      }
+      results?.replaceChildren();
+      show(results, false);
+      if (returnFocus) {
+        toggle.focus();
+      }
+    };
+    onClick(toggle, () => {
+      setOpen(!isOpen(), false);
+    });
+    onClick(qs("[data-cb-header-search-close]", panel), () => {
+      setOpen(false, true);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && isOpen()) {
+        setOpen(false, true);
+      }
+    });
+  }
 
   // src/makes.ts
   function mountMakes(index) {
@@ -2917,6 +2952,7 @@
     const drawer = createCartDrawer();
     const blade3d = mountBlade3d();
     mountContact();
+    mountHeaderSearchToggle();
     const api = {
       findVehicles,
       listMakes,
