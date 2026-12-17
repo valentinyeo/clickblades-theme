@@ -21,7 +21,9 @@ skill never touches it.
 - Compare what the browser boots: `assets/cb-app.js` deferred, the token sheet
   `assets/clickblades-tokens.css` first, `assets/cb-storefront.css` second, Poppins once,
   and the header hooks in `sections/cb-header.liquid` on every template.
-- The header carries the vehicle search form (`[data-cb-header-search]`), the cart count
+- The header is one row: the menu icon, the wordmark, the search icon
+  (`[data-cb-header-search-toggle]`) that opens the vehicle search form
+  (`[data-cb-header-search]`) under the header, the cart count
   (`[data-cb-cart-count]`) and the cart drawer trigger (`[data-cb-drawer-open]`).
 - Touch, press and motion craft: every control scales on press, hover only styles a
   precise pointer, the header results, finder suggestions, Step 3 list and mobile menu
@@ -60,7 +62,8 @@ curl -sL "https://click-blades-v0qnjz9h.myshopify.com/" | grep -o 'assets/cb-app
 ```
 
 Observable end state: the Playwright run prints PASS for every check at both sizes and
-uploads `home-mobile-390.png`, `home-desktop-1440.png`, `hilux-mobile-390.png`,
+uploads `home-mobile-390.png`, `home-fold-mobile-390.png`, `home-desktop-1440.png`,
+`hilux-mobile-390.png`,
 `hilux-desktop-1440.png`, `cx5-mobile-390.png`, `cx5-desktop-1440.png` and `report.txt`,
 with no sideways scroll and the requested theme id on the first line of the report. The
 preview HTML carries `id="MainContent"`,

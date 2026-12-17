@@ -19,10 +19,16 @@ can never disagree.
 - Popular chips (Toyota Hilux, Ford Ranger, BYD Atto 3 and friends) in
   `sections/cb-hero.liquid`, each carrying `data-cb-make` and `data-cb-model`, which
   `src/finder.ts` reads as `dataset['cbMake']` and `dataset['cbModel']`.
-- Header search on every page: `[data-cb-header-search]`, `[data-cb-header-input]` and
-  the `[data-cb-header-results]` dropdown, matched by `matchVehicles` in
+- Header search on every page, behind the `[data-cb-header-search-toggle]` icon: the
+  row `[data-cb-header-search-panel]` starts hidden, the icon shows it and focuses
+  `[data-cb-header-input]`, and the close button or Escape hides it again. The
+  `[data-cb-header-results]` dropdown is matched by `matchVehicles` in
   `src/header-search.ts`, capped at 8 rows, navigating to the live car page.
-- Live in-hero search: `[data-cb-search]` with suggestions in `[data-cb-suggestions]`.
+- Live search on the Shop by Make page: `[data-cb-search]` with suggestions in
+  `[data-cb-suggestions]`. The home hero carries no search box of its own.
+- Phone first screen: no eyebrow, lede or proof list, one headline, one proof line, the
+  three dropdowns with their labels visually hidden, `Find My Blades`, then the
+  guarantee line. Make, model, year and the button all end above 660px on 390x844.
 - 2,505 fitments across 82 makes, with single-wiper vehicles kept as one front blade.
 
 ## How to get to it (user POV)
@@ -34,7 +40,7 @@ can never disagree.
    car page at `/search?car=<id>`.
 3. Or press a popular chip: it fills the make and the model and scrolls to the same
    generation list, with no redirect, so the shopper confirms the exact trim first.
-4. Or type `Toyota Hilux 2019` into the header search, open the dropdown and press a
+4. Or tap the search icon in the header, type `Toyota Hilux 2019` into the box it opens, open the dropdown and press a
    row. That goes to `/search?car=<id>`, the live car page.
 
 ## Driving it with Node + curl

@@ -30,6 +30,7 @@ const PRODUCT_SECTION = readFileSync(`${ROOT}sections/cb-product.liquid`, 'utf8'
 const STAGE_SNIPPET = readFileSync(`${ROOT}snippets/cb-car-preview-stage.liquid`, 'utf8');
 const PRODUCT_PAGE = readFileSync(`${ROOT}src/product-page.ts`, 'utf8');
 const HERO = readFileSync(`${ROOT}sections/cb-hero.liquid`, 'utf8');
+const HEADER = readFileSync(`${ROOT}sections/cb-header.liquid`, 'utf8');
 const CSS = readFileSync(`${ROOT}assets/cb-storefront.css`, 'utf8');
 
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
@@ -415,13 +416,86 @@ test('no auto-fit grid asks for a column wider than 200px without a phone guard'
   assert.deepEqual(tooWide, [], 'wrap the track in min(Npx, 100%) so a 320px screen fits');
 });
 
-test('the phone header keeps the wordmark, Menu and Cart on one row', () => {
+test('the phone header keeps menu, wordmark, search and cart on one row', () => {
   const block = /@media \(max-width: 749px\) \{([\s\S]*?)\n\}/.exec(CSS);
   assert.ok(block !== null, 'there is no phone breakpoint');
   assert.match(block[1], /\.cb-container \{\s*padding: 0 var\(--cb-space-4\);/);
-  assert.match(block[1], /\.cb-header__inner \{[^}]*justify-content: space-between;/);
+  assert.match(block[1], /\.cb-header__inner \{[^}]*grid-template-columns: 1fr auto 1fr;/);
   assert.match(block[1], /\.cb-header__inner \{[^}]*gap: var\(--cb-space-2\);/);
   assert.match(block[1], /\.cb-announce__list \{[^}]*gap: var\(--cb-space-1\) var\(--cb-space-3\);/);
+});
+
+test('the announcement bar stays one line and a phone drops the third item', () => {
+  assert.match(CSS, /\.cb-announce__list \{[^}]*flex-wrap: nowrap;[^}]*white-space: nowrap;/);
+  assert.match(CSS, /@media \(max-width: 639px\) \{\s*\.cb-announce__item--wide \{\s*display: none;/);
+  assert.match(HEADER, /class="cb-announce__item cb-announce__item--wide">Same-Day Dispatch</);
+});
+
+test('the header search starts closed behind an icon that opens it', () => {
+  const toggle = /<button[^>]*data-cb-header-search-toggle[^>]*>/.exec(HEADER)?.[0];
+  assert.ok(toggle !== undefined, 'the header has no search icon');
+  assert.match(toggle, /aria-expanded="false"/);
+  assert.match(toggle, /aria-controls="cb-header-search-panel"/);
+  assert.match(toggle, /aria-label="[^"]+"/);
+  // Hidden in the markup, so nothing shows and then disappears on load.
+  assert.match(HEADER, /<div[^>]*id="cb-header-search-panel"[^>]*data-cb-header-search-panel[^>]*\shidden>/);
+  const panel = HEADER.slice(HEADER.indexOf('data-cb-header-search-panel'));
+  assert.match(panel, /data-cb-header-input/, 'the search box lives inside the panel');
+  assert.match(panel, /data-cb-header-results/, 'the dropdown lives inside the panel');
+  assert.match(panel, /<button[^>]*type="button"[^>]*data-cb-header-search-close/);
+  assert.match(CSS, /\.cb-header__searchpanel\[hidden\],/);
+  // One focus ring: the box draws it, the input inside does not add a second.
+  assert.match(CSS, /\.cb-header__search:focus-within \{[^}]*box-shadow: var\(--cb-focus-ring\);/);
+  assert.match(CSS, /\.cb-header__search-input:focus-visible \{[^}]*box-shadow: none;/);
+});
+
+test('the search icon opens before the fitment index loads and focuses the box in the same tap', () => {
+  const header = readFileSync(`${ROOT}src/header-search.ts`, 'utf8');
+  const entry = readFileSync(`${ROOT}src/index.ts`, 'utf8');
+  const boot = entry.slice(entry.indexOf('export function boot'));
+  assert.ok(
+    boot.indexOf('mountHeaderSearchToggle()') < boot.indexOf('loadIndex()'),
+    'the icon waits for the fitment index',
+  );
+  const mount = header.slice(header.indexOf('export function mountHeaderSearchToggle'));
+  assert.match(mount, /setAttribute\('aria-expanded', String\(open\)\)/);
+  assert.match(mount, /if \(open\) \{\s*input\.focus\(\);/);
+  assert.match(mount, /event\.key === 'Escape'/);
+  assert.doesNotMatch(mount, /setTimeout|requestAnimationFrame/, 'a delayed focus keeps the phone keyboard down');
+});
+
+test('the hero picker is three bare dropdowns and the yellow button, nothing in between', () => {
+  const finder = HERO.slice(HERO.indexOf('data-cb-finder-form'), HERO.indexOf('</form>'));
+  const labels = finder.match(/<span class="cb-field__label[^"]*">/g) ?? [];
+  assert.equal(labels.length, 3, 'make, model and year');
+  for (const label of labels) {
+    assert.match(label, /cb-visually-hidden/, 'screen readers keep the label, the eye does not need it');
+  }
+  assert.doesNotMatch(HERO, /data-cb-search/, 'the header icon is the one free-text search');
+  assert.match(finder, /data-cb-year-visual[\s\S]*cb-finder__submit/, 'step 3 photos sit above Find My Blades');
+  assert.match(HERO, /class="cb-hero__guarantee"/);
+  // Chips and status must stay inside the finder root, or they stop filling the dropdowns.
+  const root = HERO.slice(HERO.indexOf('data-cb-finder '));
+  assert.match(root, /data-cb-chip/);
+  assert.match(root, /data-cb-status/);
+  assert.ok(root.indexOf('cb-hero__guarantee') < root.indexOf('cb-finder__chips'), 'chips sit under the guarantee');
+});
+
+test('a one-column hero hides the eyebrow, lede, proof list and card title', () => {
+  const block = /@media \(max-width: 1024px\) \{([\s\S]*?)\n\}/.exec(CSS);
+  assert.ok(block !== null, 'there is no one-column breakpoint');
+  for (const selector of [
+    '.cb-hero__eyebrow',
+    '.cb-hero__lede',
+    '.cb-hero__proof',
+    '.cb-finder-card--hero .cb-finder-card__title',
+    '.cb-finder-card--hero .cb-finder-card__sub',
+  ]) {
+    assert.match(block[1], new RegExp(`${selector.replace(/[.]/g, '\\.')},?\\s[^}]*display: none;`), selector);
+  }
+  assert.match(block[1], /\.cb-hero__quick \{[^}]*display: flex;/);
+  assert.match(HERO, /href="#how-to-fit"/);
+  assert.match(readFileSync(`${ROOT}sections/cb-install-steps.liquid`, 'utf8'), /id="how-to-fit"/);
 });
 
 test('a 375px phone keeps a narrower car thumbnail beside a wrapping title', () => {

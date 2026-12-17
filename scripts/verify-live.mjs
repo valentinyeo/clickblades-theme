@@ -8,7 +8,9 @@
  * storefront password when the shop still has one, binds the context to a
  * draft theme when one is asked for, and drives the paths a customer takes:
  *
- *   1. the home page loads all 82 makes, the header search is visible and the
+ *   1. the home page loads all 82 makes, the announcement bar is one line, the
+ *      header search icon is visible with its box still closed, the phone
+ *      shows make, model, year and Find My Blades above the fold, and the
  *      page is 0px wider than the screen, with the `overflow-x: clip` backstop
  *      lifted so a clipped box can never pass as a fitting one;
  *   2. the hero finder walks make, model and the step 3 generation list, where
@@ -16,7 +18,8 @@
  *   3. a popular quick-pick chip fills the make and model dropdowns and shows
  *      the same generation list, with no inline result card and no redirect;
  *   4. a year and a submit that name one car each open that car page;
- *   5. typing "Hilux" opens the header dropdown and a result opens a car page;
+ *   5. tapping the search icon opens and focuses the box, typing "Hilux" opens
+ *      the header dropdown and the first result opens the Hilux ute page;
  *   6. a front-only car (Toyota Hilux ute) has no rear row in its blade drawing
  *      and one column on a phone, two on a desktop;
  *   7. the car photo the shop publishes under its CarImages key really loads,
@@ -57,6 +60,23 @@ const REAR_WIPER_CAR = '/search?car=mazda-cx-5-2017-2026-kf';
 /** The 82 makes in the index plus the placeholder option the picker adds. */
 const MAKE_OPTION_COUNT = 83;
 
+/**
+ * The lowest pixel a phone shows before any scroll once mobile Chrome's
+ * address bar and toolbar are on screen, on a 390x844 viewport.
+ */
+const ABOVE_FOLD_PX = 660;
+
+/** The whole car picker, which must sit above that fold on the phone. */
+const ABOVE_FOLD_SELECTORS = [
+  '[data-cb-finder] select[data-cb-make]',
+  '[data-cb-finder] select[data-cb-model]',
+  '[data-cb-finder] select[data-cb-year]',
+  '[data-cb-finder] .cb-finder__submit',
+];
+
+/** One line of 12px text plus its padding; a second line would pass 50px. */
+const ANNOUNCE_MAX_PX = 44;
+
 /** One phone and one desktop, both real Chromium. */
 const VIEWPORTS = [
   {
@@ -80,8 +100,10 @@ const EDGE_SELECTORS = [
   '.cb-announce',
   '.cb-header',
   '.cb-header__inner',
+  '.cb-header__actions',
   '.cb-header__search',
   '.cb-hero',
+  '.cb-hero__pick',
   '.cb-finder-card',
   '.cb-compare',
   '.cb-product',
@@ -458,6 +480,66 @@ async function gridColumnCount(page) {
  * twice and never presses a second yellow button. Step 3 only exists once a
  * make and a model are chosen, and every row in it is a real link.
  */
+/**
+ * The header and the first screen as a shopper first sees them, scrolled to
+ * the top with the makes loaded: a one-line announcement bar, the search icon
+ * with its box still closed, and on the phone the whole picker, from the make
+ * dropdown to Find My Blades, above the fold. The fold sits at
+ * `ABOVE_FOLD_PX`, not at 844, because mobile Chrome's address bar and
+ * toolbar take the rest of the screen.
+ */
+async function verifyHeaderAndFold(page, label, viewportName) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const announceHeight = await page.evaluate(() => {
+    const bar = document.querySelector('.cb-announce');
+    return bar === null ? -1 : bar.getBoundingClientRect().height;
+  });
+  check(
+    `${label}: the announcement bar is one line`,
+    announceHeight > 0 && announceHeight <= ANNOUNCE_MAX_PX,
+    `height=${String(Math.round(announceHeight))}px`,
+  );
+
+  const toggle = page.locator('[data-cb-header-search-toggle]').first();
+  check(`${label}: the header search icon is visible`, await toggle.isVisible());
+  check(
+    `${label}: the header search box stays closed until the icon is tapped`,
+    !(await page.locator('[data-cb-header-input]').first().isVisible()) &&
+      (await toggle.getAttribute('aria-expanded')) === 'false',
+  );
+
+  if (viewportName !== 'mobile-390') {
+    return;
+  }
+  const boxes = await page.evaluate((selectors) => {
+    return selectors.map((selector) => {
+      const element = document.querySelector(selector);
+      if (!(element instanceof HTMLElement)) {
+        return { selector, found: false, visible: false, top: 0, bottom: 0 };
+      }
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        selector,
+        found: true,
+        visible: style.display !== 'none' && style.visibility !== 'hidden' && rect.height > 0,
+        top: rect.top,
+        bottom: rect.bottom,
+      };
+    });
+  }, ABOVE_FOLD_SELECTORS);
+  for (const box of boxes) {
+    check(
+      `${label}: ${box.selector} sits fully above the fold`,
+      box.found && box.visible && box.top >= 0 && box.bottom <= ABOVE_FOLD_PX,
+      box.found
+        ? `top=${String(Math.round(box.top))} bottom=${String(Math.round(box.bottom))} fold=${String(ABOVE_FOLD_PX)}`
+        : 'missing',
+    );
+  }
+  await page.screenshot({ path: `${OUT_DIR}/home-fold-${viewportName}.png` });
+}
+
 async function verifyHeroFinder(page, label) {
   const root = page.locator('[data-cb-finder]').first();
   if ((await root.count()) === 0) {
@@ -886,10 +968,7 @@ async function verifyViewport(context, viewportName) {
     makeOptions >= MAKE_OPTION_COUNT,
     `${String(makeOptions)} options`,
   );
-  check(
-    `${label}: the header search input is visible`,
-    await page.locator('[data-cb-header-input]').first().isVisible(),
-  );
+  await verifyHeaderAndFold(page, label, viewportName);
   const oosMeta = await page.evaluate(() => {
     const read = (name) => {
       const meta = document.querySelector(`meta[name="${name}"]`);
@@ -939,9 +1018,25 @@ async function verifyViewport(context, viewportName) {
   );
   await page.goto(storeUrl('/'), { waitUntil: 'domcontentloaded' });
 
-  // 5. Header search: type Hilux, open the dropdown, follow the first result.
+  // 5. Header search: tap the icon, type Hilux, open the dropdown, follow the
+  //    first result.
   const beforeSearch = watched.errors.length;
-  await page.locator('[data-cb-header-input]').first().fill('Hilux');
+  const searchInput = page.locator('[data-cb-header-input]').first();
+  await page.locator('[data-cb-header-search-toggle]').first().click();
+  const opened = await page.evaluate(() => {
+    const input = document.querySelector('[data-cb-header-input]');
+    const toggle = document.querySelector('[data-cb-header-search-toggle]');
+    return {
+      focused: input !== null && document.activeElement === input,
+      expanded: toggle === null ? 'missing' : toggle.getAttribute('aria-expanded'),
+    };
+  });
+  check(
+    `${label}: tapping the search icon opens and focuses the search box`,
+    (await searchInput.isVisible()) && opened.focused && opened.expanded === 'true',
+    `focused=${String(opened.focused)} aria-expanded=${String(opened.expanded)}`,
+  );
+  await searchInput.fill('Hilux');
   let searchWorked = false;
   let landedOn = '';
   try {
@@ -954,12 +1049,15 @@ async function verifyViewport(context, viewportName) {
       page.waitForURL(/\/search\?car=/, { timeout: 30000 }),
       page.locator('[data-cb-header-pick]').first().click(),
     ]);
-    searchWorked = /\/search\?car=/.test(page.url());
+    const landed = new URL(page.url());
+    // The newest Hilux ute ranks first for "Hilux"; a draft theme cookie never
+    // adds query parameters to the car link itself.
+    searchWorked = `${landed.pathname}${landed.search}` === FRONT_ONLY_CAR;
     landedOn = page.url();
   } catch (error) {
     check(`${label}: the header search opens a car page`, false, String(error));
   }
-  check(`${label}: the first search result lands on /search?car=`, searchWorked, landedOn);
+  check(`${label}: the first search result lands on ${FRONT_ONLY_CAR}`, searchWorked, landedOn);
   const searchErrors = splitErrors(watched, beforeSearch).real;
   check(
     `${label} header search: no console error or uncaught exception`,

@@ -14,7 +14,7 @@ import { mountBlade3d } from './blade-3d.ts';
 import { mountContact } from './contact.ts';
 import { mountFinder, showFinderStatus } from './finder.ts';
 import { findVehicles, listMakes, listModels, listYears } from './fitment.ts';
-import { mountHeaderSearch } from './header-search.ts';
+import { mountHeaderSearch, mountHeaderSearchToggle } from './header-search.ts';
 import { mountMakes } from './makes.ts';
 import { mountProductPage } from './product-page.ts';
 import type { CartAddResult, FitmentIndex, VehicleFitment } from './types.ts';
@@ -74,10 +74,11 @@ export function boot(): void {
     return;
   }
   const drawer = createCartDrawer();
-  // The 3D blade viewer and the contact form need no fitment index, so they
-  // mount before the index gate and work on the home page and the contact page.
+  // The 3D blade viewer, the contact form and the header search icon need no
+  // fitment index, so they mount before the index gate.
   const blade3d = mountBlade3d();
   mountContact();
+  mountHeaderSearchToggle();
 
   const api: ClickBladesApi = {
     findVehicles,

@@ -1,14 +1,23 @@
 {%- comment -%}
   Homepage hero and vehicle finder.
-  The three dropdowns, the step 3 generation list and the live search are
-  hydrated from assets/cb-fitment-index.json by assets/cb-app.js. Choosing a car
-  opens its own product page, so this card never grows past one screen.
+  On a phone the hero is one short headline, one proof line and the white
+  picker card, so make, model, year and Find My Blades all sit above the fold.
+  The lede, the proof list and the card title come back beside the card on a
+  wide screen. The three dropdowns and the step 3 generation list are hydrated
+  from assets/cb-fitment-index.json by assets/cb-app.js. Choosing a car opens
+  its own product page, so the card never grows past one screen. The chips sit
+  inside the finder root, under the guarantee line, so they fill the same
+  dropdowns without pushing the button down.
 {%- endcomment -%}
 <section class="cb-hero" id="find-your-car">
   <div class="cb-container cb-hero__inner">
     <div class="cb-hero__copy">
-      <p class="cb-eyebrow">{{ section.settings.eyebrow }}</p>
+      <p class="cb-eyebrow cb-hero__eyebrow">{{ section.settings.eyebrow }}</p>
       <h1 class="cb-hero__title">{{ section.settings.heading }}</h1>
+      <p class="cb-hero__quick">
+        <a class="cb-hero__how" href="#how-to-fit">{% render 'cb-icon', name: 'play' %}How it fits</a>
+        <span class="cb-hero__count">2,505 AU cars · Exact fit</span>
+      </p>
       <p class="cb-hero__lede">{{ section.settings.lede }}</p>
       <ul class="cb-hero__proof" role="list">
         <li>{% render 'cb-icon', name: 'check' %} 2,505 Australian vehicles covered, and counting</li>
@@ -17,39 +26,39 @@
       </ul>
     </div>
 
-    <div class="cb-finder-card" data-cb-finder data-cb-index-url="{{ 'cb-fitment-index.json' | asset_url }}">
-      <h2 class="cb-finder-card__title">Find Your Car</h2>
-      <p class="cb-finder-card__sub">Three taps and you are looking at the exact blades for your car.</p>
-      <form class="cb-finder" data-cb-finder-form novalidate>
-        <label class="cb-field">
-          <span class="cb-field__label">{{ 'fitment.make' | t }}</span>
-          <select data-cb-make data-cb-placeholder="{{ 'fitment.choose_make' | t }}" aria-label="{{ 'fitment.make' | t }}"></select>
-        </label>
-        <label class="cb-field">
-          <span class="cb-field__label">{{ 'fitment.model' | t }}</span>
-          <select data-cb-model data-cb-placeholder="{{ 'fitment.choose_model' | t }}" aria-label="{{ 'fitment.model' | t }}"></select>
-        </label>
-        <label class="cb-field">
-          <span class="cb-field__label">{{ 'fitment.year' | t }}</span>
-          <select data-cb-year data-cb-placeholder="{{ 'fitment.choose_year' | t }}" aria-label="{{ 'fitment.year' | t }}"></select>
-        </label>
-        <ul class="cb-finder__generations" data-cb-year-visual role="list" aria-label="Pick your exact model" hidden></ul>
-        <button class="cb-btn cb-btn--primary cb-finder__submit" type="submit">Find My Blades</button>
-      </form>
-
-      <div class="cb-finder__search">
-        <label class="cb-field cb-field--search">
-          <span class="cb-field__label">Or search your car</span>
-          <input
-            type="search"
-            data-cb-search
-            placeholder="Toyota Hilux 2019"
-            autocomplete="off"
-            aria-label="Search your car by make and model"
-          >
-        </label>
-        <ul class="cb-suggestions" data-cb-suggestions role="list" hidden></ul>
+    <div class="cb-hero__pick" data-cb-finder data-cb-index-url="{{ 'cb-fitment-index.json' | asset_url }}">
+      <div class="cb-finder-card cb-finder-card--hero">
+        <h2 class="cb-finder-card__title">Find Your Car</h2>
+        <p class="cb-finder-card__sub">Three taps and you are looking at the exact blades for your car.</p>
+        <form class="cb-finder" data-cb-finder-form novalidate>
+          <label class="cb-field">
+            <span class="cb-field__label cb-visually-hidden">{{ 'fitment.make' | t }}</span>
+            <select data-cb-make data-cb-placeholder="{{ 'fitment.choose_make' | t }}" aria-label="{{ 'fitment.make' | t }}">
+              <option value="">{{ 'fitment.choose_make' | t }}</option>
+            </select>
+          </label>
+          <label class="cb-field">
+            <span class="cb-field__label cb-visually-hidden">{{ 'fitment.model' | t }}</span>
+            <select data-cb-model data-cb-placeholder="{{ 'fitment.choose_model' | t }}" aria-label="{{ 'fitment.model' | t }}">
+              <option value="">{{ 'fitment.choose_model' | t }}</option>
+            </select>
+          </label>
+          <label class="cb-field">
+            <span class="cb-field__label cb-visually-hidden">{{ 'fitment.year' | t }}</span>
+            <select data-cb-year data-cb-placeholder="{{ 'fitment.choose_year' | t }}" aria-label="{{ 'fitment.year' | t }}">
+              <option value="">{{ 'fitment.choose_year' | t }}</option>
+            </select>
+          </label>
+          <ul class="cb-finder__generations" data-cb-year-visual role="list" aria-label="Pick your exact model" hidden></ul>
+          <button class="cb-btn cb-btn--primary cb-finder__submit" type="submit">Find My Blades</button>
+        </form>
+        <p class="cb-note cb-note--warn cb-finder__status" data-cb-status role="status" hidden></p>
+        <noscript>
+          <p class="cb-note">Turn on JavaScript, or <a class="cb-link" href="{{ routes.root_url }}pages/shop-by-make">browse by make</a>.</p>
+        </noscript>
       </div>
+
+      <p class="cb-hero__guarantee">{% render 'cb-icon', name: 'shield' %}Exact Fit Guaranteed or Your Money Back</p>
 
       <div class="cb-finder__chips">
         <p class="cb-finder__chips-label">Popular right now</p>
@@ -62,11 +71,6 @@
           <li><button type="button" class="cb-chip" data-cb-chip data-cb-make="Hyundai" data-cb-model="Tucson">Hyundai Tucson</button></li>
         </ul>
       </div>
-
-      <p class="cb-note cb-note--warn cb-finder__status" data-cb-status role="status" hidden></p>
-      <noscript>
-        <p class="cb-note">Turn on JavaScript, or <a class="cb-link" href="{{ routes.root_url }}pages/shop-by-make">browse by make</a>.</p>
-      </noscript>
     </div>
   </div>
 </section>
@@ -87,7 +91,7 @@
       "type": "text",
       "id": "heading",
       "label": "Heading",
-      "default": "Premium Wiper Blades for Australian Conditions"
+      "default": "Exact-Fit Wiper Blades for Australian Cars"
     },
     {
       "type": "textarea",

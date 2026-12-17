@@ -1,22 +1,34 @@
 {%- comment -%}
-  Click Blades header: announcement bar, wordmark, navigation, one car search
-  box and the cart button that opens the slide-over drawer. The search box and
+  Click Blades header: a one-line announcement bar, then one row with the menu
+  on the left, the wordmark in the middle and the search icon plus the cart
+  pill on the right. The search icon opens the car search row under the
+  header; it starts hidden in the markup so the page never shifts. The row and
   its dropdown are hydrated from assets/cb-fitment-index.json by
-  assets/cb-app.js; with JavaScript off it still submits to the search page.
-  The cart link still works without JavaScript, where it lands on the cart page.
+  assets/cb-app.js. The menu is a details element and the cart is a real link,
+  so both still work without JavaScript.
 {%- endcomment -%}
 <div class="cb-announce">
   <div class="cb-container cb-announce__inner">
     <ul class="cb-announce__list" role="list">
       <li class="cb-announce__item">Free Express AU Shipping</li>
       <li class="cb-announce__item">Exact Fit Guarantee</li>
-      <li class="cb-announce__item">Same-Day Dispatch</li>
+      <li class="cb-announce__item cb-announce__item--wide">Same-Day Dispatch</li>
     </ul>
   </div>
 </div>
 
 <header class="cb-header">
   <div class="cb-container cb-header__inner">
+    <details class="cb-header__mobile-menu">
+      <summary class="cb-header__mobile-summary">
+        {% render 'cb-icon', name: 'menu' %}
+        <span class="cb-visually-hidden">Menu</span>
+      </summary>
+      <nav class="cb-header__mobile-panel" aria-label="Main">
+        {% render 'cb-nav', menu: section.settings.menu %}
+      </nav>
+    </details>
+
     <a class="cb-header__brand" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }} home">
       <svg class="cb-header__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
         <path d="M5.5 25.5c5.5-13.5 23.5-13.5 29 0" fill="none" stroke="var(--cb-blue)" stroke-width="3.4" stroke-linecap="round"/>
@@ -33,37 +45,47 @@
       {% render 'cb-nav', menu: section.settings.menu %}
     </nav>
 
-    <details class="cb-header__mobile-menu">
-      <summary class="cb-header__mobile-summary">Menu</summary>
-      <nav class="cb-header__mobile-panel" aria-label="Main">
-        {% render 'cb-nav', menu: section.settings.menu %}
-      </nav>
-    </details>
-
-    <a class="cb-header__cart" href="{{ routes.cart_url }}" data-cb-drawer-open>
-      {% render 'cb-icon', name: 'cart' %}
-      <span class="cb-header__cart-label">Cart</span>
-      <span class="cb-header__count" data-cb-cart-count aria-label="{{ 'accessibility.cart_count' | t }}">{{ cart.item_count }}</span>
-    </a>
-  </div>
-
-  <div class="cb-container cb-header__searchrow">
-    <form class="cb-header__search" action="{{ routes.search_url }}" method="get" role="search" data-cb-header-search>
-      <label class="cb-visually-hidden" for="cb-header-search-input">Search your car by make, model or year</label>
-      <input
-        class="cb-header__search-input"
-        id="cb-header-search-input"
-        type="search"
-        name="q"
-        placeholder="Search your car, e.g. Toyota Hilux 2019"
-        autocomplete="off"
-        data-cb-header-input
+    <div class="cb-header__actions">
+      <button
+        class="cb-header__search-toggle"
+        type="button"
+        aria-label="Search your car"
+        aria-expanded="false"
+        aria-controls="cb-header-search-panel"
+        data-cb-header-search-toggle
       >
-      <button class="cb-header__search-button" type="submit" aria-label="Search">
         {% render 'cb-icon', name: 'search' %}
       </button>
-    </form>
-    <ul class="cb-header__results" data-cb-header-results role="list" hidden></ul>
+
+      <a class="cb-header__cart" href="{{ routes.cart_url }}" data-cb-drawer-open>
+        {% render 'cb-icon', name: 'cart' %}
+        <span class="cb-visually-hidden">Cart</span>
+        <span class="cb-header__count" data-cb-cart-count aria-label="{{ 'accessibility.cart_count' | t }}">{{ cart.item_count }}</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="cb-header__searchpanel" id="cb-header-search-panel" data-cb-header-search-panel hidden>
+    <div class="cb-container cb-header__searchrow">
+      <form class="cb-header__search" action="{{ routes.search_url }}" method="get" role="search" data-cb-header-search>
+        {% render 'cb-icon', name: 'search' %}
+        <label class="cb-visually-hidden" for="cb-header-search-input">Search your car by make, model or year</label>
+        <input
+          class="cb-header__search-input"
+          id="cb-header-search-input"
+          type="search"
+          name="q"
+          placeholder="Search your car, e.g. Toyota Hilux 2019"
+          autocomplete="off"
+          enterkeyhint="search"
+          data-cb-header-input
+        >
+        <button class="cb-header__search-close" type="button" aria-label="Close search" data-cb-header-search-close>
+          {% render 'cb-icon', name: 'close' %}
+        </button>
+      </form>
+      <ul class="cb-header__results" data-cb-header-results role="list" hidden></ul>
+    </div>
   </div>
 </header>
 

@@ -84,7 +84,9 @@ const PRESSABLE = [
   '.cb-thumb-tile',
   '.cb-tabs__tab',
   '.cb-header__cart',
-  '.cb-header__search-button',
+  '.cb-header__search-toggle',
+  '.cb-header__search-close',
+  '.cb-header__mobile-summary',
   '.cb-header-result',
   '.cb-generation',
   '.cb-makes__button',
@@ -157,7 +159,7 @@ test('every pressable control scales down on press and drops the tap flash', () 
 });
 
 test('popovers grow from their field and the video modal from its centre', () => {
-  for (const selector of ['.cb-header__results', '.cb-suggestions', '.cb-finder__generations']) {
+  for (const selector of ['.cb-header__results', '.cb-suggestions', '.cb-finder__generations', '.cb-header__searchpanel']) {
     const base = rulesFor(selector, (rule) => rule.parents.length === 0)
       .map((rule) => declarations(rule.body))
       .find((decls) => decls.has('transform-origin'));
