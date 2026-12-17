@@ -48,6 +48,20 @@ jobs:
       - name: Generated files match the source data
         run: git diff --exit-code -- assets/cb-fitment-index.json assets/cb-app.js docs
 
+      # Builds never run on the shared VPS, so a failed run hands back the files
+      # it generated. Download them, commit them, and the drift check goes green.
+      - name: Upload the generated files after a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-files
+          path: |
+            assets/cb-app.js
+            assets/cb-fitment-index.json
+            docs/
+          if-no-files-found: ignore
+          retention-days: 3
+
       - name: Install Shopify CLI
         run: npm install --global @shopify/cli@5
 

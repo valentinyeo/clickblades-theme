@@ -52,11 +52,11 @@ ten journeys on both sizes.
 
 | Journey | What must be true |
 | --- | --- |
-| Home page `/` | all 82 makes load in `[data-cb-make]`, the header search input is visible, `overflow-x: clip` on `html` and `body` is lifted before measuring, `document.scrollWidth` and `body.scrollWidth` are both `<= window.innerWidth`, every visible section, card, header, stage and footer box ends inside the screen, and no box scrolls sideways except `.cb-compare` and `.cb-sizes__scroll`, each only while its own box ends on screen |
+| Home page `/` | all 82 makes load in `[data-cb-make]`, `.cb-announce` is one line (`<= 44px` tall), `[data-cb-header-search-toggle]` is visible with `aria-expanded="false"` and `[data-cb-header-input]` is still hidden, on the phone the make, model and year selects and `.cb-finder__submit` each end at or above 660px with the page scrolled to the top, `overflow-x: clip` on `html` and `body` is lifted before measuring, `document.scrollWidth` and `body.scrollWidth` are both `<= window.innerWidth`, every visible section, card, header, stage and footer box ends inside the screen, and no box scrolls sideways except `.cb-compare` and `.cb-sizes__scroll`, each only while its own box ends on screen |
 | Hero finder, steps 1 to 3 | picking `Toyota` fills `[data-cb-model]`, picking `Hilux` makes `[data-cb-year-visual]` visible with four `[data-cb-generation]` rows, each a real `<a href="/search?car=...">`, the page carries no `[data-cb-result]`, and pressing the 2015-2026 Ute row lands on `/search?car=toyota-hilux-2015-2026-ute` |
 | Popular quick pick | pressing the Ford Ranger `[data-cb-chip]` sets `[data-cb-make]` to `Ford` and `[data-cb-model]` to `Ranger`, shows eight generation rows, stays on `/`, and a year shared by four Rangers narrows the list instead of opening one |
 | Finder submit | picking the 2019 `Hyundai i30` year opens `/search?car=hyundai-i30-2017-2026-pd-hatch`, and pressing `Find My Blades` on the single-generation `Alfa Romeo Giulia` opens `/search?car=alfa-romeo-giulia-2016-2023` |
-| Header search | typing `Hilux` opens `[data-cb-header-results]` with `[data-cb-header-pick]` rows, and the first row lands on `/search?car=...` |
+| Header search | tapping `[data-cb-header-search-toggle]` shows and focuses `[data-cb-header-input]` and sets `aria-expanded="true"`, typing `Hilux` opens `[data-cb-header-results]` with `[data-cb-header-pick]` rows, and the first row lands on `/search?car=toyota-hilux-2015-2026-ute` |
 | Front-only car `/search?car=toyota-hilux-2015-2026-ute` | `[data-cb-kit-title]` names the car, `.cb-vehicle-card` is visible, `[data-cb-diagram-row="rear"]` is **not** visible, no horizontal overflow, and `.cb-product__grid` has one column on the phone and two on the desktop |
 | Car photo | with a non-empty `<meta name="cb-car-images-key">`, `.cb-vehicle-card .cb-car-thumb img` finishes loading with `complete === true` and `naturalWidth > 0` before the car page screenshot is taken; with no key the run reports `SKIP` because the theme draws the silhouette instead |
 | Installation Video | pressing `[data-cb-video-open]` shows `[data-cb-video-modal]` with its three fitting steps, and `[data-cb-video-close]` hides it again |
@@ -91,7 +91,8 @@ uploaded even when the run fails:
 gh run download <run-id> --name verify-live-screenshots --dir .audit/verify-live
 ```
 
-The artifact holds seven files: `home-mobile-390.png`, `home-desktop-1440.png`,
+The artifact holds eight files: `home-mobile-390.png`, `home-fold-mobile-390.png` (the
+first phone screen, unscrolled), `home-desktop-1440.png`,
 `hilux-mobile-390.png`, `hilux-desktop-1440.png`, `cx5-mobile-390.png`,
 `cx5-desktop-1440.png` and `report.txt`. `report.txt` opens with the store URL and the
 theme that was asked for, then one `PASS`, `FAIL`, `SKIP` or `INFO` line per event. A
@@ -129,11 +130,12 @@ a scaffold that is not on the page.
 
 | Selector | Lives in | Proves |
 | --- | --- | --- |
+| `[data-cb-header-search-toggle]`, `[data-cb-header-search-panel]`, `[data-cb-header-search-close]` | `sections/cb-header.liquid`, `src/header-search.ts` | the search icon, the row it opens under the header (hidden until tapped) and its close button |
 | `[data-cb-header-search]`, `[data-cb-header-input]`, `[data-cb-header-results]`, `[data-cb-header-pick]` | `sections/cb-header.liquid`, `src/header-search.ts` | the car search on every page and the row it opens |
 | `[data-cb-cart-count]`, `[data-cb-drawer-open]` | `sections/cb-header.liquid`, `src/cart-drawer.ts` | the cart count and the slide-over cart |
 | `[data-cb-make]`, `[data-cb-model]`, `[data-cb-year]`, `[data-cb-status]`, `[data-cb-year-visual]` | `sections/cb-hero.liquid`, `src/finder.ts` | the make, model and year picker |
 | `[data-cb-makes]`, `[data-cb-makes-list]` | `sections/cb-makes-grid.liquid`, `src/makes.ts` | all 82 makes on the home page |
-| `[data-cb-search]`, `[data-cb-suggestions]` | `sections/cb-hero.liquid` | the in-hero search and its suggestions |
+| `[data-cb-search]`, `[data-cb-suggestions]` | `sections/cb-shop-by-make.liquid` | the Shop by Make page search and its suggestions; the home hero has none, the header icon is its search |
 | `[data-cb-car-preview-host]` | `sections/cb-product.liquid` | the car page, hidden until `?car=` resolves |
 | `[data-cb-product]`, `[data-cb-kit-title]`, `[data-cb-vehicle-card-title]` | `sections/cb-product.liquid`, `src/product-page.ts` | the page a car opens, its H1 and its vehicle card |
 | `[data-cb-kit-select]`, `[data-cb-kit-key]`, `[data-cb-add]`, `[data-cb-status]` | `sections/cb-product.liquid`, `src/product-page.ts` | the kit chooser, Add to cart and the message it prints |

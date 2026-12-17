@@ -128,6 +128,7 @@ canvas {
   color: var(--cb-surface);
   font-size: var(--cb-text-xs);
   letter-spacing: 0.02em;
+  line-height: 1.5;
 }
 
 .cb-announce__inner {
@@ -137,11 +138,15 @@ canvas {
   padding-bottom: var(--cb-space-2);
 }
 
+/* One line at every width: a phone drops the third item instead of wrapping it
+   onto an orphan second line. */
 .cb-announce__list {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
   gap: var(--cb-space-2) var(--cb-space-4);
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .cb-announce__item {
@@ -158,6 +163,12 @@ canvas {
   border-radius: var(--cb-radius-pill);
   background: var(--cb-yellow);
   margin-right: var(--cb-space-2);
+}
+
+@media (max-width: 639px) {
+  .cb-announce__item--wide {
+    display: none;
+  }
 }
 
 .cb-header {
@@ -246,16 +257,57 @@ canvas {
   }
 }
 
+.cb-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--cb-space-2);
+  flex: 0 0 auto;
+}
+
+.cb-header__search-toggle,
+.cb-header__search-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cb-radius-pill);
+  background: transparent;
+  color: var(--cb-blue);
+  cursor: pointer;
+}
+
+.cb-header__search-toggle .cb-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.cb-header__search-toggle[aria-expanded="true"] {
+  background: var(--cb-blue-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cb-header__search-toggle:hover,
+  .cb-header__search-close:hover {
+    background: var(--cb-blue-soft);
+  }
+}
+
+/* The cart is a pill with a brand-blue outline, the cart icon and the count. */
 .cb-header__cart {
   display: inline-flex;
   align-items: center;
   gap: var(--cb-space-2);
-  padding: var(--cb-space-2) var(--cb-space-4);
-  border: 1px solid var(--cb-border);
-  border-radius: var(--cb-radius-md);
-  font-size: var(--cb-text-sm);
-  font-weight: 600;
-  color: var(--cb-blue);
+  height: 44px;
+  padding: 0 var(--cb-space-4);
+  border: 1.5px solid var(--cb-blue);
+  border-radius: var(--cb-radius-pill);
+  font-size: var(--cb-text-md);
+  font-weight: 700;
+  color: var(--cb-ink);
   text-decoration: none;
   background: var(--cb-surface);
   cursor: pointer;
@@ -263,42 +315,44 @@ canvas {
 
 @media (hover: hover) and (pointer: fine) {
   .cb-header__cart:hover {
-    border-color: var(--cb-blue);
     background: var(--cb-blue-soft);
   }
 }
 
 .cb-header__count {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 var(--cb-space-1);
-  border-radius: var(--cb-radius-pill);
-  background: var(--cb-blue);
-  color: var(--cb-surface);
-  font-size: var(--cb-text-xs);
-  font-weight: 600;
-  line-height: 22px;
+  min-width: 1ch;
+  line-height: 1;
   text-align: center;
 }
 
 .cb-header__mobile-menu {
   display: none;
-  margin-left: auto;
 }
 
 .cb-header__mobile-summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: calc(-1 * var(--cb-space-2));
   list-style: none;
   cursor: pointer;
-  padding: var(--cb-space-2) var(--cb-space-3);
-  border: 1px solid var(--cb-border);
-  border-radius: var(--cb-radius-md);
-  font-size: var(--cb-text-sm);
-  font-weight: 600;
+  border-radius: var(--cb-radius-pill);
   color: var(--cb-blue);
+}
+
+.cb-header__mobile-summary .cb-icon {
+  width: 28px;
+  height: 28px;
 }
 
 .cb-header__mobile-summary::-webkit-details-marker {
   display: none;
+}
+
+.cb-header__mobile-menu[open] .cb-header__mobile-summary {
+  background: var(--cb-blue-soft);
 }
 
 .cb-header__mobile-panel {
@@ -582,6 +636,86 @@ canvas {
 
 .cb-hero__proof .cb-icon {
   color: var(--cb-blue);
+}
+
+/* The one proof line a phone shows in place of the lede and the list. */
+.cb-hero__quick {
+  display: none;
+}
+
+.cb-hero__how {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cb-space-1);
+  color: var(--cb-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cb-hero__how .cb-icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cb-hero__how:hover {
+    text-decoration: underline;
+  }
+}
+
+.cb-hero__count {
+  color: var(--cb-ink);
+  font-weight: 500;
+}
+
+/* The finder root: the white card, the guarantee line and the popular chips. */
+.cb-hero__pick {
+  display: grid;
+  gap: var(--cb-space-3);
+  min-width: 0;
+  scroll-margin-top: var(--cb-space-7);
+}
+
+.cb-hero__guarantee {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cb-space-2);
+  margin: 0;
+  color: var(--cb-ink);
+  font-size: var(--cb-text-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+.cb-hero__guarantee .cb-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--cb-blue);
+}
+
+.cb-hero__pick .cb-finder__chips {
+  margin-top: 0;
+}
+
+/* Hero dropdowns: 48px tall with the step name inside, no label above.
+   The make box carries the brand outline because it is the first tap. */
+.cb-finder-card--hero .cb-field select {
+  height: 48px;
+  padding: 0 var(--cb-space-4);
+  background-color: var(--cb-surface-alt);
+  font-weight: 500;
+}
+
+.cb-finder-card--hero .cb-field select[data-cb-make] {
+  border: 2px solid var(--cb-blue);
+  background-color: var(--cb-surface);
+  color: var(--cb-blue);
+  font-weight: 600;
+}
+
+.cb-finder-card--hero .cb-finder__submit {
+  min-height: 52px;
 }
 
 .cb-finder-card {
@@ -2106,6 +2240,7 @@ canvas {
    --------------------------------------------------------------------------- */
 
 /* The hidden attribute has to win over the display these blocks set. */
+.cb-header__searchpanel[hidden],
 .cb-header__results[hidden],
 .cb-finder__generations[hidden],
 .cb-car-preview[hidden],
@@ -2120,29 +2255,43 @@ html[data-cb-car-preview] .cb-faq-section {
   display: none;
 }
 
+/* The search row the header icon opens, right under the header bar. */
+.cb-header__searchpanel {
+  border-top: 1px solid var(--cb-border);
+  background: var(--cb-surface);
+}
+
 .cb-header__searchrow {
   position: relative;
   display: grid;
   gap: var(--cb-space-2);
+  padding-top: var(--cb-space-3);
   padding-bottom: var(--cb-space-3);
 }
 
+/* One border and one focus ring: the box owns the ring, the input inside it
+   draws none of its own. */
 .cb-header__search {
   display: flex;
   align-items: center;
   gap: var(--cb-space-2);
   width: 100%;
   max-width: 640px;
+  min-height: 48px;
   margin: 0 auto;
-  padding: var(--cb-space-1) var(--cb-space-1) var(--cb-space-1) var(--cb-space-4);
+  padding: 0 var(--cb-space-1) 0 var(--cb-space-4);
   background: var(--cb-surface);
-  border: 1px solid var(--cb-border);
+  border: 1.5px solid var(--cb-border);
   border-radius: var(--cb-radius-pill);
 }
 
 .cb-header__search:focus-within {
   border-color: var(--cb-blue);
   box-shadow: var(--cb-focus-ring);
+}
+
+.cb-header__search > .cb-icon {
+  color: var(--cb-muted);
 }
 
 .cb-header__search-input {
@@ -2156,33 +2305,16 @@ html[data-cb-car-preview] .cb-faq-section {
   color: var(--cb-ink);
 }
 
-.cb-header__search-input:focus {
+.cb-header__search-input:focus,
+.cb-header__search-input:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 
-.cb-header__search-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
+.cb-header__search-close {
   width: 40px;
   height: 40px;
-  border: 0;
-  border-radius: var(--cb-radius-pill);
-  background: var(--cb-blue);
-  color: var(--cb-surface);
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .cb-header__search-button:hover {
-    background: var(--cb-blue-dark);
-  }
-}
-
-.cb-header__search-button .cb-icon {
-  width: 18px;
-  height: 18px;
+  color: var(--cb-muted);
 }
 
 .cb-header__results {
@@ -2679,13 +2811,51 @@ html[data-cb-car-preview] .cb-faq-section {
    --------------------------------------------------------------------------- */
 
 @media (max-width: 1024px) {
+  /* A tablet keeps the text menu beside the search icon and the cart pill, so
+     the row tightens its gaps instead of wrapping. */
+  .cb-header__inner,
+  .cb-header__desktop .cb-nav {
+    gap: var(--cb-space-4);
+  }
+
   .cb-hero__inner {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--cb-space-5);
+    gap: var(--cb-space-4);
+  }
+
+  /* One column: a short centred headline, one proof line, then the picker.
+     The lede, the proof list and the card title wait for the wide layout. */
+  .cb-hero__copy {
+    text-align: center;
   }
 
   .cb-hero__title {
     max-width: 24ch;
+    margin: 0 auto var(--cb-space-2);
+  }
+
+  .cb-hero__eyebrow,
+  .cb-hero__lede,
+  .cb-hero__proof,
+  .cb-finder-card--hero .cb-finder-card__title,
+  .cb-finder-card--hero .cb-finder-card__sub {
+    display: none;
+  }
+
+  .cb-hero__quick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cb-space-1) var(--cb-space-4);
+    margin: 0;
+    font-size: var(--cb-text-sm);
+  }
+
+  .cb-hero__pick {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
   }
 
   .cb-product__grid,
@@ -2705,22 +2875,45 @@ html[data-cb-car-preview] .cb-faq-section {
 
   .cb-header__mobile-menu {
     display: block;
+    justify-self: start;
   }
 
   .cb-container {
     padding: 0 var(--cb-space-4);
   }
 
+  /* One row: menu on the left, the wordmark centred, search and cart right. */
   .cb-header__inner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
     gap: var(--cb-space-2);
-    min-height: 64px;
+    min-height: 56px;
+  }
+
+  .cb-header__brand {
+    justify-self: center;
+  }
+
+  .cb-header__actions {
+    justify-self: end;
+    gap: var(--cb-space-1);
+  }
+
+  .cb-header__search-toggle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .cb-header__cart {
+    height: 40px;
+    padding: 0 var(--cb-space-3);
   }
 
   .cb-header__mark {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
   }
 
   .cb-wordmark {
@@ -2732,12 +2925,12 @@ html[data-cb-car-preview] .cb-faq-section {
     text-align: center;
   }
 
-  .cb-announce__item + .cb-announce__item::before {
-    margin-right: 0;
+  .cb-announce__item {
+    gap: var(--cb-space-1);
   }
 
-  .cb-header__cart-label {
-    display: none;
+  .cb-announce__item + .cb-announce__item::before {
+    margin-right: 0;
   }
 
   .cb-title,
@@ -2748,11 +2941,13 @@ html[data-cb-car-preview] .cb-faq-section {
   }
 
   .cb-hero {
-    padding: var(--cb-space-6) 0;
+    padding: var(--cb-space-4) 0 var(--cb-space-6);
   }
 
   .cb-hero__title {
-    font-size: var(--cb-text-2xl);
+    font-size: var(--cb-text-xl);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
   }
 
   .cb-band {
@@ -2837,6 +3032,12 @@ html[data-cb-car-preview] .cb-faq-section {
  * 375-480px phones: a narrower car thumbnail leaves the long vehicle title and
  * the Exact Fit Guarantee badge room to wrap, instead of pushing past the edge.
  */
+@media (max-width: 374px) {
+  .cb-header__mark {
+    display: none;
+  }
+}
+
 @media (max-width: 480px) {
   .cb-vehicle-card {
     grid-template-columns: 84px minmax(0, 1fr);
@@ -3275,7 +3476,8 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-thumb-tile,
 .cb-tabs__tab,
 .cb-header__cart,
-.cb-header__search-button,
+.cb-header__search-toggle,
+.cb-header__search-close,
 .cb-header__mobile-summary,
 .cb-header-result,
 .cb-generation,
@@ -3306,7 +3508,8 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-thumb-tile:active,
 .cb-tabs__tab:active,
 .cb-header__cart:active,
-.cb-header__search-button:active,
+.cb-header__search-toggle:active,
+.cb-header__search-close:active,
 .cb-header__mobile-summary:active,
 .cb-line__step:active,
 .cb-drawer__close:active,
@@ -3327,7 +3530,8 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-header__results,
 .cb-suggestions,
 .cb-finder__generations,
-.cb-header__mobile-panel {
+.cb-header__mobile-panel,
+.cb-header__searchpanel {
   transform-origin: top center;
   transition:
     opacity var(--cb-duration-popover) var(--cb-ease-out),
@@ -3338,7 +3542,8 @@ html[data-cb-car-preview] .cb-faq-section {
   .cb-header__results,
   .cb-suggestions,
   .cb-finder__generations,
-  .cb-header__mobile-panel {
+  .cb-header__mobile-panel,
+  .cb-header__searchpanel {
     opacity: 0;
     transform: translateY(-4px) scale(0.98);
   }
@@ -3430,7 +3635,8 @@ html[data-cb-car-preview] .cb-faq-section {
   .cb-thumb-tile:active,
   .cb-tabs__tab:active,
   .cb-header__cart:active,
-  .cb-header__search-button:active,
+  .cb-header__search-toggle:active,
+  .cb-header__search-close:active,
   .cb-header__mobile-summary:active,
   .cb-line__step:active,
   .cb-drawer__close:active,
@@ -3447,6 +3653,7 @@ html[data-cb-car-preview] .cb-faq-section {
   .cb-suggestions,
   .cb-finder__generations,
   .cb-header__mobile-panel,
+  .cb-header__searchpanel,
   .cb-modal[open] {
     transition: opacity var(--cb-duration-popover) var(--cb-ease-out);
   }
@@ -3456,6 +3663,7 @@ html[data-cb-car-preview] .cb-faq-section {
     .cb-suggestions,
     .cb-finder__generations,
     .cb-header__mobile-panel,
+    .cb-header__searchpanel,
     .cb-modal[open] {
       transform: none;
     }

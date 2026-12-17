@@ -1,8 +1,9 @@
 /**
  * Header car search.
  *
- * The shop's header carries one search box. It matches every mapped vehicle in
- * the shipped fitment index on make, model, series, body and model year, shows
+ * The shop's header carries one search icon that opens one search box. The box
+ * matches every mapped vehicle in the shipped fitment index on make, model,
+ * series, body and model year, shows
  * the exact blade sizes before a click, and sends the shopper straight to that
  * car's live page. Before any products are imported that page is the search
  * template reading `?car=<fitment id>`, so the link never waits on catalogue
@@ -254,5 +255,51 @@ export function mountHeaderSearch(index: FitmentIndex): void {
       return;
     }
     close();
+  });
+}
+
+/**
+ * Mount the header search icon. The search row under the header starts hidden
+ * in the markup, so the page never shifts. The icon opens it and focuses the
+ * box in the same tap, which is what makes a phone raise its keyboard. The
+ * close button, Escape and a second tap on the icon put it away again. It
+ * needs no fitment index, so the row opens while the index is still loading.
+ */
+export function mountHeaderSearchToggle(): void {
+  const toggle = qs<HTMLButtonElement>('[data-cb-header-search-toggle]');
+  const panel = qs<HTMLElement>('[data-cb-header-search-panel]');
+  const input = qs<HTMLInputElement>('[data-cb-header-input]');
+  if (toggle === null || panel === null || input === null || toggle.dataset['cbMounted'] === 'true') {
+    return;
+  }
+  toggle.dataset['cbMounted'] = 'true';
+  const results = qs<HTMLElement>('[data-cb-header-results]');
+
+  const isOpen = (): boolean => !panel.hidden;
+
+  const setOpen = (open: boolean, returnFocus: boolean): void => {
+    show(panel, open);
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) {
+      input.focus();
+      return;
+    }
+    results?.replaceChildren();
+    show(results, false);
+    if (returnFocus) {
+      toggle.focus();
+    }
+  };
+
+  onClick(toggle, () => {
+    setOpen(!isOpen(), false);
+  });
+  onClick(qs<HTMLButtonElement>('[data-cb-header-search-close]', panel), () => {
+    setOpen(false, true);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isOpen()) {
+      setOpen(false, true);
+    }
   });
 }
