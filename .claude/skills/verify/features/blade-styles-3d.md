@@ -87,7 +87,8 @@ and, until a `.glb` is uploaded, the drawn blade with its note. A published
   `unbound-variant`. Do not "fix" that by inventing a variant id.
 - The viewer's fallback needs no network. Only a configured `.glb` loads the
   `<model-viewer>` module from unpkg, so the drawn blade works on a blocked CDN.
-- The drag is `touch-action: none` on the scene only. It never covers the page,
-  and `prefers-reduced-motion` removes the rotation transition.
+- The scene uses `touch-action: pan-y` with a single `activePointerId` guard in
+  `src/blade-3d.ts` so shoppers can scroll vertically past the 3D stage on phones, and
+  `prefers-reduced-motion` removes the rotation transition and skips `auto-rotate`.
 - The home page tabs are buttons with `role="tab"` and `aria-selected`; the
   bundle flips `aria-selected` and `cb-tabs__tab--active` together.

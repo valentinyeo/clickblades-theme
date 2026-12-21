@@ -32,6 +32,15 @@ body {
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-gutter: stable;
+}
+
+button,
+a,
+summary,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 img,
@@ -100,8 +109,8 @@ canvas {
 }
 
 :where(a, button, input, select, textarea, summary):focus-visible {
-  outline: none;
-  box-shadow: var(--cb-focus-ring);
+  outline: 2px solid var(--cb-blue-focus);
+  outline-offset: 2px;
   border-radius: var(--cb-radius-sm);
 }
 
@@ -563,6 +572,8 @@ canvas {
   color: var(--cb-blue);
   font-size: var(--cb-text-xs);
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cb-badge--warn {
@@ -772,6 +783,7 @@ canvas {
   box-shadow: var(--cb-shadow-md);
   max-height: 260px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .cb-suggestion {
@@ -848,6 +860,10 @@ canvas {
 
 .cb-band {
   padding: var(--cb-space-7) 0;
+}
+
+.cb-band[hidden] {
+  display: none;
 }
 
 .cb-band--surface {
@@ -1004,10 +1020,6 @@ canvas {
   color: var(--cb-muted);
 }
 
-.cb-list--tight li {
-  display: list-item;
-}
-
 .cb-list .cb-icon {
   color: var(--cb-blue);
   width: 18px;
@@ -1127,6 +1139,7 @@ canvas {
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   background: var(--cb-surface);
 }
 
@@ -1307,13 +1320,10 @@ canvas {
 
 /* FAQ */
 
-.cb-faq__inner {
-  max-width: 860px;
-}
-
 .cb-faq {
   display: grid;
   gap: var(--cb-space-2);
+  max-width: 860px;
 }
 
 .cb-faq__item {
@@ -1370,6 +1380,8 @@ canvas {
 .cb-drawer {
   position: fixed;
   inset: 0;
+  height: 100%;
+  height: 100dvh;
   z-index: 30;
   display: block;
 }
@@ -1416,7 +1428,8 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--cb-space-4) var(--cb-space-5);
+  gap: var(--cb-space-3);
+  padding: calc(var(--cb-space-4) + env(safe-area-inset-top, 0px)) var(--cb-space-5) var(--cb-space-4);
   border-bottom: 1px solid var(--cb-border);
 }
 
@@ -1429,13 +1442,21 @@ canvas {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--cb-border);
   border-radius: var(--cb-radius-md);
   background: var(--cb-surface);
   color: var(--cb-ink);
   cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cb-drawer__close:hover {
+    border-color: var(--cb-blue);
+    color: var(--cb-blue);
+  }
 }
 
 .cb-drawer__status {
@@ -1446,6 +1467,7 @@ canvas {
 .cb-drawer__body {
   flex: 1 1 auto;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--cb-space-4) var(--cb-space-5);
 }
 
@@ -1477,6 +1499,7 @@ canvas {
   font-size: var(--cb-text-sm);
   color: var(--cb-ink);
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .cb-line__variant {
@@ -1491,6 +1514,7 @@ canvas {
   gap: 2px;
   font-size: var(--cb-text-xs);
   color: var(--cb-muted);
+  overflow-wrap: anywhere;
 }
 
 .cb-line__qty {
@@ -1504,8 +1528,12 @@ canvas {
 }
 
 .cb-line__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 26px;
   height: 26px;
+  padding: 0;
   border: 0;
   border-radius: var(--cb-radius-sm);
   background: var(--cb-surface-alt);
@@ -1530,6 +1558,10 @@ canvas {
 }
 
 .cb-line__price {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  align-self: center;
   margin: 0;
   font-weight: 600;
   font-size: var(--cb-text-sm);
@@ -1537,8 +1569,11 @@ canvas {
 }
 
 .cb-line__remove {
-  grid-column: 1 / -1;
+  grid-column: 1;
+  grid-row: 2;
   justify-self: start;
+  align-self: center;
+  min-height: 32px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1592,6 +1627,10 @@ canvas {
   padding: var(--cb-space-6) 0 0;
 }
 
+.cb-breadcrumb {
+  margin-bottom: var(--cb-space-4);
+}
+
 .cb-breadcrumb ol {
   display: flex;
   flex-wrap: wrap;
@@ -1624,7 +1663,9 @@ canvas {
 .cb-product__title {
   margin: 0 0 var(--cb-space-2);
   font-size: var(--cb-text-2xl);
+  line-height: var(--cb-leading-tight);
   letter-spacing: -0.02em;
+  overflow-wrap: break-word;
 }
 
 .cb-product__rating {
@@ -1647,12 +1688,19 @@ canvas {
   align-items: start;
 }
 
-/* Column 1 of the car page: the stage card with its thumbnails under it. */
+/* Column 1 of the car page: the stage card with compact side thumbnails. */
 .cb-product__visual {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  align-items: start;
   align-content: start;
-  gap: var(--cb-space-4);
+  gap: var(--cb-space-3);
   min-width: 0;
+}
+
+.cb-product__intro,
+.cb-product__purchase {
+  display: contents;
 }
 
 .cb-product__image {
@@ -1683,16 +1731,33 @@ canvas {
   display: none;
 }
 
-.cb-bladediagram__bar {
-  fill: var(--cb-blue);
+.cb-bladediagram__beam {
+  fill: var(--cb-ink);
 }
 
-.cb-bladediagram__bar--soft {
-  fill: var(--cb-blue-focus);
+.cb-bladediagram__beam--passenger {
+  fill: var(--cb-blue-dark);
 }
 
-.cb-bladediagram__bar--rear {
-  fill: var(--cb-yellow-bottom);
+.cb-bladediagram__beam--rear {
+  fill: var(--cb-blue-dark);
+}
+
+.cb-bladediagram__edge {
+  fill: none;
+  stroke: var(--cb-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.cb-bladediagram__clip {
+  fill: var(--cb-blue-dark);
+  stroke: var(--cb-surface);
+  stroke-width: 1;
+}
+
+.cb-bladediagram__clip--rear {
+  fill: var(--cb-ink);
 }
 
 .cb-bladediagram__label {
@@ -1705,6 +1770,7 @@ canvas {
 .cb-bladediagram__value {
   font-family: var(--cb-font);
   font-size: 10px;
+  font-weight: 500;
   fill: var(--cb-muted);
 }
 
@@ -1809,7 +1875,8 @@ canvas {
 }
 
 .cb-kit-card__input:focus-visible + .cb-kit-card__body {
-  box-shadow: var(--cb-focus-ring);
+  outline: 2px solid var(--cb-blue-focus);
+  outline-offset: 2px;
 }
 
 .cb-kit-card__title {
@@ -1952,16 +2019,36 @@ canvas {
   font-size: var(--cb-text-xs);
 }
 
-/* The Sizes and SKUs table and the warehouse pick slip scroll inside this box on
-   a phone, so five columns never squeeze a header into "Posit / ion". */
+/* The Sizes and SKUs table, cart table and warehouse pick slip scroll inside
+   this box at every width, so long SKUs never break a card or squeeze headers. */
 .cb-sizes__scroll {
   max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.cb-sizes__scroll .cb-sizes {
+  width: auto;
+  min-width: 100%;
+  table-layout: auto;
+}
+
+.cb-sizes__scroll .cb-sizes th,
+.cb-sizes__scroll .cb-sizes td {
+  padding: var(--cb-space-2);
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .cb-adaptor__body {
   display: flex;
   align-items: center;
   gap: var(--cb-space-4);
+}
+
+.cb-adaptor__body > div {
+  min-width: 0;
 }
 
 .cb-adaptor__svg {
@@ -1974,6 +2061,11 @@ canvas {
   margin: 0;
   font-weight: 600;
   color: var(--cb-blue);
+  overflow-wrap: anywhere;
+}
+
+.cb-adaptor__body code {
+  overflow-wrap: anywhere;
 }
 
 .cb-video {
@@ -2109,6 +2201,10 @@ canvas {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--cb-muted);
+}
+
+.cb-cart-table tbody th {
+  overflow-wrap: anywhere;
 }
 
 .cb-cart-table__qty input {
@@ -2255,18 +2351,30 @@ html[data-cb-car-preview] .cb-faq-section {
   display: none;
 }
 
-/* The search row the header icon opens, right under the header bar. */
+/* The search row the header icon opens, overlaid cleanly under the header bar
+   so toggling search never jumps the page below. */
 .cb-header__searchpanel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 30;
   border-top: 1px solid var(--cb-border);
+  border-bottom: 1px solid var(--cb-border);
   background: var(--cb-surface);
+  box-shadow: var(--cb-shadow-md);
 }
 
 .cb-header__searchrow {
-  position: relative;
-  display: grid;
-  gap: var(--cb-space-2);
   padding-top: var(--cb-space-3);
   padding-bottom: var(--cb-space-3);
+}
+
+.cb-header__searchbox {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
 }
 
 /* One border and one focus ring: the box owns the ring, the input inside it
@@ -2276,9 +2384,7 @@ html[data-cb-car-preview] .cb-faq-section {
   align-items: center;
   gap: var(--cb-space-2);
   width: 100%;
-  max-width: 640px;
   min-height: 48px;
-  margin: 0 auto;
   padding: 0 var(--cb-space-1) 0 var(--cb-space-4);
   background: var(--cb-surface);
   border: 1.5px solid var(--cb-border);
@@ -2287,7 +2393,8 @@ html[data-cb-car-preview] .cb-faq-section {
 
 .cb-header__search:focus-within {
   border-color: var(--cb-blue);
-  box-shadow: var(--cb-focus-ring);
+  outline: 2px solid var(--cb-blue-focus);
+  outline-offset: 2px;
 }
 
 .cb-header__search > .cb-icon {
@@ -2321,11 +2428,9 @@ html[data-cb-car-preview] .cb-faq-section {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + var(--cb-space-1));
+  top: calc(100% + var(--cb-space-2));
   z-index: 30;
   width: 100%;
-  max-width: 640px;
-  margin: 0 auto;
   padding: var(--cb-space-1);
   background: var(--cb-surface);
   border: 1px solid var(--cb-border);
@@ -2333,6 +2438,7 @@ html[data-cb-car-preview] .cb-faq-section {
   box-shadow: var(--cb-shadow-lg);
   max-height: 420px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .cb-header-result {
@@ -2408,6 +2514,7 @@ html[data-cb-car-preview] .cb-faq-section {
   gap: var(--cb-space-2);
   max-height: 320px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-right: var(--cb-space-1);
 }
 
@@ -2461,6 +2568,7 @@ html[data-cb-car-preview] .cb-faq-section {
 /* Left column: the kit stage. */
 
 .cb-stage {
+  min-width: 0;
   padding: var(--cb-space-5);
   background: var(--cb-surface);
   border: 1px solid var(--cb-border);
@@ -2487,12 +2595,6 @@ html[data-cb-car-preview] .cb-faq-section {
   background: var(--cb-surface-alt);
 }
 
-.cb-stage__caption {
-  margin: var(--cb-space-3) 0 0;
-  font-size: var(--cb-text-xs);
-  color: var(--cb-muted);
-}
-
 .cb-stage__sizes {
   display: flex;
   flex-wrap: wrap;
@@ -2511,23 +2613,24 @@ html[data-cb-car-preview] .cb-faq-section {
 }
 
 .cb-stage__thumbs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: var(--cb-space-3);
-  margin-top: var(--cb-space-4);
+  margin-top: 0;
+  min-width: 0;
 }
 
 .cb-stage__thumb {
   display: grid;
   justify-items: center;
   gap: var(--cb-space-1);
+  min-width: 0;
 }
 
 .cb-thumb-tile {
   display: grid;
   place-items: center;
-  width: 84px;
-  height: 84px;
+  width: 72px;
+  height: 72px;
   padding: var(--cb-space-3);
   border: 1px solid var(--cb-border);
   border-radius: var(--cb-radius-md);
@@ -2577,9 +2680,13 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-thumb-label {
   font-size: var(--cb-text-xs);
   color: var(--cb-muted);
+  text-align: center;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
-/* Right column: vehicle card, price, trust box, kit chooser and specs. */
+/* Right column: vehicle card, price, kit chooser and specs. */
 
 .cb-vehicle-card {
   display: grid;
@@ -2611,27 +2718,17 @@ html[data-cb-car-preview] .cb-faq-section {
   color: var(--cb-ink);
 }
 
-.cb-vehicle-card__change {
-  font-size: var(--cb-text-xs);
-  color: var(--cb-blue);
-}
-
-.cb-vehicle-card__stock {
+.cb-vehicle-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cb-space-2);
   margin-top: var(--cb-space-1);
 }
 
-.cb-seal {
-  grid-column: 1 / -1;
-  justify-self: start;
-  margin: 0;
-  padding: var(--cb-space-1) var(--cb-space-3);
-  border-radius: var(--cb-radius-pill);
-  background: var(--cb-yellow);
-  color: var(--cb-ink);
+.cb-vehicle-card__change {
   font-size: var(--cb-text-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: var(--cb-blue);
 }
 
 .cb-price-row {
@@ -2667,30 +2764,6 @@ html[data-cb-car-preview] .cb-faq-section {
   margin: calc(var(--cb-space-2) * -1) 0 0;
   font-size: var(--cb-text-xs);
   color: var(--cb-muted);
-}
-
-.cb-trust-box {
-  display: grid;
-  gap: var(--cb-space-2);
-  padding: var(--cb-space-3) var(--cb-space-4);
-  border-radius: var(--cb-radius-md);
-  background: var(--cb-blue-soft);
-  color: var(--cb-blue-dark);
-  font-size: var(--cb-text-sm);
-  font-weight: 500;
-}
-
-.cb-trust-box li {
-  display: flex;
-  align-items: center;
-  gap: var(--cb-space-2);
-}
-
-.cb-trust-box .cb-icon {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-  color: var(--cb-blue);
 }
 
 .cb-kit-row {
@@ -2735,8 +2808,13 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-spec {
   display: grid;
   gap: 2px;
+  min-width: 0;
   font-size: var(--cb-text-xs);
   color: var(--cb-muted);
+}
+
+.cb-spec code {
+  overflow-wrap: anywhere;
 }
 
 .cb-spec__name {
@@ -2749,14 +2827,30 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-modal {
   max-width: 560px;
   width: calc(100% - var(--cb-space-6));
+  max-height: calc(100dvh - var(--cb-space-6));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0;
   border: 0;
   border-radius: var(--cb-radius-lg);
   box-shadow: var(--cb-shadow-lg);
+  opacity: 0;
+  transform: scale(0.95);
+  transform-origin: center;
+  transition:
+    opacity var(--cb-duration-exit) var(--cb-ease-out),
+    transform var(--cb-duration-exit) var(--cb-ease-out),
+    overlay var(--cb-duration-exit) allow-discrete,
+    display var(--cb-duration-exit) allow-discrete;
 }
 
 .cb-modal::backdrop {
   background: var(--cb-scrim);
+  opacity: 0;
+  transition:
+    opacity var(--cb-duration-exit) var(--cb-ease-out),
+    overlay var(--cb-duration-exit) allow-discrete,
+    display var(--cb-duration-exit) allow-discrete;
 }
 
 .cb-modal__panel {
@@ -2775,16 +2869,20 @@ html[data-cb-car-preview] .cb-faq-section {
 
 .cb-modal__title {
   margin: 0;
+  min-width: 0;
   font-size: var(--cb-text-xl);
   letter-spacing: -0.01em;
+  overflow-wrap: break-word;
 }
 
 .cb-modal__close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 1px solid var(--cb-border);
   border-radius: var(--cb-radius-pill);
   background: var(--cb-surface);
@@ -2863,6 +2961,56 @@ html[data-cb-car-preview] .cb-faq-section {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .cb-product__grid {
+    gap: var(--cb-space-4);
+  }
+
+  .cb-product__buy {
+    display: contents;
+  }
+
+  .cb-product__intro {
+    display: grid;
+    gap: var(--cb-space-3);
+    order: 1;
+    min-width: 0;
+  }
+
+  .cb-product__visual {
+    order: 2;
+    grid-template-columns: minmax(0, 1fr) 76px;
+    gap: var(--cb-space-2);
+    align-items: start;
+  }
+
+  .cb-stage__thumbs {
+    gap: var(--cb-space-2);
+  }
+
+  .cb-thumb-tile {
+    width: 56px;
+    height: 56px;
+    padding: var(--cb-space-2);
+  }
+
+  .cb-thumb-tile svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .cb-product__purchase {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cb-space-3);
+    order: 3;
+    min-width: 0;
+    background: var(--cb-surface);
+    border: 1px solid var(--cb-border);
+    border-radius: var(--cb-radius-lg);
+    padding: var(--cb-space-5);
+    box-shadow: var(--cb-shadow-md);
+  }
+
   .cb-footer__top {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2885,7 +3033,7 @@ html[data-cb-car-preview] .cb-faq-section {
   /* One row: menu on the left, the wordmark centred, search and cart right. */
   .cb-header__inner {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(44px, 1fr) auto minmax(max-content, 1fr);
     align-items: center;
     justify-content: space-between;
     gap: var(--cb-space-2);
@@ -2894,6 +3042,8 @@ html[data-cb-car-preview] .cb-faq-section {
 
   .cb-header__brand {
     justify-self: center;
+    min-width: 0;
+    white-space: nowrap;
   }
 
   .cb-header__actions {
@@ -2908,7 +3058,8 @@ html[data-cb-car-preview] .cb-faq-section {
 
   .cb-header__cart {
     height: 40px;
-    padding: 0 var(--cb-space-3);
+    gap: var(--cb-space-1);
+    padding: 0 var(--cb-space-2);
   }
 
   .cb-header__mark {
@@ -2954,9 +3105,14 @@ html[data-cb-car-preview] .cb-faq-section {
     padding: var(--cb-space-6) 0;
   }
 
+  .cb-product {
+    padding-top: var(--cb-space-4);
+  }
+
   .cb-finder-card,
   .cb-split__panel,
-  .cb-product__buy {
+  .cb-product__buy,
+  .cb-product__purchase {
     padding: var(--cb-space-4);
   }
 
@@ -2977,8 +3133,9 @@ html[data-cb-car-preview] .cb-faq-section {
   }
 
   .cb-stage,
+  .cb-stage__frame,
   .cb-vehicle-card {
-    padding: var(--cb-space-4);
+    padding: var(--cb-space-3);
   }
 
   .cb-header__results {
@@ -2987,27 +3144,6 @@ html[data-cb-car-preview] .cb-faq-section {
 
   .cb-compare__row {
     min-width: 620px;
-  }
-
-  .cb-sizes__scroll {
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  /* A cell holds a word such as "Passenger" or a SKU that has no break point a
-     reader wants, so the table keeps its columns and scrolls instead. */
-  .cb-sizes__scroll .cb-sizes {
-    width: auto;
-    min-width: 100%;
-    table-layout: auto;
-  }
-
-  .cb-sizes__scroll .cb-sizes th,
-  .cb-sizes__scroll .cb-sizes td {
-    padding: var(--cb-space-2);
-    white-space: nowrap;
-    overflow-wrap: normal;
   }
 
   .cb-cart-page__foot {
@@ -3029,10 +3165,10 @@ html[data-cb-car-preview] .cb-faq-section {
 }
 
 /*
- * 375-480px phones: a narrower car thumbnail leaves the long vehicle title and
- * the Exact Fit Guarantee badge room to wrap, instead of pushing past the edge.
+ * 375-390px phones: dropping the mark beside the wordmark leaves room for
+ * two- and three-digit cart counts beside search without clipping the row.
  */
-@media (max-width: 374px) {
+@media (max-width: 390px) {
   .cb-header__mark {
     display: none;
   }
@@ -3097,13 +3233,13 @@ html[data-cb-car-preview] .cb-faq-section {
   cursor: pointer;
 }
 
-.cb-bladerow__pill:focus-visible {
+.cb-bladerow__pill:not(.cb-bladerow__pill--active):focus-visible {
   border-color: var(--cb-blue-dark);
   background: var(--cb-blue-soft);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .cb-bladerow__pill:hover {
+  .cb-bladerow__pill:not(.cb-bladerow__pill--active):hover {
     border-color: var(--cb-blue-dark);
     background: var(--cb-blue-soft);
   }
@@ -3183,13 +3319,13 @@ html[data-cb-car-preview] .cb-faq-section {
   cursor: pointer;
 }
 
-.cb-tabs__tab:focus-visible {
+.cb-tabs__tab:not(.cb-tabs__tab--active):focus-visible {
   border-color: var(--cb-blue);
   background: var(--cb-blue-soft);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .cb-tabs__tab:hover {
+  .cb-tabs__tab:not(.cb-tabs__tab--active):hover {
     border-color: var(--cb-blue);
     background: var(--cb-blue-soft);
   }
@@ -3203,6 +3339,7 @@ html[data-cb-car-preview] .cb-faq-section {
 
 .cb-showcase3d__view {
   max-width: 640px;
+  min-height: clamp(240px, 55vw, 330px);
   margin: 0 auto;
 }
 
@@ -3250,7 +3387,7 @@ html[data-cb-car-preview] .cb-faq-section {
   max-width: 420px;
   aspect-ratio: 16 / 10;
   perspective: 900px;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -3479,9 +3616,7 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-header__search-toggle,
 .cb-header__search-close,
 .cb-header__mobile-summary,
-.cb-header-result,
 .cb-generation,
-.cb-suggestion,
 .cb-makes__button,
 .cb-kit-card__body,
 .cb-line__step,
@@ -3495,8 +3630,20 @@ html[data-cb-car-preview] .cb-faq-section {
     transform var(--cb-duration-press) var(--cb-ease-out),
     background-color var(--cb-duration-press) var(--cb-ease-out),
     border-color var(--cb-duration-press) var(--cb-ease-out),
-    color var(--cb-duration-press) var(--cb-ease-out),
-    box-shadow var(--cb-duration-press) var(--cb-ease-out);
+    color var(--cb-duration-press) var(--cb-ease-out);
+}
+
+/* Search result and suggestion rows highlight instantly on arrow keys or hover
+   without animating background-color. */
+.cb-header-result,
+.cb-suggestion {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    transform var(--cb-duration-press) var(--cb-ease-out),
+    color var(--cb-duration-press) var(--cb-ease-out);
 }
 
 /* Press feedback lands on pointer-down, so touch gets an answer the moment a
@@ -3505,7 +3652,7 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-btn:active:not(:disabled),
 .cb-chip:active,
 .cb-bladerow__pill:active,
-.cb-thumb-tile:active,
+.cb-thumb-tile:active:not(.cb-thumb-tile--active),
 .cb-tabs__tab:active,
 .cb-header__cart:active,
 .cb-header__search-toggle:active,
@@ -3542,23 +3689,35 @@ html[data-cb-car-preview] .cb-faq-section {
   .cb-header__results,
   .cb-suggestions,
   .cb-finder__generations,
-  .cb-header__mobile-panel,
-  .cb-header__searchpanel {
+  .cb-header__mobile-panel {
     opacity: 0;
     transform: translateY(-4px) scale(0.98);
+  }
+
+  .cb-header__searchpanel {
+    opacity: 0;
+    transform: translateY(-6px);
   }
 }
 
 /* The fitting video modal is not anchored to its trigger, so it stays centred. */
 .cb-modal[open] {
+  opacity: 1;
+  transform: scale(1);
   transform-origin: center;
   transition:
     opacity var(--cb-duration-popover) var(--cb-ease-out),
-    transform var(--cb-duration-popover) var(--cb-ease-out);
+    transform var(--cb-duration-popover) var(--cb-ease-out),
+    overlay var(--cb-duration-popover) allow-discrete,
+    display var(--cb-duration-popover) allow-discrete;
 }
 
 .cb-modal[open]::backdrop {
-  transition: opacity var(--cb-duration-popover) var(--cb-ease-out);
+  opacity: 1;
+  transition:
+    opacity var(--cb-duration-popover) var(--cb-ease-out),
+    overlay var(--cb-duration-popover) allow-discrete,
+    display var(--cb-duration-popover) allow-discrete;
 }
 
 @starting-style {
@@ -3623,16 +3782,42 @@ html[data-cb-car-preview] .cb-faq-section {
 
 /* Reduced motion keeps the fades and drops every move, scale and spin. */
 @media (prefers-reduced-motion: reduce) {
-  .cb-drawer__panel,
-  .cb-drawer--open .cb-drawer__panel,
   .cb-blade3d__rig {
     transition: none;
+  }
+
+  .cb-drawer__panel {
+    transform: none;
+    opacity: 0;
+    transition: opacity var(--cb-duration-exit) var(--cb-ease-out);
+  }
+
+  .cb-drawer--open .cb-drawer__panel {
+    transform: none;
+    opacity: 1;
+    transition: opacity var(--cb-duration-popover) var(--cb-ease-out);
+  }
+
+  .cb-modal {
+    transform: none;
+    transition:
+      opacity var(--cb-duration-exit) var(--cb-ease-out),
+      overlay var(--cb-duration-exit) allow-discrete,
+      display var(--cb-duration-exit) allow-discrete;
+  }
+
+  .cb-modal[open] {
+    transform: none;
+    transition:
+      opacity var(--cb-duration-popover) var(--cb-ease-out),
+      overlay var(--cb-duration-popover) allow-discrete,
+      display var(--cb-duration-popover) allow-discrete;
   }
 
   .cb-btn:active:not(:disabled),
   .cb-chip:active,
   .cb-bladerow__pill:active,
-  .cb-thumb-tile:active,
+  .cb-thumb-tile:active:not(.cb-thumb-tile--active),
   .cb-tabs__tab:active,
   .cb-header__cart:active,
   .cb-header__search-toggle:active,
@@ -3653,8 +3838,7 @@ html[data-cb-car-preview] .cb-faq-section {
   .cb-suggestions,
   .cb-finder__generations,
   .cb-header__mobile-panel,
-  .cb-header__searchpanel,
-  .cb-modal[open] {
+  .cb-header__searchpanel {
     transition: opacity var(--cb-duration-popover) var(--cb-ease-out);
   }
 

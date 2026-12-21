@@ -196,6 +196,7 @@ export function createCartDrawer(): CartController {
       .catch(() => undefined);
   };
 
+  let openFrame = 0;
   let closeTimer = 0;
 
   const open = (): void => {
@@ -203,11 +204,16 @@ export function createCartDrawer(): CartController {
       return;
     }
     window.clearTimeout(closeTimer);
+    window.cancelAnimationFrame(openFrame);
+    closeTimer = 0;
+    openFrame = 0;
     root.removeAttribute('hidden');
     root.setAttribute('aria-hidden', 'false');
     document.body.classList.add('cb-drawer-open');
     readCart();
-    window.requestAnimationFrame(() => {
+    void root.offsetWidth;
+    openFrame = window.requestAnimationFrame(() => {
+      openFrame = 0;
       root.classList.add('cb-drawer--open');
       const first = qs<HTMLElement>('[data-cb-drawer-close]', root);
       if (first !== null) {
@@ -220,10 +226,14 @@ export function createCartDrawer(): CartController {
     if (root === null) {
       return;
     }
+    window.cancelAnimationFrame(openFrame);
+    window.clearTimeout(closeTimer);
+    openFrame = 0;
     root.classList.remove('cb-drawer--open');
     root.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('cb-drawer-open');
     closeTimer = window.setTimeout(() => {
+      closeTimer = 0;
       root.setAttribute('hidden', '');
     }, 220);
     if (lastTrigger.element !== null) {

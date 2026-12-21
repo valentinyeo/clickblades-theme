@@ -15,11 +15,7 @@
     "cb-how-it-works": {
       "type": "cb-install-steps",
       "settings": {}
-    },
-    "cb-faq": {
-      "type": "cb-faq",
-      "settings": {}
     }
   },
-  "order": ["cb-product", "cb-search", "cb-contact", "cb-how-it-works", "cb-faq"]
+  "order": ["cb-product", "cb-search", "cb-contact", "cb-how-it-works"]
 }

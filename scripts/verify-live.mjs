@@ -1018,11 +1018,22 @@ async function verifyViewport(context, viewportName) {
   );
   await page.goto(storeUrl('/'), { waitUntil: 'domcontentloaded' });
 
-  // 5. Header search: tap the icon, type Hilux, open the dropdown, follow the
-  //    first result.
+  // 5. Header search: tap the icon, verify zero page jump, type Hilux, open the
+  //    dropdown, follow the first result.
   const beforeSearch = watched.errors.length;
   const searchInput = page.locator('[data-cb-header-input]').first();
+  const mainTopBefore = await page.evaluate(
+    () => document.querySelector('main')?.getBoundingClientRect().top ?? 0,
+  );
   await page.locator('[data-cb-header-search-toggle]').first().click();
+  const mainTopAfter = await page.evaluate(
+    () => document.querySelector('main')?.getBoundingClientRect().top ?? 0,
+  );
+  check(
+    `${label}: opening the header search overlay causes 0px page jump`,
+    Math.abs(mainTopAfter - mainTopBefore) < 1,
+    `before=${String(Math.round(mainTopBefore))} after=${String(Math.round(mainTopAfter))}`,
+  );
   const opened = await page.evaluate(() => {
     const input = document.querySelector('[data-cb-header-input]');
     const toggle = document.querySelector('[data-cb-header-search-toggle]');
@@ -1093,6 +1104,69 @@ async function verifyViewport(context, viewportName) {
     columns === expectedColumns,
     `${String(columns)} columns`,
   );
+  const driverBladePath = await page.evaluate(
+    () => document.querySelector('[data-cb-diagram-beam="driver"]')?.getAttribute('d') ?? '',
+  );
+  check(
+    `${label}: the curved beam wiper blade SVG draws the driver blade`,
+    driverBladePath.includes('Q'),
+    driverBladePath === '' ? 'missing path' : `${String(driverBladePath.length)} chars`,
+  );
+  const visibleFaqs = await page.evaluate(() =>
+    [...document.querySelectorAll('.cb-faq')].filter((el) => {
+      const style = getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
+    }).length,
+  );
+  check(
+    `${label}: the live car page shows exactly one FAQ section`,
+    visibleFaqs === 1,
+    `${String(visibleFaqs)} visible`,
+  );
+  if (viewportName === 'mobile-390') {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const productFold = await page.evaluate(() => {
+      const box = (selector) => {
+        const el = document.querySelector(selector);
+        if (!(el instanceof HTMLElement)) {
+          return null;
+        }
+        const rect = el.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom, height: rect.height };
+      };
+      return {
+        card: box('.cb-vehicle-card'),
+        title: box('[data-cb-kit-title]'),
+        visual: box('.cb-product__visual'),
+        purchase: box('.cb-product__purchase'),
+      };
+    });
+    check(
+      `${label}: the mobile car card sits above the fold`,
+      productFold.card !== null && productFold.card.top >= 0 && productFold.card.bottom <= ABOVE_FOLD_PX,
+      productFold.card === null
+        ? 'missing'
+        : `top=${String(Math.round(productFold.card.top))} bottom=${String(Math.round(productFold.card.bottom))} fold=${String(ABOVE_FOLD_PX)}`,
+    );
+    check(
+      `${label}: the mobile product H1 sits above the fold`,
+      productFold.title !== null && productFold.title.top >= 0 && productFold.title.bottom <= ABOVE_FOLD_PX,
+      productFold.title === null
+        ? 'missing'
+        : `top=${String(Math.round(productFold.title.top))} bottom=${String(Math.round(productFold.title.bottom))} fold=${String(ABOVE_FOLD_PX)}`,
+    );
+    check(
+      `${label}: mobile product order is Car Card -> H1 -> Stage -> Purchase`,
+      productFold.card !== null &&
+        productFold.title !== null &&
+        productFold.visual !== null &&
+        productFold.purchase !== null &&
+        productFold.card.top < productFold.title.top &&
+        productFold.title.top < productFold.visual.top &&
+        productFold.visual.top < productFold.purchase.top,
+      `card=${String(Math.round(productFold.card?.top ?? -1))} title=${String(Math.round(productFold.title?.top ?? -1))} visual=${String(Math.round(productFold.visual?.top ?? -1))} purchase=${String(Math.round(productFold.purchase?.top ?? -1))}`,
+    );
+  }
   await verifyCarPhoto(page, label);
   await verifyInstallationVideo(page, label);
 

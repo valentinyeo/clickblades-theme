@@ -777,6 +777,9 @@
     }
     element.toggleAttribute("hidden", !visible);
   }
+  function prefersReducedMotion() {
+    return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
 
   // src/cart-drawer.ts
   function isRecord(value) {
@@ -917,17 +920,23 @@
         }
       }).catch(() => void 0);
     };
+    let openFrame = 0;
     let closeTimer = 0;
     const open = () => {
       if (root === null) {
         return;
       }
       window.clearTimeout(closeTimer);
+      window.cancelAnimationFrame(openFrame);
+      closeTimer = 0;
+      openFrame = 0;
       root.removeAttribute("hidden");
       root.setAttribute("aria-hidden", "false");
       document.body.classList.add("cb-drawer-open");
       readCart();
-      window.requestAnimationFrame(() => {
+      void root.offsetWidth;
+      openFrame = window.requestAnimationFrame(() => {
+        openFrame = 0;
         root.classList.add("cb-drawer--open");
         const first = qs("[data-cb-drawer-close]", root);
         if (first !== null) {
@@ -939,10 +948,14 @@
       if (root === null) {
         return;
       }
+      window.cancelAnimationFrame(openFrame);
+      window.clearTimeout(closeTimer);
+      openFrame = 0;
       root.classList.remove("cb-drawer--open");
       root.setAttribute("aria-hidden", "true");
       document.body.classList.remove("cb-drawer-open");
       closeTimer = window.setTimeout(() => {
+        closeTimer = 0;
         root.setAttribute("hidden", "");
       }, 220);
       if (lastTrigger.element !== null) {
@@ -1144,21 +1157,24 @@
   function makeDraggable(scene, rig) {
     let rotateX = START_X;
     let rotateY = START_Y;
-    let dragging = false;
+    let activePointerId = null;
     let lastX = 0;
     let lastY = 0;
     const paint = () => {
       rig.style.transform = `rotateX(${String(rotateX)}deg) rotateY(${String(rotateY)}deg)`;
     };
     scene.addEventListener("pointerdown", (event) => {
-      dragging = true;
+      if (activePointerId !== null) {
+        return;
+      }
+      activePointerId = event.pointerId;
       lastX = event.clientX;
       lastY = event.clientY;
       scene.classList.add("is-dragging");
       scene.setPointerCapture(event.pointerId);
     });
     scene.addEventListener("pointermove", (event) => {
-      if (!dragging) {
+      if (activePointerId !== event.pointerId) {
         return;
       }
       rotateY = clamp(rotateY + (event.clientX - lastX) * 0.45, -LIMIT_Y, LIMIT_Y);
@@ -1167,8 +1183,11 @@
       lastY = event.clientY;
       paint();
     });
-    const release = () => {
-      dragging = false;
+    const release = (event) => {
+      if (activePointerId !== event.pointerId) {
+        return;
+      }
+      activePointerId = null;
       scene.classList.remove("is-dragging");
     };
     scene.addEventListener("pointerup", release);
@@ -1221,7 +1240,9 @@
     viewer.setAttribute("src", url);
     viewer.setAttribute("alt", `Interactive 3D ${bladeLabel(blade3dVariant(choice))}`);
     viewer.setAttribute("camera-controls", "");
-    viewer.setAttribute("auto-rotate", "");
+    if (!prefersReducedMotion()) {
+      viewer.setAttribute("auto-rotate", "");
+    }
     viewer.setAttribute("touch-action", "pan-y");
     viewer.setAttribute("shadow-intensity", "1");
     viewer.setAttribute("loading", "lazy");
@@ -1794,7 +1815,7 @@
           return;
         }
         renderGenerations(choice.vehicles);
-        yearVisual?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        yearVisual?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "nearest" });
       });
       const choose = (makeName, modelName) => {
         if (!makes.includes(makeName)) {
@@ -1849,13 +1870,13 @@
           search.value = "";
           hideList();
           choose(button.dataset["cbMakePick"] ?? "", button.dataset["cbModelPick"] ?? "");
-          yearVisual?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          yearVisual?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "nearest" });
         });
       }
       for (const chip of qsa("[data-cb-chip]", root)) {
         onClick(chip, () => {
           choose(chip.dataset["cbMake"] ?? "", chip.dataset["cbModel"] ?? "");
-          yearVisual?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          yearVisual?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "nearest" });
         });
       }
       document.addEventListener(FIND_MAKE_EVENT, (event) => {
@@ -1869,7 +1890,7 @@
         const makeName = Reflect.get(detail, "make");
         const modelName = Reflect.get(detail, "model");
         choose(typeof makeName === "string" ? makeName : "", typeof modelName === "string" ? modelName : "");
-        root.scrollIntoView({ behavior: "smooth", block: "start" });
+        root.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
       });
       if (root.dataset["cbReadParams"] === "true") {
         const params = new URLSearchParams(window.location.search);
@@ -2126,8 +2147,9 @@
         continue;
       }
       list.replaceChildren(
-        ...makes.map(
-          (makeName) => make("li", {
+        ...makes.map((makeName) => {
+          const countForMake = modelCount.get(makeName) ?? 0;
+          return make("li", {
             class: "cb-makes__item",
             children: [
               make("button", {
@@ -2137,13 +2159,13 @@
                   make("span", { class: "cb-makes__name", text: makeName }),
                   make("span", {
                     class: "cb-makes__meta",
-                    text: `${String(modelCount.get(makeName) ?? 0)} models`
+                    text: `${String(countForMake)} ${countForMake === 1 ? "model" : "models"}`
                   })
                 ]
               })
             ]
-          })
-        )
+          });
+        })
       );
       show(list, true);
     }
@@ -2308,9 +2330,32 @@
   }
   var DIAGRAM_ROWS = { driver: 0, passenger: 1, rear: 2 };
   var DIAGRAM_MAX_IN = 28;
-  var DIAGRAM_WIDTH = 300;
+  var DIAGRAM_WIDTH = 292;
+  var DIAGRAM_ORIGIN_X = 4;
+  var DIAGRAM_BASE_Y = 34;
   var DIAGRAM_VIEWBOX_FRONT_ONLY = "0 0 300 105";
   var DIAGRAM_VIEWBOX_WITH_REAR = "0 0 300 150";
+  function bladeCurveGeometry(sizeIn, isRear) {
+    const width = sizeIn <= 0 ? 0 : Math.max(48, Math.round(Math.min(1, sizeIn / DIAGRAM_MAX_IN) * DIAGRAM_WIDTH));
+    const x0 = DIAGRAM_ORIGIN_X;
+    const x1 = x0 + width;
+    const xm = Math.round((x0 + x1) / 2 * 10) / 10;
+    const arch = Math.max(4, Math.min(8, Math.round(width * 0.032)));
+    const topControlY = DIAGRAM_BASE_Y - arch - 4;
+    const bottomControlY = DIAGRAM_BASE_Y - arch + 1;
+    const edgeControlY = DIAGRAM_BASE_Y - arch + 3;
+    const peakY = (DIAGRAM_BASE_Y + topControlY) / 2;
+    const clipWidth = isRear ? 20 : 26;
+    const clipHeight = isRear ? 6 : 7;
+    return {
+      beamPath: width <= 0 ? "" : `M ${String(x0)} ${String(DIAGRAM_BASE_Y)} Q ${String(xm)} ${String(topControlY)} ${String(x1)} ${String(DIAGRAM_BASE_Y)} L ${String(x1 - 2)} ${String(DIAGRAM_BASE_Y + 3)} Q ${String(xm)} ${String(bottomControlY)} ${String(x0 + 2)} ${String(DIAGRAM_BASE_Y + 3)} Z`,
+      edgePath: width <= 0 ? "" : `M ${String(x0 + 3)} ${String(DIAGRAM_BASE_Y + 4)} Q ${String(xm)} ${String(edgeControlY)} ${String(x1 - 3)} ${String(DIAGRAM_BASE_Y + 4)}`,
+      clipX: Math.round((xm - clipWidth / 2) * 10) / 10,
+      clipY: Math.round((peakY - 5) * 10) / 10,
+      clipWidth,
+      clipHeight
+    };
+  }
   function renderDiagram(view) {
     const diagram = qs("[data-cb-product] .cb-bladediagram");
     const line = (position) => {
@@ -2338,8 +2383,16 @@
       }
       group.removeAttribute("hidden");
       group.style.display = "";
-      const width = row.sizeIn <= 0 ? 0 : Math.round(Math.min(1, row.sizeIn / DIAGRAM_MAX_IN) * DIAGRAM_WIDTH);
-      group.querySelector("[data-cb-diagram-bar]")?.setAttribute("width", String(width));
+      const curve = bladeCurveGeometry(row.sizeIn, name === "rear");
+      group.querySelector("[data-cb-diagram-beam]")?.setAttribute("d", curve.beamPath);
+      group.querySelector("[data-cb-diagram-edge]")?.setAttribute("d", curve.edgePath);
+      const clip = group.querySelector("[data-cb-diagram-clip]");
+      if (clip !== null) {
+        clip.setAttribute("x", String(curve.clipX));
+        clip.setAttribute("y", String(curve.clipY));
+        clip.setAttribute("width", String(curve.clipWidth));
+        clip.setAttribute("height", String(curve.clipHeight));
+      }
       const label = group.querySelector("[data-cb-diagram-label]");
       if (label !== null) {
         label.textContent = row.label;
@@ -2544,8 +2597,10 @@
         index.vehicles.filter((vehicle) => vehicle.make === view.vehicle.make && vehicle.model !== view.vehicle.model).map((vehicle) => vehicle.model)
       )
     ].sort((a, b) => a.localeCompare(b));
+    const band = qs("[data-cb-related-band]") ?? list.closest(".cb-band");
     if (models.length === 0) {
       show(list, false);
+      show(band, false);
       return;
     }
     list.replaceChildren(
@@ -2564,6 +2619,7 @@
       )
     );
     show(list, true);
+    show(band, true);
   }
   function renderVehicleName(view) {
     for (const node of qsa("[data-cb-vehicle-name]")) {
@@ -2694,6 +2750,7 @@
     if (resolution.matchedRequest) {
       show(host, true);
       show(searchSection, false);
+      show(qs(".cb-faq-section"), false);
       document.documentElement.dataset["cbCarPreview"] = vehicle.id;
     }
     const title = qs("[data-cb-kit-title]");

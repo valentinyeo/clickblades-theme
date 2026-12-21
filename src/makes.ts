@@ -42,8 +42,9 @@ export function mountMakes(index: FitmentIndex): void {
     }
 
     list.replaceChildren(
-      ...makes.map((makeName) =>
-        make('li', {
+      ...makes.map((makeName) => {
+        const countForMake = modelCount.get(makeName) ?? 0;
+        return make('li', {
           class: 'cb-makes__item',
           children: [
             make('button', {
@@ -53,13 +54,13 @@ export function mountMakes(index: FitmentIndex): void {
                 make('span', { class: 'cb-makes__name', text: makeName }),
                 make('span', {
                   class: 'cb-makes__meta',
-                  text: `${String(modelCount.get(makeName) ?? 0)} models`,
+                  text: `${String(countForMake)} ${countForMake === 1 ? 'model' : 'models'}`,
                 }),
               ],
             }),
           ],
-        }),
-      ),
+        });
+      }),
     );
     show(list, true);
   }

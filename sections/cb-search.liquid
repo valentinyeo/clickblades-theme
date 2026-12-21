@@ -19,7 +19,7 @@
       {%- if search.results_count == 0 -%}
         <p class="cb-note">No results for “{{ search.terms | escape }}”. Try your car make and model, or <a class="cb-link" href="{{ routes.root_url }}pages/shop-by-make">use the finder</a>.</p>
       {%- else -%}
-        <p class="cb-note">{{ search.results_count }} results for “{{ search.terms | escape }}”.</p>
+        <p class="cb-note">{{ search.results_count }} {% if search.results_count == 1 %}result{% else %}results{% endif %} for “{{ search.terms | escape }}”.</p>
         <ul class="cb-cards cb-cards--four" role="list">
           {%- for item in search.results limit: 48 -%}
             <li class="cb-card">

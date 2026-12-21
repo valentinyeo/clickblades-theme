@@ -53,6 +53,9 @@
     "staff_check": "Adaptor to be confirmed by our team",
     "fits_vehicle": "Fits vehicle"
   },
+  "collection": {
+    "empty": "No products in this collection yet."
+  },
   "products": {
     "add_to_cart": "Add to cart",
     "sold_out": "Sold out",

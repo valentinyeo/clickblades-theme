@@ -13,7 +13,7 @@
       <h2 class="cb-modal__title" id="cb-video-modal-title" data-cb-fitting-title>
         Fitting guide{% if vehicle_name != blank %} for {{ vehicle_name }}{% endif %}
       </h2>
-      <button class="cb-modal__close" type="button" data-cb-video-close aria-label="Close fitting guide">×</button>
+      <button class="cb-modal__close" type="button" data-cb-video-close aria-label="Close fitting guide">{% render 'cb-icon', name: 'close' %}</button>
     </div>
 
     <div class="cb-video__slot cb-modal__video" data-cb-video>
