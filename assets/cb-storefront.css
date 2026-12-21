@@ -1616,10 +1616,14 @@ canvas {
 
 .cb-product__head {
   margin: var(--cb-space-4) 0 var(--cb-space-5);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cb-product__title {
   margin: 0 0 var(--cb-space-2);
+  min-width: 0;
+  max-width: 100%;
   font-size: var(--cb-text-2xl);
   line-height: var(--cb-leading-tight);
   letter-spacing: -0.02em;
@@ -1644,6 +1648,8 @@ canvas {
   grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
   gap: var(--cb-space-6);
   align-items: start;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Column 1 of the car page: the stage card with compact side thumbnails. */
@@ -1654,6 +1660,7 @@ canvas {
   align-content: start;
   gap: var(--cb-space-3);
   min-width: 0;
+  max-width: 100%;
 }
 
 .cb-product__intro,
@@ -1689,16 +1696,10 @@ canvas {
   display: none;
 }
 
-.cb-bladediagram__beam {
-  fill: var(--cb-ink);
-}
-
-.cb-bladediagram__beam--passenger {
-  fill: var(--cb-blue-dark);
-}
-
+.cb-bladediagram__beam,
+.cb-bladediagram__beam--passenger,
 .cb-bladediagram__beam--rear {
-  fill: var(--cb-blue-dark);
+  fill: var(--cb-ink);
 }
 
 .cb-bladediagram__edge {
@@ -1708,14 +1709,47 @@ canvas {
   stroke-linecap: round;
 }
 
+/* One graphite clip style across Driver, Passenger and Rear. */
 .cb-bladediagram__clip {
-  fill: var(--cb-blue-dark);
+  fill: var(--cb-ink);
   stroke: var(--cb-surface);
   stroke-width: 1;
 }
 
-.cb-bladediagram__clip--rear {
-  fill: var(--cb-ink);
+.cb-bladediagram-photos {
+  display: grid;
+  gap: var(--cb-space-4);
+}
+
+.cb-bladediagram-photos[hidden] {
+  display: none;
+}
+
+.cb-bladediagram-photos__row {
+  display: grid;
+  gap: var(--cb-space-2);
+}
+
+.cb-bladediagram-photos__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cb-space-2);
+}
+
+.cb-bladediagram-photos .cb-bladediagram__label {
+  color: var(--cb-ink);
+}
+
+.cb-bladediagram-photos .cb-bladediagram__value {
+  color: var(--cb-muted);
+}
+
+.cb-bladediagram__photo {
+  display: block;
+  height: auto;
+  margin-inline: auto;
+  max-width: 100%;
 }
 
 .cb-bladediagram__label {
@@ -2514,6 +2548,7 @@ html[data-cb-car-preview] .cb-faq-section {
 
 .cb-stage {
   min-width: 0;
+  max-width: 100%;
   padding: var(--cb-space-5);
   background: var(--cb-surface);
   border: 1px solid var(--cb-border);
@@ -2918,6 +2953,7 @@ html[data-cb-car-preview] .cb-faq-section {
     gap: var(--cb-space-3);
     order: 1;
     min-width: 0;
+    max-width: 100%;
   }
 
   .cb-product__visual {
@@ -3119,6 +3155,13 @@ html[data-cb-car-preview] .cb-faq-section {
 }
 
 @media (max-width: 480px) {
+  .cb-product__head,
+  .cb-product__title {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
   .cb-vehicle-card {
     grid-template-columns: 84px minmax(0, 1fr);
     padding: var(--cb-space-3);

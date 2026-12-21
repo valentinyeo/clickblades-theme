@@ -25,7 +25,15 @@ import {
   parseBladeStyle,
   pickSlipStyleLine,
 } from '../src/kit.ts';
-import { kitVariantFor, resolveKitCartPayload } from '../src/product-page.ts';
+import {
+  bladeCurveGeometry,
+  bladePhotoWidthPercent,
+  diagramLinesForKit,
+  kitVariantFor,
+  parseBladePhotoUrls,
+  resolveKitCartPayload,
+  selectBladePhotoUrl,
+} from '../src/product-page.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -237,6 +245,138 @@ test('the drawn blade names the variant the choice asks for', () => {
   assert.equal(blade3dVariant({ style: 'standard', kitKey: 'front' }), 'standard');
   assert.equal(blade3dVariant({ style: 'spray', kitKey: 'front-rear' }), 'spray');
   assert.equal(blade3dVariant({ style: 'spray', kitKey: 'rear' }), 'rear');
+});
+
+// ---------------------------------------------------------------------------
+// Blade diagram, kit filtering and optional blade photos
+// ---------------------------------------------------------------------------
+
+test('every blade silhouette centres on the 300px viewBox', () => {
+  for (const sizeIn of [14, 16, 26, 28]) {
+    for (const isRear of [false, true]) {
+      const curve = bladeCurveGeometry(sizeIn, isRear);
+      const beam = /^M ([\d.]+) 34 Q 150 [\d.]+ ([\d.]+) 34/.exec(curve.beamPath);
+      assert.ok(beam !== null, `${String(sizeIn)}in blade has no curve`);
+      assert.equal((Number(beam[1]) + Number(beam[2])) / 2, 150);
+      assert.match(curve.edgePath, / Q 150 /);
+      assert.equal(curve.clipX + curve.clipWidth / 2, 150);
+    }
+  }
+});
+
+test('diagramLinesForKit filters the diagram rows by the selected kit', () => {
+  const index = decodeIndex(JSON.parse(read('assets/cb-fitment-index.json')));
+  const cx5 = index.vehicles.find((vehicle) => vehicle.id === 'mazda-cx-5-2017-2026-kf');
+  assert.ok(cx5 !== undefined, 'the CX-5 with a rear wiper is missing');
+  assert.notEqual(cx5.rear, null);
+  const view = buildKitView(index, cx5, 'standard');
+
+  const front = diagramLinesForKit(view, 'front');
+  assert.deepEqual(
+    front.map((line) => line.row),
+    ['driver', 'passenger'],
+  );
+  assert.ok(front.every((line) => !line.isRear));
+
+  const frontRear = diagramLinesForKit(view, 'front-rear');
+  assert.deepEqual(
+    frontRear.map((line) => line.row),
+    ['driver', 'passenger', 'rear'],
+  );
+  assert.equal(frontRear.at(-1)?.isRear, true);
+
+  const rear = diagramLinesForKit(view, 'rear');
+  assert.deepEqual(
+    rear.map((line) => line.row),
+    ['rear'],
+  );
+  assert.equal(rear.length, 1);
+  assert.equal(rear[0]?.isRear, true);
+});
+
+test('blade photo meta tags parse and pick the matching photo per style and role', () => {
+  const photos = parseBladePhotoUrls((name) => {
+    if (name === 'cb-blade-photo-standard') {
+      return ' https://cdn.shopify.com/blade-standard.jpg ';
+    }
+    if (name === 'cb-blade-photo-spray') {
+      return 'https://cdn.shopify.com/blade-spray.jpg';
+    }
+    if (name === 'cb-blade-photo-rear') {
+      return 'https://cdn.shopify.com/blade-rear.jpg';
+    }
+    return null;
+  });
+  assert.deepEqual(photos, {
+    standard: 'https://cdn.shopify.com/blade-standard.jpg',
+    spray: 'https://cdn.shopify.com/blade-spray.jpg',
+    rear: 'https://cdn.shopify.com/blade-rear.jpg',
+  });
+  assert.equal(selectBladePhotoUrl(photos, 'standard', false), photos.standard);
+  assert.equal(selectBladePhotoUrl(photos, 'spray', false), photos.spray);
+  assert.equal(selectBladePhotoUrl(photos, 'standard', true), photos.rear);
+  assert.equal(selectBladePhotoUrl(photos, 'spray', true), photos.rear);
+
+  const withoutSpray = { ...photos, spray: '' };
+  assert.equal(selectBladePhotoUrl(withoutSpray, 'spray', false), photos.standard);
+  const none = parseBladePhotoUrls(() => null);
+  assert.deepEqual(none, { standard: '', spray: '', rear: '' });
+  assert.equal(selectBladePhotoUrl(none, 'standard', false), '');
+  assert.equal(selectBladePhotoUrl(none, 'spray', true), '');
+});
+
+test('blade photos scale proportionally by inch length and stay bounded', () => {
+  assert.equal(bladePhotoWidthPercent(14), 50);
+  assert.equal(bladePhotoWidthPercent(21), 75);
+  assert.equal(bladePhotoWidthPercent(26), 93);
+  assert.equal(bladePhotoWidthPercent(28), 100);
+  assert.equal(bladePhotoWidthPercent(4), 25);
+  assert.equal(bladePhotoWidthPercent(40), 100);
+});
+
+test('the theme publishes the three optional blade photo URLs', () => {
+  const layout = read('layout/theme.liquid');
+  for (const [name, id] of [
+    ['cb-blade-photo-standard', 'blade_photo_standard'],
+    ['cb-blade-photo-spray', 'blade_photo_spray'],
+    ['cb-blade-photo-rear', 'blade_photo_rear'],
+  ]) {
+    const tag = `<meta name="${name}" content="{% if settings.${id} != blank %}{{ settings.${id} | image_url: width: 900 | escape }}{% endif %}">`;
+    assert.ok(layout.includes(tag), `${name} meta tag is missing or changed`);
+  }
+  const schema = JSON.parse(read('config/settings_schema.json'));
+  const group = schema.find((entry) => entry.name === 'Blade Photos');
+  assert.ok(group !== undefined, 'the Blade Photos settings group is missing');
+  assert.deepEqual(
+    group.settings.map((setting) => setting.id),
+    ['blade_photo_standard', 'blade_photo_spray', 'blade_photo_rear'],
+  );
+  assert.deepEqual(
+    group.settings.map((setting) => setting.label),
+    ['Standard Beam front blade photo', 'Spray Wiper front blade photo', 'Rear wiper blade photo'],
+  );
+  for (const setting of group.settings) {
+    assert.equal(setting.type, 'image_picker');
+    assert.equal(Object.hasOwn(setting, 'default'), false);
+    assert.match(setting.info, /centered blade diagram/);
+    assert.match(setting.info, /every car's exact inch length/);
+  }
+});
+
+test('driver, passenger and rear blade beams share one charcoal ink fill', () => {
+  const css = read('assets/cb-storefront.css');
+  const beams =
+    /\.cb-bladediagram__beam,\s*\.cb-bladediagram__beam--passenger,\s*\.cb-bladediagram__beam--rear \{([^}]*)\}/.exec(
+      css,
+    );
+  assert.ok(beams !== null, 'the three blade beams do not share one rule');
+  assert.match(beams[1], /fill:\s*var\(--cb-ink\);/);
+  assert.doesNotMatch(css, /\.cb-bladediagram__beam--(?:passenger|rear)[^}]*--cb-blue-dark/);
+  const clip = /\.cb-bladediagram__clip \{([^}]*)\}/.exec(css);
+  assert.ok(clip !== null, 'the blade clip has no shared style');
+  assert.match(clip[1], /fill:\s*var\(--cb-ink\);/);
+  assert.match(clip[1], /stroke:\s*var\(--cb-surface\);/);
+  assert.match(read('snippets/cb-car-preview-stage.liquid'), /data-cb-diagram-photos/);
 });
 
 // ---------------------------------------------------------------------------

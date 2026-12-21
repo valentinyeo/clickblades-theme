@@ -39,6 +39,14 @@
     <meta name="cb-blade-3d-spray" content="{{ settings.blade_3d_spray_url | default: '' | escape }}">
     <meta name="cb-blade-3d-rear" content="{{ settings.blade_3d_rear_url | default: '' | escape }}">
     {%- comment -%}
+      Optional studio blade photos. assets/cb-app.js reads these three meta
+      tags: a value replaces the drawn diagram with a centered photo stack
+      scaled to each car's blade length, an empty value keeps the diagram.
+    {%- endcomment -%}
+    <meta name="cb-blade-photo-standard" content="{% if settings.blade_photo_standard != blank %}{{ settings.blade_photo_standard | image_url: width: 900 | escape }}{% endif %}">
+    <meta name="cb-blade-photo-spray" content="{% if settings.blade_photo_spray != blank %}{{ settings.blade_photo_spray | image_url: width: 900 | escape }}{% endif %}">
+    <meta name="cb-blade-photo-rear" content="{% if settings.blade_photo_rear != blank %}{{ settings.blade_photo_rear | image_url: width: 900 | escape }}{% endif %}">
+    {%- comment -%}
       Manual out-of-stock rules. Theme settings hold one entry per line; escape
       first, turn every newline into a break, strip the breaks and swap them for
       the pipe the script splits on so CRLF textareas stay on one line.

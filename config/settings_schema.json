@@ -97,5 +97,28 @@
         "info": "Optional. Shows on the Rear Blade tab, and on a car page showing a rear-only kit."
       }
     ]
+  },
+  {
+    "name": "Blade Photos",
+    "settings": [
+      {
+        "type": "image_picker",
+        "id": "blade_photo_standard",
+        "label": "Standard Beam front blade photo",
+        "info": "Optional. Leave blank to keep the centered blade diagram. Upload a clean studio photo and it automatically scales to every car's exact inch length."
+      },
+      {
+        "type": "image_picker",
+        "id": "blade_photo_spray",
+        "label": "Spray Wiper front blade photo",
+        "info": "Optional. Leave blank to keep the centered blade diagram. Upload a clean studio photo and it automatically scales to every car's exact inch length."
+      },
+      {
+        "type": "image_picker",
+        "id": "blade_photo_rear",
+        "label": "Rear wiper blade photo",
+        "info": "Optional. Leave blank to keep the centered blade diagram. Upload a clean studio photo and it automatically scales to every car's exact inch length."
+      }
+    ]
   }
 ]

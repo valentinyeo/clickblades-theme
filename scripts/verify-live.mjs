@@ -25,8 +25,9 @@
  *   7. the car photo the shop publishes under its CarImages key really loads,
  *      or the drawn silhouette stands in for it;
  *   8. the Installation Video tile opens the fitting guide and closes it again;
- *   9. a car with a rear wiper (Mazda CX-5) shows the rear row and offers all
- *      three kits;
+ *   9. a car with a rear wiper (Mazda CX-5) hides the Rear row on Front Only,
+ *      reveals it on Front + Rear, hides the front rows on Rear Only, and
+ *      offers all three kits;
  *  10. the warehouse pick slip on that car opens to its four column table and
  *      the phone page still fits the screen with it open.
  *
@@ -454,13 +455,30 @@ async function checkNoOverflow(page, label) {
   }
 }
 
-async function isRearRowVisible(page) {
-  const box = page.locator('[data-cb-diagram-row="rear"]');
+async function isDiagramRowVisible(page, row) {
+  const box = page.locator(`[data-cb-diagram-row="${row}"]`);
   if ((await box.count()) === 0) {
     return { visible: false, display: 'missing' };
   }
   const display = await box.first().evaluate((element) => getComputedStyle(element).display);
   return { visible: await box.first().isVisible(), display };
+}
+
+async function isRearRowVisible(page) {
+  return isDiagramRowVisible(page, 'rear');
+}
+
+async function selectKitKey(page, key) {
+  return page.evaluate((wanted) => {
+    const select = document.querySelector('[data-cb-kit-select]');
+    const option = select?.querySelector(`option[data-cb-kit-key="${wanted}"]`);
+    if (!(select instanceof HTMLSelectElement) || !(option instanceof HTMLOptionElement)) {
+      return null;
+    }
+    select.selectedIndex = option.index;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return select.options[select.selectedIndex]?.getAttribute('data-cb-kit-key') ?? null;
+  }, key);
 }
 
 async function gridColumnCount(page) {
@@ -1178,8 +1196,12 @@ async function verifyViewport(context, viewportName) {
     `${label} CX-5 rear wiper`,
     `cx5-${viewportName}.png`,
   );
-  const cx5Rear = await isRearRowVisible(page);
-  check(`${label}: a car with a rear wiper shows the Rear row`, cx5Rear.visible, `display=${cx5Rear.display}`);
+  const cx5DefaultRear = await isRearRowVisible(page);
+  check(
+    `${label}: Front Only hides the Rear row on a rear-wiper car`,
+    cx5DefaultRear.visible === false,
+    `display=${cx5DefaultRear.display}`,
+  );
   const kitKeys = await page.evaluate(() =>
     [...document.querySelectorAll('[data-cb-kit-select] option[data-cb-kit-key]')].map(
       (option) => option.getAttribute('data-cb-kit-key') ?? '',
@@ -1192,22 +1214,32 @@ async function verifyViewport(context, viewportName) {
   );
   let everyKitSelectable = true;
   for (const key of ['front', 'rear', 'front-rear']) {
-    const selectedKey = await page.evaluate((wanted) => {
-      const select = document.querySelector('[data-cb-kit-select]');
-      const option = select?.querySelector(`option[data-cb-kit-key="${wanted}"]`);
-      if (!(select instanceof HTMLSelectElement) || !(option instanceof HTMLOptionElement)) {
-        return null;
-      }
-      select.selectedIndex = option.index;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-      const active = select.options[select.selectedIndex];
-      return active?.getAttribute('data-cb-kit-key') ?? null;
-    }, key);
-    if (selectedKey !== key) {
+    if ((await selectKitKey(page, key)) !== key) {
       everyKitSelectable = false;
     }
   }
   check(`${label}: every kit option can be selected`, everyKitSelectable);
+
+  const frontRearSelected = await selectKitKey(page, 'front-rear');
+  const cx5FrontRear = await isRearRowVisible(page);
+  check(
+    `${label}: Front + Rear shows the Rear row on a rear-wiper car`,
+    frontRearSelected === 'front-rear' && cx5FrontRear.visible === true,
+    `display=${cx5FrontRear.display}`,
+  );
+
+  const rearSelected = await selectKitKey(page, 'rear');
+  const rearOnly = await isRearRowVisible(page);
+  const rearDriver = await isDiagramRowVisible(page, 'driver');
+  const rearPassenger = await isDiagramRowVisible(page, 'passenger');
+  check(
+    `${label}: Rear Only keeps Rear visible and hides Driver and Passenger`,
+    rearSelected === 'rear' &&
+      rearOnly.visible === true &&
+      rearDriver.visible === false &&
+      rearPassenger.visible === false,
+    `driver=${rearDriver.display} passenger=${rearPassenger.display} rear=${rearOnly.display}`,
+  );
 
   // 10. The pick slip, opened, is the widest thing in the buy box.
   await verifyOpenPickSlip(page, label);

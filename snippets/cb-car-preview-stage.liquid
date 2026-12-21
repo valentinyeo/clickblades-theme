@@ -7,14 +7,11 @@
   assets/cb-app.js fills the lengths, the pill and the size chips from the
   fitment index. With JavaScript off the drawing frame and the caption still
   render, so the page never shows an empty box.
-  A car with no rear wiper gets no rear row: `has_rear` decides the drawing, and
-  renderDiagram in src/product-page.ts repeats the same decision from the index
-  when the car page resolves a different vehicle.
+  The default Front only kit shows the two front rows and hides the rear row.
+  renderDiagram in src/product-page.ts repaints the rows, viewBox and optional
+  blade photos from the index and the kit the shopper selected.
 {%- endcomment -%}
-{%- assign diagram_viewbox = '0 0 300 150' -%}
-{%- if has_rear != true -%}
-  {%- assign diagram_viewbox = '0 0 300 105' -%}
-{%- endif -%}
+{%- assign diagram_viewbox = '0 0 300 105' -%}
 <div class="cb-product__visual">
   <div class="cb-stage">
     <p class="cb-stage__pill" data-cb-kit-pill>Front only kit</p>
@@ -26,25 +23,26 @@
           <g data-cb-diagram-row="driver" transform="translate(0 0)">
             <text class="cb-bladediagram__label" x="0" y="13" data-cb-diagram-label="driver">Front driver</text>
             <text class="cb-bladediagram__value" x="300" y="13" text-anchor="end" data-cb-diagram-value="driver"></text>
-            <path class="cb-bladediagram__beam" d="M 4 34 Q 124 22 244 34 L 242 37 Q 124 27 6 37 Z" data-cb-diagram-beam="driver"></path>
-            <path class="cb-bladediagram__edge" d="M 7 38 Q 124 29 241 38" data-cb-diagram-edge="driver"></path>
-            <rect class="cb-bladediagram__clip" x="111" y="23" width="26" height="7" rx="2" data-cb-diagram-clip="driver"></rect>
+            <path class="cb-bladediagram__beam" d="M 30 34 Q 150 22 270 34 L 268 37 Q 150 27 32 37 Z" data-cb-diagram-beam="driver"></path>
+            <path class="cb-bladediagram__edge" d="M 33 38 Q 150 29 267 38" data-cb-diagram-edge="driver"></path>
+            <rect class="cb-bladediagram__clip" x="137" y="23" width="26" height="7" rx="2" data-cb-diagram-clip="driver"></rect>
           </g>
           <g data-cb-diagram-row="passenger" transform="translate(0 46)">
             <text class="cb-bladediagram__label" x="0" y="13" data-cb-diagram-label="passenger">Front passenger</text>
             <text class="cb-bladediagram__value" x="300" y="13" text-anchor="end" data-cb-diagram-value="passenger"></text>
-            <path class="cb-bladediagram__beam cb-bladediagram__beam--passenger" d="M 4 34 Q 100 24 196 34 L 194 37 Q 100 29 6 37 Z" data-cb-diagram-beam="passenger"></path>
-            <path class="cb-bladediagram__edge" d="M 7 38 Q 100 31 193 38" data-cb-diagram-edge="passenger"></path>
-            <rect class="cb-bladediagram__clip" x="87" y="24" width="26" height="7" rx="2" data-cb-diagram-clip="passenger"></rect>
+            <path class="cb-bladediagram__beam cb-bladediagram__beam--passenger" d="M 54 34 Q 150 24 246 34 L 244 37 Q 150 29 56 37 Z" data-cb-diagram-beam="passenger"></path>
+            <path class="cb-bladediagram__edge" d="M 57 38 Q 150 31 243 38" data-cb-diagram-edge="passenger"></path>
+            <rect class="cb-bladediagram__clip" x="137" y="24" width="26" height="7" rx="2" data-cb-diagram-clip="passenger"></rect>
           </g>
-          <g data-cb-diagram-row="rear" transform="translate(0 92)"{% if has_rear != true %} hidden{% endif %}>
+          <g data-cb-diagram-row="rear" transform="translate(0 92)" hidden>
             <text class="cb-bladediagram__label" x="0" y="13" data-cb-diagram-label="rear">Rear</text>
             <text class="cb-bladediagram__value" x="300" y="13" text-anchor="end" data-cb-diagram-value="rear"></text>
-            <path class="cb-bladediagram__beam cb-bladediagram__beam--rear" d="M 4 34 Q 66 26 128 34 L 126 37 Q 66 31 6 37 Z" data-cb-diagram-beam="rear"></path>
-            <path class="cb-bladediagram__edge" d="M 7 38 Q 66 33 125 38" data-cb-diagram-edge="rear"></path>
-            <rect class="cb-bladediagram__clip cb-bladediagram__clip--rear" x="56" y="25" width="20" height="6" rx="2" data-cb-diagram-clip="rear"></rect>
+            <path class="cb-bladediagram__beam cb-bladediagram__beam--rear" d="M 88 34 Q 150 26 212 34 L 210 37 Q 150 31 90 37 Z" data-cb-diagram-beam="rear"></path>
+            <path class="cb-bladediagram__edge" d="M 91 38 Q 150 33 209 38" data-cb-diagram-edge="rear"></path>
+            <rect class="cb-bladediagram__clip" x="140" y="25" width="20" height="6" rx="2" data-cb-diagram-clip="rear"></rect>
           </g>
         </svg>
+        <div class="cb-bladediagram-photos" data-cb-diagram-photos hidden></div>
       </div>
 
       <div class="cb-stage__sizes" data-cb-stage-sizes hidden></div>
