@@ -12,26 +12,34 @@ the skeleton still renders the vehicle, the price, the size table and the FAQ.
 
 ## Sub-features
 
-- Two-column desktop layout: column one is the visual column in
-  `snippets/cb-car-preview-stage.liquid` (blade stage, kit pill, proportional blade
-  drawing, kit-preview and installation-video thumbnails), column two is
-  `.cb-product__buy` in `sections/cb-product.liquid` (fits-your-vehicle card, H1, AUD
-  price, kit chooser, Add to cart, blade and adaptor box, pick slip preview).
-- Blade stage drawn to the real blade length per position, with the kit pill reading
-  `Front only kit`, `Front + rear kit` or `Rear only kit` as the chooser changes.
+- Two-column desktop layout and mobile above-the-fold order: on desktop (`>= 1025px`)
+  column one is `.cb-product__visual` in `snippets/cb-car-preview-stage.liquid` (blade
+  stage beside compact vertical side thumbnails) and column two is `.cb-product__buy` in
+  `sections/cb-product.liquid` (vehicle card, H1, AUD price, blade style pills, kit
+  chooser, Add to cart, blade and adaptor box, pick slip preview). At `<= 1024px`,
+  `.cb-product__buy` uses `display: contents` so the single-column grid orders
+  `.cb-product__intro` (vehicle card and H1) first, `.cb-product__visual` (stage beside
+  76px vertical thumbnails) second, and `.cb-product__purchase` third.
+- Blade stage drawn as proportional curved frameless beam wiper SVG paths
+  (`[data-cb-diagram-beam]`, `[data-cb-diagram-edge]`, `[data-cb-diagram-clip]`) per
+  position, with the kit pill reading `Front only kit`, `Front + rear kit` or
+  `Rear only kit` as the chooser changes.
 - The blade drawing shows a rear row only when the car has a rear wiper. A front-only
   car hides `[data-cb-diagram-row="rear"]` and shrinks the `viewBox` to
   `0 0 300 105`, so no empty "Rear" label floats under the front blades. A car with a
   rear wiper shows the row again and sets `viewBox="0 0 300 150"`.
-- Related models band: `[data-cb-related-heading]` reads `More <Make> models` and
-  `[data-cb-related]` lists that make's other models.
+- Related models band (`[data-cb-related-band]`): `[data-cb-related-heading]` reads
+  `More <Make> models` and `[data-cb-related]` lists that make's other models; when a
+  make has no sibling models, the whole band hides.
 - Install video modal: `[data-cb-video-open]` opens `[data-cb-video-modal]`, a native
-  `dialog` that closes on its button, the backdrop and Escape. The close button is
-  `[data-cb-video-close]`, and the three steps land in `[data-cb-fitting-steps]`.
-  `src/product-page.ts` only wires it when `dialog.showModal` exists, so a browser
-  without it leaves the tile inert instead of throwing.
-- FAQ band in `snippets/cb-product-faq.liquid`, which replaces the generic
-  `sections/cb-faq.liquid` band while a car page is open, so one FAQ renders once.
+  `dialog` with `allow-discrete` enter and exit transitions that closes on its button,
+  the backdrop and Escape. The close button is `[data-cb-video-close]`, and the three
+  steps land in `[data-cb-fitting-steps]`. `src/product-page.ts` only wires it when
+  `dialog.showModal` exists, so a browser without it leaves the tile inert instead of
+  throwing.
+- Single FAQ band in `snippets/cb-product-faq.liquid`; `templates/search.json` omits
+  the duplicate generic `cb-faq` section and `src/product-page.ts` hides any customizer
+  `.cb-faq-section` while a car page is open.
 - Car thumbnail and photo: `src/car-images.ts` asks the CarImages API for a front
   three-quarter photo and falls back to an inline token-coloured silhouette. The photo on
   the Fits Your Vehicle card is the eager one (`loading="eager"`, `fetchpriority="high"`),
@@ -40,12 +48,11 @@ the skeleton still renders the vehicle, the price, the size table and the FAQ.
   tag is empty and no photo is requested, so a check on `.cb-car-thumb img` has to read
   `meta[name="cb-car-images-key"]` first or it will fail against a silhouette that is
   working exactly as designed.
-- Sizes and SKUs table and the warehouse pick slip: both render a `.cb-sizes` table
-  inside `.cb-sizes__scroll`. On a phone that box scrolls sideways (`overflow-x: auto`,
-  `-webkit-overflow-scrolling: touch`, `max-width: 100%`) and its cells stay
-  `white-space: nowrap`, so a header such as `Position` or a name such as `Passenger`
-  never breaks mid-word. The box itself stays inside the screen; only its contents
-  scroll.
+- Sizes and SKUs table, cart table and the warehouse pick slip: all sit inside
+  `.cb-sizes__scroll`, which scrolls sideways at every width (`overflow-x: auto`,
+  `-webkit-overflow-scrolling: touch`, `overscroll-behavior-x: contain`,
+  `max-width: 100%`) with `white-space: nowrap` cells, so long SKUs and headers never
+  break mid-word or widen a card.
 - An unknown `?car=` value keeps the generic search usable and prints a plain note in
   `[data-cb-car-preview-note]` instead of a blank page. That note and the search band
   it sits in come from `sections/cb-search.liquid`, which stays hidden while a car page
@@ -115,8 +122,7 @@ loads and the fitting guide opens and closes.
 - `?car=` is matched against the fitment id in the index, not the handle. A handle
   resolves through the product payload instead. One real id is `geely-ex2-2026-2028`;
   every id is `make-model-yearFrom-yearTo` plus a series suffix when two trims share it.
-- The related models list is hidden until `renderRelated` finds a sibling model, so a
-  make with one model shows a heading and no links.
-- The FAQ band for a car page has no `id="faqs"`. The generic band in
-  `sections/cb-faq.liquid` owns that anchor, and both bands exist in the DOM of
-  `templates/search.json`.
+- The related models band (`[data-cb-related-band]`) hides completely when `renderRelated`
+  finds no sibling models for a single-model make.
+- The FAQ band for a car page has no `id="faqs"`. `templates/search.json` no longer
+  includes a duplicate generic `cb-faq` section.

@@ -21,16 +21,22 @@ skill never touches it.
 - Compare what the browser boots: `assets/cb-app.js` deferred, the token sheet
   `assets/clickblades-tokens.css` first, `assets/cb-storefront.css` second, Poppins once,
   and the header hooks in `sections/cb-header.liquid` on every template.
-- The header is one row: the menu icon, the wordmark, the search icon
-  (`[data-cb-header-search-toggle]`) that opens the vehicle search form
-  (`[data-cb-header-search]`) under the header, the cart count
-  (`[data-cb-cart-count]`) and the cart drawer trigger (`[data-cb-drawer-open]`).
-- Touch, press and motion craft: every control scales on press, hover only styles a
-  precise pointer, the header results, finder suggestions, Step 3 list and mobile menu
-  grow in from their field, the video modal scales in from its centre, the drawer
-  slides on `--cb-ease-drawer`, and no phone field is under 16px. The curves and
-  durations live in `assets/clickblades-tokens.css`; the rules sit in the last section
-  of `assets/cb-storefront.css` and `tests/emil-craft.test.mjs` holds them.
+- The header is one row: the menu icon, the wordmark (hiding `.cb-header__mark` at
+  `<= 390px` so two- and three-digit cart counts fit down to 375px), the search icon
+  (`[data-cb-header-search-toggle]`) that opens the absolute zero-jump overlay
+  (`[data-cb-header-search-panel]`) with results aligned to `.cb-header__search`, the
+  cart count (`[data-cb-cart-count]`) and the cart drawer trigger
+  (`[data-cb-drawer-open]`).
+- Touch, press and motion craft: pressable controls scale on press (active stage thumb
+  excluded), hover only styles a precise pointer (scoped away from active pills and
+  tabs), focus rings use native `outline` instead of `box-shadow`, popovers grow in
+  from their field while `.cb-header__searchpanel` drops vertically (`translateY(-6px)`),
+  the fitting modal uses `allow-discrete` enter and exit transitions, the cart drawer
+  slides on `--cb-ease-drawer` (fading opacity cleanly under `prefers-reduced-motion`
+  and cancelling in-flight open/close timers on rapid toggles), `assets/clickblades-tokens.css`
+  declares a metric-matched `Poppins Fallback` font face, and no phone field is under
+  16px. The rules live in `assets/cb-storefront.css` and `tests/emil-craft.test.mjs`
+  holds them.
 
 ## How to get to it (user POV)
 
