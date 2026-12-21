@@ -30,7 +30,7 @@ const ADAPTORS = {
   [adaptorKeyFor('front', 'aero')]: {
     code: 'aero',
     sku: 'EF-ADP-AERO',
-    label: 'Front Aero',
+    label: 'Hook A1',
     position: 'front',
     arm: 'hook',
     needsStaffCheck: false,
@@ -62,15 +62,15 @@ const ADAPTORS = {
 };
 
 const SKU_CATALOG = {
-  'EF-BLADE-24IN': { sku: 'EF-BLADE-24IN', role: 'front', sizeIn: 24, priceAud: 26.95, variantId: 1001 },
-  'EF-BLADE-19IN': { sku: 'EF-BLADE-19IN', role: 'front', sizeIn: 19, priceAud: 19.95, variantId: 1002 },
-  'EF-BLADE-22IN': { sku: 'EF-BLADE-22IN', role: 'front', sizeIn: 22, priceAud: 22.95, variantId: 1003 },
-  'EF-BLADE-16IN': { sku: 'EF-BLADE-16IN', role: 'front', sizeIn: 16, priceAud: 19.95, variantId: 1004 },
-  'EF-REAR-12IN-FRAME': {
-    sku: 'EF-REAR-12IN-FRAME',
+  '24-FRONT': { sku: '24-FRONT', role: 'front', sizeIn: 24, priceAud: 29.5, variantId: 1001 },
+  '19-FRONT': { sku: '19-FRONT', role: 'front', sizeIn: 19, priceAud: 29.5, variantId: 1002 },
+  '22-FRONT': { sku: '22-FRONT', role: 'front', sizeIn: 22, priceAud: 29.5, variantId: 1003 },
+  '16-FRONT': { sku: '16-FRONT', role: 'front', sizeIn: 16, priceAud: 29.5, variantId: 1004 },
+  '12-REAR': {
+    sku: '12-REAR',
     role: 'rear',
     sizeIn: 12,
-    priceAud: 16.95,
+    priceAud: 20,
     variantId: 2001,
   },
   'EF-REAR-9.5IN-10Q-HAVAL': {
@@ -94,15 +94,15 @@ function vehicle(overrides) {
     label: 'Toyota Hilux 2015-2025 (AN120) Ute',
     front: {
       kind: 'pair',
-      driver: { in: 24, mm: 600, sku: 'EF-BLADE-24IN' },
-      passenger: { in: 19, mm: 475, sku: 'EF-BLADE-19IN' },
+      driver: { in: 24, mm: 600, sku: '24-FRONT' },
+      passenger: { in: 19, mm: 475, sku: '19-FRONT' },
       adaptorCode: 'aero',
       videoSlot: 'video-front-aero',
     },
     rear: {
       rearIn: 12,
       rearMm: 300,
-      bladeSku: 'EF-REAR-12IN-FRAME',
+      bladeSku: '12-REAR',
       adaptorCode: 'frame',
       videoSlot: 'video-rear-frame',
     },
@@ -133,12 +133,12 @@ test('a front and rear kit builds the exact three line cart payload', () => {
       {
         id: 1001,
         quantity: 1,
-        properties: { 'Fits Vehicle': 'Toyota Hilux 2015-2025 (AN120) Ute', Position: 'Driver', Adaptor: 'Front Aero' },
+        properties: { 'Fits Vehicle': 'Toyota Hilux 2015-2025 (AN120) Ute', Position: 'Driver', Adaptor: 'Hook A1' },
       },
       {
         id: 1002,
         quantity: 1,
-        properties: { 'Fits Vehicle': 'Toyota Hilux 2015-2025 (AN120) Ute', Position: 'Passenger', Adaptor: 'Front Aero' },
+        properties: { 'Fits Vehicle': 'Toyota Hilux 2015-2025 (AN120) Ute', Position: 'Passenger', Adaptor: 'Hook A1' },
       },
       {
         id: 2001,
@@ -147,7 +147,7 @@ test('a front and rear kit builds the exact three line cart payload', () => {
       },
     ],
   });
-  assert.equal(result.subtotalAud, 63.85);
+  assert.equal(result.subtotalAud, 79);
   assert.deepEqual(result.notes, []);
   assert.equal(JSON.stringify(result.payload.items[0].properties).split(',').length, 3);
 });
@@ -155,15 +155,15 @@ test('a front and rear kit builds the exact three line cart payload', () => {
 test('the front only kit leaves the rear out', () => {
   const result = buildCartAdd(FIXTURE_INDEX, FIXTURE_INDEX.vehicles[0], { includeRear: false });
   assert.equal(result.payload.items.length, 2);
-  assert.equal(result.subtotalAud, 46.9);
+  assert.equal(result.subtotalAud, 59);
 });
 
 test('an equal size front pair stays two distinct lines', () => {
   const equalPair = vehicle({
     front: {
       kind: 'pair',
-      driver: { in: 22, mm: 550, sku: 'EF-BLADE-22IN' },
-      passenger: { in: 22, mm: 550, sku: 'EF-BLADE-22IN' },
+      driver: { in: 22, mm: 550, sku: '22-FRONT' },
+      passenger: { in: 22, mm: 550, sku: '22-FRONT' },
       adaptorCode: 'aero',
       videoSlot: null,
     },
@@ -182,7 +182,7 @@ test('a single wiper vehicle builds one front line', () => {
   const single = vehicle({
     front: {
       kind: 'single',
-      driver: { in: 19, mm: 475, sku: 'EF-BLADE-19IN' },
+      driver: { in: 19, mm: 475, sku: '19-FRONT' },
       adaptorCode: 'aero',
       videoSlot: null,
     },
@@ -201,15 +201,15 @@ test('a tbc adaptor still builds the line and raises a staff check note', () => 
   const tbcFront = vehicle({
     front: {
       kind: 'pair',
-      driver: { in: 24, mm: 600, sku: 'EF-BLADE-24IN' },
-      passenger: { in: 19, mm: 475, sku: 'EF-BLADE-19IN' },
+      driver: { in: 24, mm: 600, sku: '24-FRONT' },
+      passenger: { in: 19, mm: 475, sku: '19-FRONT' },
       adaptorCode: 'tbc',
       videoSlot: null,
     },
     rear: {
       rearIn: 12,
       rearMm: 300,
-      bladeSku: 'EF-REAR-12IN-FRAME',
+      bladeSku: '12-REAR',
       adaptorCode: 'tbc',
       videoSlot: null,
     },
@@ -227,7 +227,7 @@ test('an unbound variant id is refused, never guessed', () => {
     ...FIXTURE_INDEX,
     skuCatalog: {
       ...SKU_CATALOG,
-      'EF-BLADE-24IN': { ...SKU_CATALOG['EF-BLADE-24IN'], variantId: null },
+      '24-FRONT': { ...SKU_CATALOG['24-FRONT'], variantId: null },
     },
   };
   assert.throws(
@@ -237,14 +237,14 @@ test('an unbound variant id is refused, never guessed', () => {
   assert.equal(isShopifyVariantId(0), false);
   assert.equal(isShopifyVariantId(null), false);
   assert.equal(isShopifyVariantId(1001), true);
-  assert.throws(() => toVariantId(null, 'EF-BLADE-24IN'), CartError);
+  assert.throws(() => toVariantId(null, '24-FRONT'), CartError);
 });
 
 test('a rear adaptor used at the front is refused', () => {
   const swapped = vehicle({
     front: {
       kind: 'single',
-      driver: { in: 24, mm: 600, sku: 'EF-BLADE-24IN' },
+      driver: { in: 24, mm: 600, sku: '24-FRONT' },
       adaptorCode: 'frame',
       videoSlot: null,
     },
@@ -260,7 +260,7 @@ test('an unknown SKU is refused', () => {
   const broken = vehicle({
     front: {
       kind: 'single',
-      driver: { in: 12, mm: 300, sku: 'EF-BLADE-12IN' },
+      driver: { in: 12, mm: 300, sku: '12-FRONT' },
       adaptorCode: 'aero',
       videoSlot: null,
     },
@@ -313,6 +313,65 @@ test('the real index covers every source row without a key conflict', () => {
   assert.equal(REAL.stats.adaptors, EXPECTED.adaptors);
   assert.equal(REAL.index.store, STORE);
   assert.deepEqual(indexProblems(REAL.index), []);
+});
+
+test('Matt real SKU prices and box clip labels are live in the compiled index', () => {
+  assert.equal(REAL.index.skuCatalog['22-FRONT'].priceAud, 29.5);
+  assert.equal(REAL.index.skuCatalog['22-WET'].priceAud, 49.5);
+  assert.equal(REAL.index.skuCatalog['12-REAR'].priceAud, 20);
+  assert.equal(Object.keys(REAL.index.skuCatalog).length, EXPECTED.skus);
+  const labels = [
+    ['front', 'aero', 'Hook A1'],
+    ['front', 'r02-r03', 'Clip B7'],
+    ['front', 'g01', 'Hook A1'],
+    ['front', 'r04', 'Clip B1'],
+    ['front', 'r11', 'Clip H'],
+    ['front', 'r08', 'Clip C'],
+    ['front', 'r10', 'Clip B7'],
+    ['front', 'r09', 'Clip B3'],
+    ['front', 'r18', 'Clip B12'],
+    ['front', 'g06', 'Clip E'],
+    ['front', 'r08-3', 'Clip C'],
+    ['front', 'rh-sp17mm', 'Clip C'],
+    ['front', 'r14', 'Clip B9'],
+    ['front', 'frame', 'Hook A1'],
+    ['front', 'r231', 'Clip B5'],
+    ['front', 'spray-base-wiper-arm', 'Hook A1'],
+    ['rear', 'frame', 'Hook A1'],
+  ];
+  for (const [position, code, label] of labels) {
+    assert.equal(REAL.index.adaptors[adaptorKeyFor(position, code)]?.label, label, `${position}:${code}`);
+  }
+  assert.equal(
+    REAL.index.adaptors[adaptorKeyFor('rear', 'v60-spray-rear-wiper.jpg')]?.label,
+    'Rear V60 Spray',
+  );
+});
+
+test('Matt real front and rear SKU mappings cover every stocked size', () => {
+  for (const vehicle of REAL.index.vehicles) {
+    const fronts = [vehicle.front.driver];
+    if (vehicle.front.kind === 'pair') {
+      fronts.push(vehicle.front.passenger);
+    }
+    for (const blade of fronts) {
+      if (blade.in >= 12 && blade.in <= 28) {
+        assert.ok(
+          blade.sku === `${String(blade.in)}-FRONT` || blade.sku === `${String(blade.in)}-WET`,
+          `${vehicle.label} front ${String(blade.in)} in uses ${blade.sku}`,
+        );
+      } else if (blade.in > 28) {
+        assert.equal(blade.sku.startsWith('EF-BLADE-'), true, `${vehicle.label} rare front uses ${blade.sku}`);
+      }
+    }
+    if (vehicle.rear !== null && vehicle.rear.rearIn >= 10 && vehicle.rear.rearIn <= 16) {
+      assert.equal(
+        vehicle.rear.bladeSku,
+        `${String(vehicle.rear.rearIn)}-REAR`,
+        `${vehicle.label} rear ${String(vehicle.rear.rearIn)} in uses ${vehicle.rear.bladeSku}`,
+      );
+    }
+  }
 });
 
 test('the real index keeps one shipped duplicate row out of the vehicle list', () => {

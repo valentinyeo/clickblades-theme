@@ -108,6 +108,43 @@ test('the kit quote matches the blades and prices in the catalogue', () => {
   assert.equal(view.staffCheck, false);
 });
 
+test('Spray Wiper resolves the real WET SKUs and AUD prices on the same car', () => {
+  assert.ok(FULL_KIT_CAR !== undefined, 'expected a RAV4 with a rear blade');
+  const view = buildKitView(INDEX, FULL_KIT_CAR, 'spray');
+  const frontLines = view.lines.filter((line) => line.role === 'front');
+  assert.equal(frontLines.length, 2);
+  for (const line of frontLines) {
+    assert.equal(line.sku, `${String(line.sizeIn)}-WET`);
+    assert.equal(line.priceAud, 49.5);
+  }
+  const rearLine = view.lines.find((line) => line.role === 'rear');
+  assert.ok(rearLine !== undefined);
+  assert.equal(rearLine.sku, `${String(rearLine.sizeIn)}-REAR`);
+  assert.equal(rearLine.priceAud, 20);
+
+  const frontOnly = view.kits.find((kit) => kit.key === 'front');
+  const frontAndRear = view.kits.find((kit) => kit.key === 'front-rear');
+  assert.ok(frontOnly !== undefined && frontAndRear !== undefined);
+  assert.equal(frontOnly.aud, 99);
+  assert.deepEqual(frontOnly.skus, frontLines.map((line) => line.sku));
+  assert.equal(frontAndRear.aud, 119);
+});
+
+test('Spray Wiper keeps a rare over-28 in front on its standard fallback SKU', () => {
+  const rare = INDEX.vehicles.find(
+    (vehicle) =>
+      vehicle.front.driver.in > 28 ||
+      (vehicle.front.kind === 'pair' && vehicle.front.passenger.in > 28),
+  );
+  assert.ok(rare !== undefined, 'expected a vehicle with a front blade over 28 in');
+  const view = buildKitView(INDEX, rare, 'spray');
+  const oversized = view.lines.filter((line) => line.role === 'front' && line.sizeIn > 28);
+  assert.ok(oversized.length > 0);
+  for (const line of oversized) {
+    assert.equal(line.sku.startsWith('EF-BLADE-'), true);
+  }
+});
+
 test('a single wiper vehicle quotes one front blade and no passenger', () => {
   const single = INDEX.vehicles.find((vehicle) => vehicle.front.kind === 'single');
   assert.ok(single !== undefined);
@@ -394,18 +431,34 @@ function inventoryColumn(text) {
   return rows.slice(1).map((row) => row[at]);
 }
 
-test('every generated product row imports with stock on hand', () => {
+test('every top car product row imports with the default stock on hand', () => {
   assert.equal(INVENTORY_QTY, 100);
-  for (const [label, csv] of [
-    ['skus', REAL.skusCsv],
-    ['top cars', REAL.top50Csv],
-  ]) {
-    const quantities = inventoryColumn(csv);
-    assert.ok(quantities.length > 0, `${label} csv has no product rows`);
-    assert.equal(
-      quantities.every((value) => value === String(INVENTORY_QTY)),
-      true,
-      `${label} csv ships a row without ${String(INVENTORY_QTY)} units`,
-    );
-  }
+  const quantities = inventoryColumn(REAL.top50Csv);
+  assert.ok(quantities.length > 0, 'top cars csv has no product rows');
+  assert.equal(
+    quantities.every((value) => value === String(INVENTORY_QTY)),
+    true,
+    `top cars csv ships a row without ${String(INVENTORY_QTY)} units`,
+  );
+});
+
+test('the blade SKU import carries Matt opening stock and falls back to 100 for rare sizes', () => {
+  const rows = parseCsv(REAL.skusCsv);
+  const header = rows[0];
+  const skuAt = header.indexOf('Variant SKU');
+  const qtyAt = header.indexOf('Variant Inventory Qty');
+  const priceAt = header.indexOf('Variant Price');
+  const bySku = new Map(
+    rows.slice(1).map((row) => [row[skuAt], { qty: row[qtyAt], price: row[priceAt] }]),
+  );
+  assert.equal(bySku.size, EXPECTED.skus);
+  assert.deepEqual(bySku.get('12-FRONT'), { qty: '300', price: '29.50' });
+  assert.deepEqual(bySku.get('16-FRONT'), { qty: '1500', price: '29.50' });
+  assert.deepEqual(bySku.get('22-FRONT'), { qty: '1500', price: '29.50' });
+  assert.deepEqual(bySku.get('12-WET'), { qty: '300', price: '49.50' });
+  assert.deepEqual(bySku.get('22-WET'), { qty: '1500', price: '49.50' });
+  assert.deepEqual(bySku.get('10-REAR'), { qty: '1000', price: '20.00' });
+  assert.deepEqual(bySku.get('16-REAR'), { qty: '1000', price: '20.00' });
+  assert.deepEqual(bySku.get('EF-BLADE-30IN'), { qty: '100', price: '29.95' });
+  assert.equal(bySku.get('EF-REAR-9.5IN-10Q-HAVAL')?.qty, '100');
 });

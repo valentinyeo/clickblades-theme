@@ -12,7 +12,7 @@ chooser in `sections/cb-product.liquid` is hydrated by `src/product-page.ts`.
 
 - Front-only kit: one line per front blade, driver first, passenger second.
 - Front and rear kit: the same front lines plus one rear line when the car has one.
-- Rear-only kit: one rear line from `buildRearAdd`, whenever the 174 blade SKUs are
+- Rear-only kit: one rear line from `buildRearAdd`, whenever the 73 blade SKUs are
   bound to numeric Shopify variant ids.
 - Equal-size front pair: two lines with the same variant id, positions `Driver` and
   `Passenger`, never one line with quantity 2.
@@ -72,7 +72,7 @@ prices; and no line with a zero or missing variant id.
 ## Gotchas
 
 - Every SKU in `data/clickblades-skus.csv` still carries the `0000000000000` sentinel,
-  so the shipped index has `variantId: null` on all 174 SKUs and every real cart add is
+  so the shipped index has `variantId: null` on all 73 SKUs and every real cart add is
   refused with `unbound-variant`. That is rule 6 of `CLAUDE.md` working, not a defect.
   Bind ids in memory to walk the happy path; never soften the guard to make a test pass.
 - An equal-size pair must stay two lines. Collapsing it into `quantity: 2` loses the

@@ -27,7 +27,7 @@ const ROOT = join(HERE, '..', '..', '..', '..');
 
 const STORE = 'click-blades-v0qnjz9h.myshopify.com';
 const PREVIEW_THEME_ID = '189884399866';
-const EXPECTED = { vehicles: 2505, skus: 174, adaptors: 72 };
+const EXPECTED = { vehicles: 2505, skus: 73, adaptors: 72 };
 
 const results = [];
 

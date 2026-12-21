@@ -5,19 +5,19 @@
  * A shopper finds a car and pays for blades. Two failures cost money: a cart
  * line pointing at a Shopify variant that does not exist, and a line carrying
  * the wrong physical blade quantity. This script proves both cannot happen for
- * any of the 2,505 vehicle fitments or any of the 174 blade SKUs, and proves
+ * any of the 2,505 vehicle fitments or any of the 73 blade SKUs, and proves
  * the shipped data and the 50 launch cars still line up.
  *
  * Invariant 1: no unbound variant reaches checkout. Every vehicle and every kit
  *              option must be refused with `unbound-variant` while the index
  *              carries no Shopify variant ids.
  * Invariant 2: exact physical blade quantities. With unique numeric ids on all
- *              174 SKUs, every vehicle builds the exact front blades (2 for a
+ *              73 SKUs, every vehicle builds the exact front blades (2 for a
  *              dual-wiper car, 1 for a single-wiper ute, merged when the driver
  *              and passenger blade is the same SKU) and exactly one rear blade
  *              when the car has one, with no invalid or zero-quantity line.
  * Invariant 3: referential integrity and the exact top-50 fit. Every blade a
- *              vehicle references exists in the 174-SKU table, SKU codes are
+ *              vehicle references exists in the 73-SKU table, SKU codes are
  *              unique, and every row of the top-50 launch CSV matches its
  *              vehicle's blades, sizes and adaptors.
  *
@@ -41,7 +41,7 @@ const TOP_CARS_PATH = join(REPO_ROOT, 'docs/clickblades-top50-cars.csv');
 const SKU_CSV_PATH = join(REPO_ROOT, 'docs/clickblades-shopify-skus.csv');
 
 /** Counts the shipped index must carry. A change here is a data decision. */
-const EXPECTED = { vehicles: 2505, skus: 174, topCars: 50 };
+const EXPECTED = { vehicles: 2505, skus: 73, topCars: 50 };
 
 /** The first synthetic variant id. Real ids live above 9,000,000,000,000. */
 const SYNTHETIC_VARIANT_BASE = 710_000_000_000;
@@ -440,7 +440,7 @@ function invariantReferentialIntegrity(index, topRows, topHeader) {
     }
   }
 
-  // The shipped blade import CSV and the index must describe the same 174 SKUs.
+  // The shipped blade import CSV and the index must describe the same 73 SKUs.
   const skuCsv = loadCsv(SKU_CSV_PATH);
   const skuColumn = column(skuCsv.header, 'Variant SKU');
   const csvCodes = new Set(skuCsv.rows.map((row) => row[skuColumn]));
@@ -599,7 +599,7 @@ async function selfTest(index, bound, topRows, topHeader) {
 
   // Invariant 3 must fail on a vehicle pointing at a blade that does not exist.
   const brokenReference = mutateIndex(index, (copy) => {
-    copy.vehicles[0].front.driver.sku = 'EF-BLADE-NOT-A-SKU';
+    copy.vehicles[0].front.driver.sku = '22-FRONT-NOT-A-SKU';
   });
   const references = invariantReferentialIntegrity(brokenReference, topRows, topHeader);
   record('vehicle references a missing blade SKU', references.failures > 0, `${String(references.failures)} reference failures caught`);
@@ -615,7 +615,7 @@ async function selfTest(index, bound, topRows, topHeader) {
   // Invariant 3 must fail when a top-50 row names the wrong blade.
   const driverColumn = column(topHeader, 'Metafield: custom.blade_sku_driver');
   const wrongRows = topRows.map((row, index_) =>
-    index_ === 0 ? { ...row, [driverColumn]: 'EF-BLADE-NOT-A-SKU' } : row,
+    index_ === 0 ? { ...row, [driverColumn]: '22-FRONT-NOT-A-SKU' } : row,
   );
   const wrongFit = invariantReferentialIntegrity(index, wrongRows, topHeader);
   record('top-50 row names the wrong driver blade', wrongFit.failures > 0, `${String(wrongFit.failures)} fit failures caught`);

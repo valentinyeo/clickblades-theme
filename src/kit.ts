@@ -69,9 +69,10 @@ export const KIT_PILL_LABELS: Readonly<Record<KitKey, string>> = {
  * The blade family a shopper picks above the kit chooser.
  *
  * `spray` is Matt's spray wiper, a beam blade with the washer jets built into
- * the blade instead of the arm. It changes what the page says, never which
- * Shopify variant the cart posts: spray blades ship as their own SKUs once the
- * variant ids exist, and rule 6 refuses any unbound SKU either way.
+ * the blade instead of the arm. A front blade resolves to its `<size>-WET`
+ * SKU and price when that SKU is in the catalogue, so the page quotes the real
+ * Spray Wiper SKU and AUD price. Rare fronts over 28 in keep their standard
+ * SKU, and the rear blade is unchanged. Rule 6 still refuses an unbound SKU.
  */
 export type BladeStyle = 'standard' | 'spray';
 
@@ -108,6 +109,20 @@ function readPrice(index: FitmentIndex, sku: string): number {
   return index.skuCatalog[sku]?.priceAud ?? 0;
 }
 
+/** Resolve a front blade to its Spray Wiper SKU when one exists for the size. */
+function frontSkuForStyle(
+  index: FitmentIndex,
+  sku: string,
+  sizeIn: number,
+  style: BladeStyle,
+): string {
+  if (style !== 'spray') {
+    return sku;
+  }
+  const wetSku = `${String(sizeIn)}-WET`;
+  return Object.hasOwn(index.skuCatalog, wetSku) ? wetSku : sku;
+}
+
 function isBound(index: FitmentIndex, sku: string): boolean {
   const variantId = index.skuCatalog[sku]?.variantId;
   return typeof variantId === 'number' && variantId > 0;
@@ -118,8 +133,12 @@ function sumPrices(values: readonly number[]): number {
   return Math.round(total * 100) / 100;
 }
 
-/** Turn one vehicle row into the kit a customer sees. */
-export function buildKitView(index: FitmentIndex, vehicle: VehicleFitment): KitView {
+/** Turn one vehicle row into the kit a customer sees, in the chosen blade style. */
+export function buildKitView(
+  index: FitmentIndex,
+  vehicle: VehicleFitment,
+  style: BladeStyle = 'standard',
+): KitView {
   const { front, rear } = vehicle;
   const frontAdaptor = readAdaptor(index, 'front', front.adaptorCode);
   const rearAdaptor = rear === null ? null : readAdaptor(index, 'rear', rear.adaptorCode);
@@ -143,10 +162,26 @@ export function buildKitView(index: FitmentIndex, vehicle: VehicleFitment): KitV
     needsStaffCheck: adaptor === null || adaptor.needsStaffCheck,
   });
 
-  const lines: KitLine[] = [line('Driver', 'front', front.driver.in, front.driver.mm, front.driver.sku, frontAdaptor)];
+  const lines: KitLine[] = [
+    line(
+      'Driver',
+      'front',
+      front.driver.in,
+      front.driver.mm,
+      frontSkuForStyle(index, front.driver.sku, front.driver.in, style),
+      frontAdaptor,
+    ),
+  ];
   if (front.kind === 'pair') {
     lines.push(
-      line('Passenger', 'front', front.passenger.in, front.passenger.mm, front.passenger.sku, frontAdaptor),
+      line(
+        'Passenger',
+        'front',
+        front.passenger.in,
+        front.passenger.mm,
+        frontSkuForStyle(index, front.passenger.sku, front.passenger.in, style),
+        frontAdaptor,
+      ),
     );
   }
   if (rear !== null) {

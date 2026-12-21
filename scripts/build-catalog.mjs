@@ -32,7 +32,7 @@ export const EXPECTED = {
   sourceRows: 2506,
   vehicles: 2505,
   makes: 82,
-  skus: 174,
+  skus: 73,
   adaptors: 72,
   staffCheck: 25,
   topCars: 50,
@@ -267,6 +267,7 @@ function bodyOf(row) {
 function loadSkus(rootDir) {
   const rows = readCsv(join(rootDir, 'data', 'clickblades-skus.csv'));
   const catalog = {};
+  const stockBySku = {};
   for (const row of rows) {
     const sku = row.sku.trim();
     if (sku === '') {
@@ -276,6 +277,9 @@ function loadSkus(rootDir) {
       throw new Error(`data/clickblades-skus.csv repeats ${sku}`);
     }
     const role = row.position === 'rear' ? 'rear' : 'front';
+    const stockRaw = (row.stock_qty ?? '').trim();
+    const stockQty = integerOr(stockRaw, INVENTORY_QTY);
+    stockBySku[sku] = stockQty > 0 ? stockQty : INVENTORY_QTY;
     catalog[sku] = {
       sku,
       role,
@@ -284,7 +288,7 @@ function loadSkus(rootDir) {
       variantId: variantIdOrNull(row.shopify_variant_id),
     };
   }
-  return catalog;
+  return { catalog, stockBySku };
 }
 
 function loadAdaptors(rootDir) {
@@ -379,7 +383,7 @@ function rearFitment(row, skuCatalog) {
  * Pure: reads files, returns strings, writes nothing.
  */
 export function compileCatalog({ rootDir = ROOT } = {}) {
-  const skuCatalog = loadSkus(rootDir);
+  const { catalog: skuCatalog, stockBySku } = loadSkus(rootDir);
   const adaptors = loadAdaptors(rootDir);
   const rows = readCsv(join(rootDir, 'data', 'clickblades-vehicles-au.csv'));
 
@@ -464,7 +468,7 @@ export function compileCatalog({ rootDir = ROOT } = {}) {
     topCars: topCars.length,
   };
 
-  const skusCsv = buildSkusCsv(index);
+  const skusCsv = buildSkusCsv(index, stockBySku);
   const top50Csv = buildTopCarsCsv(index, topCars);
   const adaptorMapCsv = buildAdaptorMapCsv(rootDir);
   const staffReviewCsv = buildStaffReviewCsv(index, staffChecks, rearUnmapped, duplicates);
@@ -476,6 +480,7 @@ export function compileCatalog({ rootDir = ROOT } = {}) {
     top50Csv,
     adaptorMapCsv,
     staffReviewCsv,
+    stockBySku,
     stats,
     duplicates,
   };
@@ -494,17 +499,17 @@ function resolveTopCars(index) {
 }
 
 // ---------------------------------------------------------------------------
-// Output: 174 physical blade SKUs
+// Output: 73 physical blade SKUs after Matt's real SKU import
 // ---------------------------------------------------------------------------
 
 function bladeTitle(sku, entry) {
   const role = entry.role === 'rear' ? 'Rear' : 'Front';
-  const family = sku.includes('SPRAY') ? 'Spray' : '';
+  const family = sku.includes('SPRAY') || sku.includes('WET') ? 'Spray' : '';
   const size = Number.isInteger(entry.sizeIn) ? String(entry.sizeIn) : entry.sizeIn.toFixed(1);
   return `Click Blades ${size} in ${role}${family === '' ? '' : ` ${family}`} Wiper Blade`;
 }
 
-function buildSkusCsv(index) {
+function buildSkusCsv(index, stockBySku) {
   const header = [
     'Handle',
     'Title',
@@ -558,7 +563,7 @@ function buildSkusCsv(index) {
       entry.sku,
       '0',
       'shopify',
-      String(INVENTORY_QTY),
+      String(stockBySku[entry.sku] ?? INVENTORY_QTY),
       'deny',
       'manual',
       money(entry.priceAud),
@@ -974,8 +979,8 @@ function topCarsFitmentIds(text) {
   return [...new Set(rows.slice(1).map((cells) => cells[at]).filter((id) => id !== ''))];
 }
 
-/** Every generated product row must carry the declared stock. */
-function assertInventory(text, label) {
+/** Every generated product row must carry its declared stock. */
+function assertInventory(text, label, expectedBySku = null) {
   const rows = parseCsv(text);
   const header = rows[0];
   if (header === undefined) {
@@ -985,11 +990,14 @@ function assertInventory(text, label) {
   if (at === -1) {
     return [`${label} has no Variant Inventory Qty column`];
   }
+  const skuAt = header.indexOf('Variant SKU');
   const failures = [];
   rows.slice(1).forEach((row, index) => {
-    if (row[at] !== String(INVENTORY_QTY)) {
+    const sku = skuAt === -1 ? '' : row[skuAt];
+    const expected = expectedBySku === null ? INVENTORY_QTY : (expectedBySku[sku] ?? INVENTORY_QTY);
+    if (row[at] !== String(expected)) {
       failures.push(
-        `${label} row ${String(index + 1)} ships ${String(row[at])} units, expected ${String(INVENTORY_QTY)}`,
+        `${label} row ${String(index + 1)} ships ${String(row[at])} units, expected ${String(expected)}`,
       );
     }
   });
@@ -1016,15 +1024,15 @@ function assertCsvShape(text, label) {
 // Self-test
 // ---------------------------------------------------------------------------
 
-const FIXTURE_SKUS = `sku,position,size_in,price_aud,compare_at_aud,shopify_variant_id
-EF-BLADE-24IN,front,24,26.95,,0000000000000
-EF-BLADE-19IN,front,19,19.95,,0000000000000
-EF-REAR-9.5IN-10Q-HAVAL,rear,9.5,14.95,,0000000000000
-EF-REAR-12IN-FRAME,rear,12,16.95,,0000000000000
+const FIXTURE_SKUS = `sku,position,size_in,price_aud,compare_at_aud,shopify_variant_id,stock_qty
+24-FRONT,front,24,29.50,,0000000000000,300
+19-FRONT,front,19,29.50,,0000000000000,
+EF-REAR-9.5IN-10Q-HAVAL,rear,9.5,14.95,,0000000000000,100
+12-REAR,rear,12,20.00,,0000000000000,1000
 `;
 
 const FIXTURE_ADAPTORS = `position,connector_code,adaptor_sku,adaptor_label,arm_code,car_count,matt_adaptor_sku,matt_kit_image_url,matt_fitting_video_url,reference_connector_img,reference_video_url,example_cars
-front,aero,EF-ADP-AERO,Front Aero,hook,2,,,,,https://www.youtube.com/watch?v=fixture,Hilux | Ranger
+front,aero,EF-ADP-AERO,Hook A1,hook,2,Hook A1,,,,https://www.youtube.com/watch?v=fixture,Hilux | Ranger
 front,tbc,EF-ADP-TBC,Needs staff check,,1,,,,,,
 rear,frame,EF-ADP-FRAME,Rear Frame,hook,1,,,,,https://www.youtube.com/watch?v=fixture2,Prado
 rear,10q-haval,EF-ADP-10Q-HAVAL,Rear 10Q Haval,11q,1,,,,,,H6
@@ -1033,12 +1041,12 @@ rear,10q-haval,EF-ADP-10Q-HAVAL,Rear 10Q Haval,11q,1,,,,,,H6
 const FIXTURE_HEADER = `make,model,year_start,year_end,series,body_variant,vehicle_clean,has_rear,driver_in,driver_mm,passenger_in,passenger_mm,rear_in,rear_mm,front_connector_code,front_arm_code,rear_connector_code,rear_arm_code,front_driver_sku,front_passenger_sku,front_adaptor_sku,rear_blade_sku,front_video_slot,rear_video_slot`;
 
 const FIXTURE_VEHICLES = `${FIXTURE_HEADER}
-Toyota,Hilux,2015,2025,AN120,Ute,Toyota Hilux 2015-2025 (AN120) Ute,Yes,24,600,19,475,12,300,aero,hook,frame,hook,EF-BLADE-24IN,EF-BLADE-19IN,EF-ADP-AERO,EF-REAR-12IN-FRAME,video-front-aero,video-rear-frame
-Isuzu,FX,2008,2026,,Truck,Isuzu FX 2008-2026,No,19,475,,,,,tbc,,,,EF-BLADE-19IN,,EF-ADP-TBC,,video-front-aero,
-Nissan,Pulsar,1990,1995,N14,Hatch,Nissan Pulsar 1990-1995 (N14) Hatch (2-door),Yes,24,600,19,475,12,300,aero,hook,frame,hook,EF-BLADE-24IN,EF-BLADE-19IN,EF-ADP-AERO,EF-REAR-12IN-FRAME,video-front-aero,video-rear-frame
-Nissan,Pulsar,1990,1995,N14,Hatch,Nissan Pulsar 1990-1995 (N14) Hatch (4-door),Yes,24,600,24,600,9.5,238,aero,hook,10q-haval,11q,EF-BLADE-24IN,EF-BLADE-24IN,EF-ADP-AERO,EF-REAR-9.5IN-10Q-HAVAL,video-front-aero,video-rear-10q
-Toyota,Hilux,2015,2025,AN120,Ute,Toyota Hilux 2015-2025 (AN120) Ute,Yes,24,600,19,475,12,300,aero,hook,frame,hook,EF-BLADE-24IN,EF-BLADE-19IN,EF-ADP-AERO,EF-REAR-12IN-FRAME,video-front-aero,video-rear-frame
-Ford,Ranger,2011,2022,PY,Utility,Ford Ranger 2011-2022 (PY) Utility,Yes,24,600,19,475,,,aero,hook,,,EF-BLADE-24IN,EF-BLADE-19IN,EF-ADP-AERO,,video-front-aero,
+Toyota,Hilux,2015,2025,AN120,Ute,Toyota Hilux 2015-2025 (AN120) Ute,Yes,24,600,19,475,12,300,aero,hook,frame,hook,24-FRONT,19-FRONT,EF-ADP-AERO,12-REAR,video-front-aero,video-rear-frame
+Isuzu,FX,2008,2026,,Truck,Isuzu FX 2008-2026,No,19,475,,,,,tbc,,,,19-FRONT,,EF-ADP-TBC,,video-front-aero,
+Nissan,Pulsar,1990,1995,N14,Hatch,Nissan Pulsar 1990-1995 (N14) Hatch (2-door),Yes,24,600,19,475,12,300,aero,hook,frame,hook,24-FRONT,19-FRONT,EF-ADP-AERO,12-REAR,video-front-aero,video-rear-frame
+Nissan,Pulsar,1990,1995,N14,Hatch,Nissan Pulsar 1990-1995 (N14) Hatch (4-door),Yes,24,600,24,600,9.5,238,aero,hook,10q-haval,11q,24-FRONT,24-FRONT,EF-ADP-AERO,EF-REAR-9.5IN-10Q-HAVAL,video-front-aero,video-rear-10q
+Toyota,Hilux,2015,2025,AN120,Ute,Toyota Hilux 2015-2025 (AN120) Ute,Yes,24,600,19,475,12,300,aero,hook,frame,hook,24-FRONT,19-FRONT,EF-ADP-AERO,12-REAR,video-front-aero,video-rear-frame
+Ford,Ranger,2011,2022,PY,Utility,Ford Ranger 2011-2022 (PY) Utility,Yes,24,600,19,475,,,aero,hook,,,24-FRONT,19-FRONT,EF-ADP-AERO,,video-front-aero,
 `;
 
 function buildFixtureTree(root) {
@@ -1106,6 +1114,15 @@ function selfTest(rootDir = ROOT) {
       parseCsv(fixture.skusCsv).length - 1 === 4,
       'fixture: sku csv should carry 4 products',
     );
+    const fixtureSkuRows = parseCsv(fixture.skusCsv);
+    const fixtureSkuAt = fixtureSkuRows[0].indexOf('Variant SKU');
+    const fixtureStockAt = fixtureSkuRows[0].indexOf('Variant Inventory Qty');
+    const fixtureStock = Object.fromEntries(
+      fixtureSkuRows.slice(1).map((row) => [row[fixtureSkuAt], row[fixtureStockAt]]),
+    );
+    check(fixtureStock['24-FRONT'] === '300', 'fixture: 24-FRONT stock_qty from the sheet did not reach the CSV');
+    check(fixtureStock['19-FRONT'] === '100', 'fixture: blank stock_qty did not fall back to INVENTORY_QTY');
+    check(fixtureStock['12-REAR'] === '1000', 'fixture: 12-REAR stock_qty from the sheet did not reach the CSV');
 
     check(
       fixture.stats.topCars === 2,
@@ -1126,7 +1143,7 @@ function selfTest(rootDir = ROOT) {
     // A different pair of vehicles sharing one fitment key must fail loudly.
     writeFileSync(
       join(sandbox, 'data', 'clickblades-vehicles-au.csv'),
-      `${FIXTURE_VEHICLES}Nissan,Pulsar,1990,1995,N14,Hatch,Nissan Pulsar 1990-1995 (N14) Hatch (2-door),No,24,600,19,475,,,aero,hook,,,EF-BLADE-24IN,EF-BLADE-19IN,EF-ADP-AERO,,video-front-aero,\n`,
+      `${FIXTURE_VEHICLES}Nissan,Pulsar,1990,1995,N14,Hatch,Nissan Pulsar 1990-1995 (N14) Hatch (2-door),No,24,600,19,475,,,aero,hook,,,24-FRONT,19-FRONT,EF-ADP-AERO,,video-front-aero,\n`,
     );
     let conflictThrew = false;
     try {
@@ -1152,7 +1169,7 @@ function selfTest(rootDir = ROOT) {
   if (parseCsv(real.staffReviewCsv).length - 1 !== EXPECTED.sourceRows) {
     failures.push('real data: staff review sheet does not carry every source row');
   }
-  failures.push(...assertInventory(real.skusCsv, 'skus csv'));
+  failures.push(...assertInventory(real.skusCsv, 'skus csv', real.stockBySku));
   failures.push(...assertInventory(real.top50Csv, 'top cars csv'));
   const shippedBytes = Buffer.byteLength(real.indexJson, 'utf8');
   if (shippedBytes > MAX_INDEX_BYTES) {
