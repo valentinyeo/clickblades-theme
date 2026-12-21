@@ -10,7 +10,7 @@
  */
 
 import { createCarThumb, readCarImagesKey } from './car-images.ts';
-import { make, onClick, qs, qsa, setData, show } from './dom.ts';
+import { make, onClick, prefersReducedMotion, qs, qsa, setData, show } from './dom.ts';
 import { findVehicles, listMakes, listModels, listYears } from './fitment.ts';
 import { buildKitView, sizeSummary } from './kit.ts';
 import { previewPageHref } from './preview.ts';
@@ -289,7 +289,7 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps = {}): void {
       // A year was skipped and generations overlap, so show the cars instead of
       // opening one at random.
       renderGenerations(choice.vehicles);
-      yearVisual?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      yearVisual?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
     });
 
     const choose = (makeName: string, modelName: string): void => {
@@ -348,14 +348,14 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps = {}): void {
         search.value = '';
         hideList();
         choose(button.dataset['cbMakePick'] ?? '', button.dataset['cbModelPick'] ?? '');
-        yearVisual?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        yearVisual?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
       });
     }
 
     for (const chip of qsa<HTMLElement>('[data-cb-chip]', root)) {
       onClick(chip, () => {
         choose(chip.dataset['cbMake'] ?? '', chip.dataset['cbModel'] ?? '');
-        yearVisual?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        yearVisual?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
       });
     }
 
@@ -370,7 +370,7 @@ export function mountFinder(index: FitmentIndex, deps: FinderDeps = {}): void {
       const makeName = Reflect.get(detail, 'make');
       const modelName = Reflect.get(detail, 'model');
       choose(typeof makeName === 'string' ? makeName : '', typeof modelName === 'string' ? modelName : '');
-      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      root.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     });
 
     if (root.dataset['cbReadParams'] === 'true') {

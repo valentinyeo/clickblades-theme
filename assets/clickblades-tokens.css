@@ -7,6 +7,15 @@
  * fails the build when a hex colour appears anywhere else.
  */
 
+@font-face {
+  font-family: 'Poppins Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Roboto');
+  size-adjust: 112%;
+  ascent-override: 93%;
+  descent-override: 31%;
+  line-gap-override: 9%;
+}
+
 :root {
   /* Brand blue */
   --cb-blue: #2463af;
@@ -30,7 +39,7 @@
   --cb-danger: #cc0000;
 
   /* Type */
-  --cb-font: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --cb-font: 'Poppins', 'Poppins Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --cb-text-xs: 0.75rem;
   --cb-text-sm: 0.875rem;
   --cb-text-md: 1rem;

@@ -391,22 +391,20 @@ test('the comparison table scrolls in its own box instead of widening the page',
   assert.doesNotMatch(rule[1], /display: grid/);
 });
 
-test('the sizes table scrolls in its own box on a phone instead of breaking words', () => {
-  const phone = /@media \(max-width: 749px\) \{([\s\S]*?)\n\}/.exec(CSS);
-  assert.ok(phone !== null, 'there is no phone breakpoint');
-  const scroller = /\.cb-sizes__scroll \{([^}]*)\}/.exec(phone[1]);
-  assert.ok(scroller !== null, 'the sizes table has no phone scroll box');
+test('the sizes table scrolls in its own box at every width instead of breaking words', () => {
+  const scroller = /\.cb-sizes__scroll \{([^}]*)\}/.exec(CSS);
+  assert.ok(scroller !== null, 'the sizes table has no scroll box');
   assert.match(scroller[1], /max-width: 100%/);
   assert.match(scroller[1], /overflow-x: auto/);
   assert.match(scroller[1], /-webkit-overflow-scrolling: touch/);
+  assert.match(scroller[1], /overscroll-behavior-x: contain/);
   // A cell holds "Passenger" and a SKU, so it keeps its column and scrolls
   // rather than breaking a header into "Passe / nger".
   const cells = /\.cb-sizes__scroll \.cb-sizes th,\s*\n\s*\.cb-sizes__scroll \.cb-sizes td \{([^}]*)\}/.exec(CSS);
-  assert.ok(cells !== null, 'the phone sizes cells have no wrapping rule');
+  assert.ok(cells !== null, 'the sizes cells have no wrapping rule');
   assert.match(cells[1], /white-space: nowrap/);
-  // The fixed layout and mid-word wrapping that squeezed the columns are gone.
-  assert.doesNotMatch(phone[1], /\.cb-sizes \{\s*table-layout: fixed;/);
-  assert.doesNotMatch(phone[1], /overflow-wrap: anywhere/);
+  // The fixed layout that squeezed the columns is gone.
+  assert.doesNotMatch(CSS, /\.cb-sizes \{\s*table-layout: fixed;/);
 });
 
 test('no auto-fit grid asks for a column wider than 200px without a phone guard', () => {
@@ -416,13 +414,17 @@ test('no auto-fit grid asks for a column wider than 200px without a phone guard'
   assert.deepEqual(tooWide, [], 'wrap the track in min(Npx, 100%) so a 320px screen fits');
 });
 
-test('the phone header keeps menu, wordmark, search and cart on one row', () => {
+test('the phone header keeps menu, wordmark, search and 99-item cart on one row', () => {
   const block = /@media \(max-width: 749px\) \{([\s\S]*?)\n\}/.exec(CSS);
   assert.ok(block !== null, 'there is no phone breakpoint');
   assert.match(block[1], /\.cb-container \{\s*padding: 0 var\(--cb-space-4\);/);
-  assert.match(block[1], /\.cb-header__inner \{[^}]*grid-template-columns: 1fr auto 1fr;/);
+  assert.match(
+    block[1],
+    /\.cb-header__inner \{[^}]*grid-template-columns: minmax\(44px, 1fr\) auto minmax\(max-content, 1fr\);/,
+  );
   assert.match(block[1], /\.cb-header__inner \{[^}]*gap: var\(--cb-space-2\);/);
   assert.match(block[1], /\.cb-announce__list \{[^}]*gap: var\(--cb-space-1\) var\(--cb-space-3\);/);
+  assert.match(CSS, /@media \(max-width: 390px\) \{\s*\.cb-header__mark \{\s*display: none;/);
 });
 
 test('the announcement bar stays one line and a phone drops the third item', () => {
@@ -431,7 +433,7 @@ test('the announcement bar stays one line and a phone drops the third item', () 
   assert.match(HEADER, /class="cb-announce__item cb-announce__item--wide">Same-Day Dispatch</);
 });
 
-test('the header search starts closed behind an icon that opens it', () => {
+test('the header search starts closed behind an icon and opens as a zero-jump overlay', () => {
   const toggle = /<button[^>]*data-cb-header-search-toggle[^>]*>/.exec(HEADER)?.[0];
   assert.ok(toggle !== undefined, 'the header has no search icon');
   assert.match(toggle, /aria-expanded="false"/);
@@ -440,12 +442,14 @@ test('the header search starts closed behind an icon that opens it', () => {
   // Hidden in the markup, so nothing shows and then disappears on load.
   assert.match(HEADER, /<div[^>]*id="cb-header-search-panel"[^>]*data-cb-header-search-panel[^>]*\shidden>/);
   const panel = HEADER.slice(HEADER.indexOf('data-cb-header-search-panel'));
+  assert.match(panel, /cb-header__searchbox/, 'input and results share one relative wrapper');
   assert.match(panel, /data-cb-header-input/, 'the search box lives inside the panel');
   assert.match(panel, /data-cb-header-results/, 'the dropdown lives inside the panel');
   assert.match(panel, /<button[^>]*type="button"[^>]*data-cb-header-search-close/);
   assert.match(CSS, /\.cb-header__searchpanel\[hidden\],/);
-  // One focus ring: the box draws it, the input inside does not add a second.
-  assert.match(CSS, /\.cb-header__search:focus-within \{[^}]*box-shadow: var\(--cb-focus-ring\);/);
+  assert.match(CSS, /\.cb-header__searchpanel \{[^}]*position: absolute;[^}]*top: 100%;/);
+  // One focus ring: the box draws it natively, the input inside does not add a second.
+  assert.match(CSS, /\.cb-header__search:focus-within \{[^}]*outline: 2px solid var\(--cb-blue-focus\);/);
   assert.match(CSS, /\.cb-header__search-input:focus-visible \{[^}]*box-shadow: none;/);
 });
 
@@ -535,6 +539,25 @@ test('the car page hides or shows the rear row from the vehicle it resolved', ()
   assert.match(diagram, /viewBox/);
   assert.match(PRODUCT_PAGE, /DIAGRAM_VIEWBOX_FRONT_ONLY = '0 0 300 105'/);
   assert.match(PRODUCT_PAGE, /DIAGRAM_VIEWBOX_WITH_REAR = '0 0 300 150'/);
+});
+
+test('the blade diagram draws curved beam blades with no bar-chart caption', () => {
+  assert.match(STAGE_SNIPPET, /data-cb-diagram-beam="driver"/);
+  assert.match(STAGE_SNIPPET, /data-cb-diagram-edge="driver"/);
+  assert.match(STAGE_SNIPPET, /data-cb-diagram-clip="driver"/);
+  assert.doesNotMatch(STAGE_SNIPPET, /cb-stage__caption/);
+  assert.doesNotMatch(PRODUCT_SECTION, /cb-seal|cb-trust-box/);
+  const searchTemplate = JSON.parse(readFileSync(`${ROOT}templates/search.json`, 'utf8'));
+  assert.equal(Object.hasOwn(searchTemplate.sections, 'cb-faq'), false, 'search template drops duplicate FAQ');
+});
+
+test('the mobile product layout places car card and title above the stage with side thumbnails', () => {
+  const block = /@media \(max-width: 1024px\) \{([\s\S]*?)\n\}/.exec(CSS);
+  assert.ok(block !== null, 'there is no 1024px breakpoint');
+  assert.match(block[1], /\.cb-product__buy \{\s*display: contents;/);
+  assert.match(block[1], /\.cb-product__intro \{[^}]*order: 1;/);
+  assert.match(block[1], /\.cb-product__visual \{[^}]*order: 2;[^}]*grid-template-columns: minmax\(0, 1fr\) 76px;/);
+  assert.match(block[1], /\.cb-product__purchase \{[^}]*order: 3;/);
 });
 
 test('the Hilux the live run opens is front only, the CX-5 has a rear wiper', () => {

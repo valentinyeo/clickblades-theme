@@ -67,24 +67,26 @@
 
   <div class="cb-header__searchpanel" id="cb-header-search-panel" data-cb-header-search-panel hidden>
     <div class="cb-container cb-header__searchrow">
-      <form class="cb-header__search" action="{{ routes.search_url }}" method="get" role="search" data-cb-header-search>
-        {% render 'cb-icon', name: 'search' %}
-        <label class="cb-visually-hidden" for="cb-header-search-input">Search your car by make, model or year</label>
-        <input
-          class="cb-header__search-input"
-          id="cb-header-search-input"
-          type="search"
-          name="q"
-          placeholder="Search your car, e.g. Toyota Hilux 2019"
-          autocomplete="off"
-          enterkeyhint="search"
-          data-cb-header-input
-        >
-        <button class="cb-header__search-close" type="button" aria-label="Close search" data-cb-header-search-close>
-          {% render 'cb-icon', name: 'close' %}
-        </button>
-      </form>
-      <ul class="cb-header__results" data-cb-header-results role="list" hidden></ul>
+      <div class="cb-header__searchbox">
+        <form class="cb-header__search" action="{{ routes.search_url }}" method="get" role="search" data-cb-header-search>
+          {% render 'cb-icon', name: 'search' %}
+          <label class="cb-visually-hidden" for="cb-header-search-input">Search your car by make, model or year</label>
+          <input
+            class="cb-header__search-input"
+            id="cb-header-search-input"
+            type="search"
+            name="q"
+            placeholder="Search your car, e.g. Toyota Hilux 2019"
+            autocomplete="off"
+            enterkeyhint="search"
+            data-cb-header-input
+          >
+          <button class="cb-header__search-close" type="button" aria-label="Close search" data-cb-header-search-close>
+            {% render 'cb-icon', name: 'close' %}
+          </button>
+        </form>
+        <ul class="cb-header__results" data-cb-header-results role="list" hidden></ul>
+      </div>
     </div>
   </div>
 </header>

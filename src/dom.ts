@@ -117,3 +117,12 @@ export function show(element: Element | null, visible: boolean): void {
   }
   element.toggleAttribute('hidden', !visible);
 }
+
+/** True when the visitor asks the operating system for reduced motion. */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}

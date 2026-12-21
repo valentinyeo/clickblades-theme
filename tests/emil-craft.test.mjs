@@ -142,6 +142,7 @@ test('every pressable control scales down on press and drops the tap flash', () 
     assert.equal(touch.get('user-select'), 'none');
     assert.equal(touch.get('-webkit-tap-highlight-color'), 'transparent');
     assert.match(touch.get('transition'), /transform var\(--cb-duration-press\) var\(--cb-ease-out\)/);
+    assert.doesNotMatch(touch.get('transition'), /box-shadow/, `${selector} repaints box-shadow on press`);
 
     const pressed = RULES.find(
       (rule) =>
@@ -151,14 +152,44 @@ test('every pressable control scales down on press and drops the tap flash', () 
     );
     assert.ok(pressed, `${selector} has no :active press scale`);
   }
+  for (const rowSelector of ['.cb-header-result', '.cb-suggestion']) {
+    const touch = rulesFor(rowSelector, (rule) => rule.parents.length === 0)
+      .map((rule) => declarations(rule.body))
+      .find((decls) => decls.has('touch-action'));
+    assert.doesNotMatch(
+      touch?.get('transition') ?? '',
+      /background-color/,
+      `${rowSelector} animates background-color on arrow navigation`,
+    );
+  }
   assert.ok(
     RULES.some((rule) => rule.selectors.includes('.cb-btn:active:not(:disabled)')),
     'a disabled Add to cart does not react to a press',
   );
+  assert.ok(
+    RULES.some((rule) => rule.selectors.includes('.cb-thumb-tile:active:not(.cb-thumb-tile--active)')),
+    'an active stage thumbnail does not scale on press',
+  );
   assert.match(TOKENS, /--cb-press-scale:\s*0\.9[5-8];/);
 });
 
-test('popovers grow from their field and the video modal from its centre', () => {
+test('active pills and tabs keep high-contrast ink on hover and focus', () => {
+  assert.ok(
+    RULES.some((rule) => rule.selectors.includes('.cb-bladerow__pill:not(.cb-bladerow__pill--active):hover')),
+    'blade style pill hover is scoped away from the active pill',
+  );
+  assert.ok(
+    RULES.some((rule) => rule.selectors.includes('.cb-tabs__tab:not(.cb-tabs__tab--active):hover')),
+    '3D explorer tab hover is scoped away from the active tab',
+  );
+  assert.equal(
+    RULES.some((rule) => rule.selectors.includes('.cb-bladerow__pill:hover') || rule.selectors.includes('.cb-tabs__tab:hover')),
+    false,
+    'unscoped pill/tab hover tints white active text',
+  );
+});
+
+test('popovers grow from their field, search panel drops cleanly, and modal uses allow-discrete', () => {
   for (const selector of ['.cb-header__results', '.cb-suggestions', '.cb-finder__generations', '.cb-header__searchpanel']) {
     const base = rulesFor(selector, (rule) => rule.parents.length === 0)
       .map((rule) => declarations(rule.body))
@@ -179,8 +210,17 @@ test('popovers grow from their field and the video modal from its centre', () =>
     const start = rulesFor(selector, (rule) => rule.parents.at(-1) === '@starting-style' && rule.parents.length === 1);
     assert.equal(start.length, 1, `${selector} has one entry state`);
     assert.match(start[0].body, /opacity:\s*0/);
-    assert.match(start[0].body, /scale\(0\.98\)/);
+    if (selector === '.cb-header__searchpanel') {
+      assert.match(start[0].body, /translateY\(-6px\)/);
+      assert.doesNotMatch(start[0].body, /scale\(/, 'full-width search panel drops without pulling edges inward');
+    } else {
+      assert.match(start[0].body, /scale\(0\.98\)/);
+    }
   }
+  const modalBase = rulesFor('.cb-modal', (rule) => rule.parents.length === 0)
+    .map((rule) => declarations(rule.body))
+    .find((decls) => decls.has('transition'));
+  assert.match(modalBase?.get('transition') ?? '', /allow-discrete/, 'modal exits smoothly via allow-discrete');
   const modal = rulesFor('.cb-modal[open]', (rule) => rule.parents.length === 0)
     .map((rule) => declarations(rule.body))
     .find((decls) => decls.has('transform-origin'));
@@ -253,7 +293,10 @@ test('reduced motion keeps fades and drops every move', () => {
   const reduced = RULES.filter((rule) => rule.parents[0] === '@media (prefers-reduced-motion: reduce)');
   const flat = reduced.filter((rule) => rule.parents.length === 1);
   const panel = flat.find((rule) => rule.selectors.includes('.cb-drawer--open .cb-drawer__panel'));
-  assert.equal(panel && declarations(panel.body).get('transition'), 'none');
+  const panelDecls = panel && declarations(panel.body);
+  assert.equal(panelDecls?.get('transform'), 'none', 'drawer drops slide transform under reduced motion');
+  assert.match(panelDecls?.get('transition') ?? '', /opacity/, 'drawer fades cleanly under reduced motion');
+  assert.doesNotMatch(panelDecls?.get('transition') ?? '', /transform/);
   const rig = flat.find((rule) => rule.selectors.includes('.cb-blade3d__rig'));
   assert.equal(rig && declarations(rig.body).get('transition'), 'none');
   const press = flat.find((rule) => rule.selectors.includes('.cb-btn:active:not(:disabled)'));
@@ -264,4 +307,12 @@ test('reduced motion keeps fades and drops every move', () => {
     reduced.some((rule) => rule.parents[1] === '@starting-style' && /transform:\s*none/.test(rule.body)),
     'popovers and the modal enter without moving',
   );
+});
+
+test('mobile-native hygiene keeps 3D scrollable and focus rings native', () => {
+  const scene = rulesFor('.cb-blade3d__scene', (rule) => rule.parents.length === 0)
+    .map((rule) => declarations(rule.body))
+    .find((decls) => decls.has('touch-action'));
+  assert.equal(scene?.get('touch-action'), 'pan-y', 'vertical scroll works across the 3D blade stage');
+  assert.match(TOKENS, /font-family:\s*'Poppins Fallback'/);
 });

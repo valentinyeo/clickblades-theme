@@ -226,11 +226,54 @@ function renderSizes(view: KitView): HTMLElement {
 
 const DIAGRAM_ROWS: Readonly<Record<string, number>> = { driver: 0, passenger: 1, rear: 2 };
 const DIAGRAM_MAX_IN = 28;
-const DIAGRAM_WIDTH = 300;
-/** Tall enough for the two front rows at y 0 and 46, each 50px deep. */
+const DIAGRAM_WIDTH = 292;
+const DIAGRAM_ORIGIN_X = 4;
+const DIAGRAM_BASE_Y = 34;
+/** Tall enough for the two front rows at y 0 and 46, each 46px deep. */
 const DIAGRAM_VIEWBOX_FRONT_ONLY = '0 0 300 105';
 /** Adds the rear row at y 92, so the drawing holds all three rows. */
 const DIAGRAM_VIEWBOX_WITH_REAR = '0 0 300 150';
+
+interface BladeCurve {
+  readonly beamPath: string;
+  readonly edgePath: string;
+  readonly clipX: number;
+  readonly clipY: number;
+  readonly clipWidth: number;
+  readonly clipHeight: number;
+}
+
+/** Build a proportional curved frameless beam blade silhouette and adaptor clip. */
+function bladeCurveGeometry(sizeIn: number, isRear: boolean): BladeCurve {
+  const width =
+    sizeIn <= 0
+      ? 0
+      : Math.max(48, Math.round(Math.min(1, sizeIn / DIAGRAM_MAX_IN) * DIAGRAM_WIDTH));
+  const x0 = DIAGRAM_ORIGIN_X;
+  const x1 = x0 + width;
+  const xm = Math.round(((x0 + x1) / 2) * 10) / 10;
+  const arch = Math.max(4, Math.min(8, Math.round(width * 0.032)));
+  const topControlY = DIAGRAM_BASE_Y - arch - 4;
+  const bottomControlY = DIAGRAM_BASE_Y - arch + 1;
+  const edgeControlY = DIAGRAM_BASE_Y - arch + 3;
+  const peakY = (DIAGRAM_BASE_Y + topControlY) / 2;
+  const clipWidth = isRear ? 20 : 26;
+  const clipHeight = isRear ? 6 : 7;
+  return {
+    beamPath:
+      width <= 0
+        ? ''
+        : `M ${String(x0)} ${String(DIAGRAM_BASE_Y)} Q ${String(xm)} ${String(topControlY)} ${String(x1)} ${String(DIAGRAM_BASE_Y)} L ${String(x1 - 2)} ${String(DIAGRAM_BASE_Y + 3)} Q ${String(xm)} ${String(bottomControlY)} ${String(x0 + 2)} ${String(DIAGRAM_BASE_Y + 3)} Z`,
+    edgePath:
+      width <= 0
+        ? ''
+        : `M ${String(x0 + 3)} ${String(DIAGRAM_BASE_Y + 4)} Q ${String(xm)} ${String(edgeControlY)} ${String(x1 - 3)} ${String(DIAGRAM_BASE_Y + 4)}`,
+    clipX: Math.round((xm - clipWidth / 2) * 10) / 10,
+    clipY: Math.round((peakY - 5) * 10) / 10,
+    clipWidth,
+    clipHeight,
+  };
+}
 
 function renderDiagram(view: KitView): void {
   const diagram = qs<SVGSVGElement>('[data-cb-product] .cb-bladediagram');
@@ -264,9 +307,16 @@ function renderDiagram(view: KitView): void {
     }
     group.removeAttribute('hidden');
     group.style.display = '';
-    const width =
-      row.sizeIn <= 0 ? 0 : Math.round(Math.min(1, row.sizeIn / DIAGRAM_MAX_IN) * DIAGRAM_WIDTH);
-    group.querySelector('[data-cb-diagram-bar]')?.setAttribute('width', String(width));
+    const curve = bladeCurveGeometry(row.sizeIn, name === 'rear');
+    group.querySelector('[data-cb-diagram-beam]')?.setAttribute('d', curve.beamPath);
+    group.querySelector('[data-cb-diagram-edge]')?.setAttribute('d', curve.edgePath);
+    const clip = group.querySelector('[data-cb-diagram-clip]');
+    if (clip !== null) {
+      clip.setAttribute('x', String(curve.clipX));
+      clip.setAttribute('y', String(curve.clipY));
+      clip.setAttribute('width', String(curve.clipWidth));
+      clip.setAttribute('height', String(curve.clipHeight));
+    }
     const label = group.querySelector('[data-cb-diagram-label]');
     if (label !== null) {
       label.textContent = row.label;
@@ -497,8 +547,10 @@ function renderRelated(index: FitmentIndex, view: KitView, finderPage: string): 
     ),
   ].sort((a, b) => a.localeCompare(b));
 
+  const band = qs<HTMLElement>('[data-cb-related-band]') ?? list.closest<HTMLElement>('.cb-band');
   if (models.length === 0) {
     show(list, false);
+    show(band, false);
     return;
   }
   list.replaceChildren(
@@ -517,6 +569,7 @@ function renderRelated(index: FitmentIndex, view: KitView, finderPage: string): 
     ),
   );
   show(list, true);
+  show(band, true);
 }
 
 function renderVehicleName(view: KitView): void {
@@ -673,6 +726,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   if (resolution.matchedRequest) {
     show(host, true);
     show(searchSection, false);
+    show(qs<HTMLElement>('.cb-faq-section'), false);
     document.documentElement.dataset['cbCarPreview'] = vehicle.id;
   }
 

@@ -14,7 +14,7 @@
  * blade stage, so one controller paints every host on the page.
  */
 
-import { make, qsa } from './dom.ts';
+import { make, prefersReducedMotion, qsa } from './dom.ts';
 import type { BladeStyle, KitKey } from './kit.ts';
 
 /** The three blade families the shop can show in 3D. */
@@ -160,7 +160,7 @@ function buildBlade(variant: Blade3dVariant): HTMLElement {
 function makeDraggable(scene: HTMLElement, rig: HTMLElement): void {
   let rotateX = START_X;
   let rotateY = START_Y;
-  let dragging = false;
+  let activePointerId: number | null = null;
   let lastX = 0;
   let lastY = 0;
 
@@ -169,14 +169,17 @@ function makeDraggable(scene: HTMLElement, rig: HTMLElement): void {
   };
 
   scene.addEventListener('pointerdown', (event) => {
-    dragging = true;
+    if (activePointerId !== null) {
+      return;
+    }
+    activePointerId = event.pointerId;
     lastX = event.clientX;
     lastY = event.clientY;
     scene.classList.add('is-dragging');
     scene.setPointerCapture(event.pointerId);
   });
   scene.addEventListener('pointermove', (event) => {
-    if (!dragging) {
+    if (activePointerId !== event.pointerId) {
       return;
     }
     rotateY = clamp(rotateY + (event.clientX - lastX) * 0.45, -LIMIT_Y, LIMIT_Y);
@@ -185,8 +188,11 @@ function makeDraggable(scene: HTMLElement, rig: HTMLElement): void {
     lastY = event.clientY;
     paint();
   });
-  const release = (): void => {
-    dragging = false;
+  const release = (event: PointerEvent): void => {
+    if (activePointerId !== event.pointerId) {
+      return;
+    }
+    activePointerId = null;
     scene.classList.remove('is-dragging');
   };
   scene.addEventListener('pointerup', release);
@@ -243,7 +249,9 @@ function buildModel(url: string, choice: Blade3dChoice): HTMLElement {
   viewer.setAttribute('src', url);
   viewer.setAttribute('alt', `Interactive 3D ${bladeLabel(blade3dVariant(choice))}`);
   viewer.setAttribute('camera-controls', '');
-  viewer.setAttribute('auto-rotate', '');
+  if (!prefersReducedMotion()) {
+    viewer.setAttribute('auto-rotate', '');
+  }
   viewer.setAttribute('touch-action', 'pan-y');
   viewer.setAttribute('shadow-intensity', '1');
   viewer.setAttribute('loading', 'lazy');

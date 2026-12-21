@@ -87,35 +87,31 @@
         {% render 'cb-car-preview-stage', vehicle_name: vehicle_name, has_rear: has_rear %}
 
         <div class="cb-product__buy">
-          <div class="cb-vehicle-card">
-            <div class="cb-vehicle-card__thumb" data-cb-car-thumb></div>
-            <div class="cb-vehicle-card__copy">
-              <p class="cb-vehicle-card__label">Fits your selected vehicle</p>
-              <p class="cb-vehicle-card__name" data-cb-vehicle-card-title>{{ vehicle_name | default: 'Your car' }}</p>
-              <span class="cb-badge cb-badge--oos cb-vehicle-card__stock" data-cb-stock-badge hidden>Out of stock</span>
-              <a class="cb-vehicle-card__change" href="{{ routes.root_url }}#find-your-car">Change Car</a>
+          <div class="cb-product__intro">
+            <div class="cb-vehicle-card">
+              <div class="cb-vehicle-card__thumb" data-cb-car-thumb></div>
+              <div class="cb-vehicle-card__copy">
+                <p class="cb-vehicle-card__label">Fits your selected vehicle</p>
+                <p class="cb-vehicle-card__name" data-cb-vehicle-card-title>{{ vehicle_name | default: 'Your car' }}</p>
+                <div class="cb-vehicle-card__meta">
+                  <span class="cb-badge cb-badge--oos cb-vehicle-card__stock" data-cb-stock-badge hidden>Out of stock</span>
+                  <a class="cb-vehicle-card__change" href="{{ routes.root_url }}#find-your-car">Change Car</a>
+                </div>
+              </div>
             </div>
-            <p class="cb-seal">Exact Fit Guarantee</p>
+
+            <h1 class="cb-product__title" data-cb-kit-title>Wiper Blades for {{ vehicle_name | default: 'your car' }}</h1>
           </div>
 
-          <h1 class="cb-product__title" data-cb-kit-title>Wiper Blades for {{ vehicle_name | default: 'your car' }}</h1>
-          <p class="cb-product__rating">
-            <span class="cb-product__rating-text">Same-day AU dispatch · 12-month warranty</span>
-          </p>
+          <div class="cb-product__purchase">
+            <p class="cb-price-row">
+              <span class="cb-price-row__now" data-cb-price>{% if is_product_page %}{{ product.price | money }}{% endif %}</span>
+              <s class="cb-price-row__was" data-cb-compare hidden></s>
+              <span class="cb-save-pill" data-cb-save hidden></span>
+            </p>
+            <p class="cb-price-row__note">Free delivery and GST included · Same-day AU dispatch · 12-month warranty</p>
 
-          <p class="cb-price-row">
-            <span class="cb-price-row__now" data-cb-price>{% if is_product_page %}{{ product.price | money }}{% endif %}</span>
-            <s class="cb-price-row__was" data-cb-compare hidden></s>
-            <span class="cb-save-pill" data-cb-save hidden></span>
-          </p>
-          <p class="cb-price-row__note">Free delivery and GST included</p>
-
-          <ul class="cb-trust-box" role="list">
-            <li>{% render 'cb-icon', name: 'shield' %} Perfect Fit Guaranteed or Your Money Back</li>
-            <li>{% render 'cb-icon', name: 'truck' %} Free AusPost Delivery</li>
-          </ul>
-
-          <form class="cb-buy" action="{{ routes.cart_add_url }}" method="post" data-cb-form>
+            <form class="cb-buy" action="{{ routes.cart_add_url }}" method="post" data-cb-form>
             <input type="hidden" name="form_type" value="product">
             <input type="hidden" name="utf8" value="✓">
             <input type="hidden" name="quantity" value="1">
@@ -213,6 +209,7 @@
               </ul>
             </div>
           </details>
+          </div>
         </div>
       </div>
 
@@ -252,7 +249,7 @@
     {% render 'cb-product-reviews' %}
     {% render 'cb-product-faq', vehicle_name: vehicle_name %}
 
-    <div class="cb-band">
+    <div class="cb-band" data-cb-related-band>
       <div class="cb-container">
         <h2 class="cb-section-head__title" data-cb-related-heading>More {% if v_make != blank %}{{ v_make }} {% endif %}models</h2>
         <ul class="cb-related" data-cb-related role="list" hidden></ul>
