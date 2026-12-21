@@ -313,6 +313,30 @@ test('the visual column stacks its children instead of drawing a second card', (
   assert.doesNotMatch(rule[1], /border:|box-shadow:|background:/);
 });
 
+test('narrow phones keep the H1 and its wrappers inside the right edge', () => {
+  const rule = (selector) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = new RegExp(`${escaped} \\{([^}]*)\\}`).exec(CSS);
+    assert.ok(match !== null, `${selector} has no style`);
+    return match[1];
+  };
+  for (const selector of [
+    '.cb-product__head',
+    '.cb-product__title',
+    '.cb-product__grid',
+    '.cb-product__visual',
+    '.cb-stage',
+  ]) {
+    const body = rule(selector);
+    assert.match(body, /min-width: 0;/, selector);
+    assert.match(body, /max-width: 100%;/, selector);
+  }
+  assert.match(rule('.cb-product__title'), /overflow-wrap: break-word;/);
+  const narrow = /@media \(max-width: 480px\) \{([\s\S]*?)\n\}/.exec(CSS);
+  assert.ok(narrow !== null, 'there is no 480px breakpoint');
+  assert.match(narrow[1], /\.cb-product__head,[\s\S]*?overflow-wrap: break-word;/);
+});
+
 test('the related heading reads "More Toyota models", never "More models models"', () => {
   const heading = /<h2[^>]*data-cb-related-heading[^>]*>([\s\S]*?)<\/h2>/.exec(PRODUCT_SECTION);
   assert.ok(heading !== null, 'the related heading carries no data-cb-related-heading hook');
@@ -512,21 +536,16 @@ test('a 375px phone keeps a narrower car thumbnail beside a wrapping title', () 
 // Blade drawing: a front-only car shows no Rear row
 // ---------------------------------------------------------------------------
 
-/** Render the snippet's rear-row guard the way Liquid does, for both cars. */
-function renderRearRow(hasRear) {
-  const tag = /<g data-cb-diagram-row="rear"[^>]*>/.exec(STAGE_SNIPPET)?.[0];
-  assert.ok(tag !== undefined, 'the drawing has no rear row');
-  const guard = /\{%-? if has_rear != true -?%\} hidden\{%-? endif -?%\}/.exec(tag);
-  assert.ok(guard !== null, 'the rear row is not guarded by has_rear');
-  return hasRear ? tag.replace(guard[0], '') : tag.replace(guard[0], ' hidden');
-}
-
-test('a front-only car hides the rear row in the blade drawing', () => {
-  assert.match(renderRearRow(false), /data-cb-diagram-row="rear"[^>]* hidden>$/);
-  assert.doesNotMatch(renderRearRow(true), / hidden>/);
-  // The drawing only has room for the two front rows without a rear row.
-  assert.match(STAGE_SNIPPET, /has_rear != true[\s\S]{0,120}'0 0 300 105'/);
+test('the default Front only stage hides the rear row in the blade drawing', () => {
+  const rearTag = /<g data-cb-diagram-row="rear"[^>]*>/.exec(STAGE_SNIPPET)?.[0];
+  assert.ok(rearTag !== undefined, 'the drawing has no rear row');
+  assert.match(rearTag, / hidden>$/);
+  // The SSR default matches the Front only pill: two front rows, no rear row.
+  assert.match(STAGE_SNIPPET, /assign diagram_viewbox = '0 0 300 105'/);
   assert.match(STAGE_SNIPPET, /viewBox="\{\{ diagram_viewbox \}\}"/);
+  for (const path of STAGE_SNIPPET.match(/ d="M [^"]+"/g) ?? []) {
+    assert.match(path, / Q 150 /, 'the SSR blade drawing must be centred');
+  }
   // An SVG group ignores the HTML hidden attribute, so the stylesheet hides it too.
   assert.match(CSS, /\[data-cb-diagram-row\]\[hidden\] \{\s*display: none;/);
 });

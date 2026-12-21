@@ -224,15 +224,43 @@ function renderSizes(view: KitView): HTMLElement {
   });
 }
 
-const DIAGRAM_ROWS: Readonly<Record<string, number>> = { driver: 0, passenger: 1, rear: 2 };
+type DiagramRow = 'driver' | 'passenger' | 'rear';
+
+/** One blade row the drawing shows for the selected kit. */
+export interface DiagramLine {
+  readonly row: DiagramRow;
+  readonly position: KitPosition;
+  readonly sizeIn: number;
+  readonly mm: number;
+  readonly label: string;
+  readonly isRear: boolean;
+}
+
+const DIAGRAM_ROWS: Readonly<Record<DiagramRow, number>> = { driver: 0, passenger: 1, rear: 2 };
 const DIAGRAM_MAX_IN = 28;
 const DIAGRAM_WIDTH = 292;
-const DIAGRAM_ORIGIN_X = 4;
+const DIAGRAM_VIEWBOX_WIDTH = 300;
 const DIAGRAM_BASE_Y = 34;
+const DIAGRAM_ROW_GAP = 46;
+/** Tall enough for one row at y 0. */
+const DIAGRAM_VIEWBOX_ONE_ROW = '0 0 300 58';
 /** Tall enough for the two front rows at y 0 and 46, each 46px deep. */
 const DIAGRAM_VIEWBOX_FRONT_ONLY = '0 0 300 105';
 /** Adds the rear row at y 92, so the drawing holds all three rows. */
 const DIAGRAM_VIEWBOX_WITH_REAR = '0 0 300 150';
+
+/** The optional studio photo URL for each blade family, empty when unset. */
+export interface BladePhotoUrls {
+  readonly standard: string;
+  readonly spray: string;
+  readonly rear: string;
+}
+
+const BLADE_PHOTO_META: Readonly<Record<'standard' | 'spray' | 'rear', string>> = {
+  standard: 'cb-blade-photo-standard',
+  spray: 'cb-blade-photo-spray',
+  rear: 'cb-blade-photo-rear',
+};
 
 interface BladeCurve {
   readonly beamPath: string;
@@ -243,15 +271,74 @@ interface BladeCurve {
   readonly clipHeight: number;
 }
 
-/** Build a proportional curved frameless beam blade silhouette and adaptor clip. */
-function bladeCurveGeometry(sizeIn: number, isRear: boolean): BladeCurve {
+/** Read the three optional blade photo URLs from a meta tag reader. */
+export function parseBladePhotoUrls(read: (name: string) => string | null): BladePhotoUrls {
+  const one = (name: string): string => (read(name) ?? '').trim();
+  return {
+    standard: one(BLADE_PHOTO_META.standard),
+    spray: one(BLADE_PHOTO_META.spray),
+    rear: one(BLADE_PHOTO_META.rear),
+  };
+}
+
+/** Read the three optional blade photo URLs the layout published. */
+function readBladePhotoUrls(root: ParentNode = document): BladePhotoUrls {
+  return parseBladePhotoUrls((name) => {
+    const meta = root.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+    return meta === null ? null : meta.getAttribute('content');
+  });
+}
+
+/** Pick the photo for one visible row, falling back from spray to standard. */
+export function selectBladePhotoUrl(photos: BladePhotoUrls, style: BladeStyle, isRear: boolean): string {
+  if (isRear) {
+    return photos.rear;
+  }
+  return style === 'spray' ? photos.spray || photos.standard : photos.standard;
+}
+
+/** Scale a blade photo to the car's inch length, kept between 25% and 100%. */
+export function bladePhotoWidthPercent(sizeIn: number): number {
+  return Math.round(Math.max(25, Math.min(100, (sizeIn / DIAGRAM_MAX_IN) * 100)));
+}
+
+/**
+ * The blade rows the diagram shows for one selected kit. Front only hides the
+ * rear row even on a car with a rear wiper, and Rear Only shows just the rear.
+ */
+export function diagramLinesForKit(view: KitView, key: KitKey): readonly DiagramLine[] {
+  const visible = view.lines.filter((line) => {
+    if (key === 'front') {
+      return line.role === 'front';
+    }
+    if (key === 'rear') {
+      return line.role === 'rear';
+    }
+    return true;
+  });
+  return visible.map((line) => {
+    const row: DiagramRow =
+      line.position === 'Driver' ? 'driver' : line.position === 'Passenger' ? 'passenger' : 'rear';
+    return {
+      row,
+      position: line.position,
+      sizeIn: line.sizeIn,
+      mm: line.mm,
+      label: row === 'driver' ? 'Front driver' : row === 'passenger' ? 'Front passenger' : 'Rear',
+      isRear: row === 'rear',
+    };
+  });
+}
+
+/** Build a proportional, centred curved frameless beam blade silhouette and clip. */
+export function bladeCurveGeometry(sizeIn: number, isRear: boolean): BladeCurve {
   const width =
     sizeIn <= 0
       ? 0
       : Math.max(48, Math.round(Math.min(1, sizeIn / DIAGRAM_MAX_IN) * DIAGRAM_WIDTH));
-  const x0 = DIAGRAM_ORIGIN_X;
+  const x0 = (DIAGRAM_VIEWBOX_WIDTH - width) / 2;
   const x1 = x0 + width;
-  const xm = Math.round(((x0 + x1) / 2) * 10) / 10;
+  const xm = DIAGRAM_VIEWBOX_WIDTH / 2;
   const arch = Math.max(4, Math.min(8, Math.round(width * 0.032)));
   const topControlY = DIAGRAM_BASE_Y - arch - 4;
   const bottomControlY = DIAGRAM_BASE_Y - arch + 1;
@@ -275,31 +362,74 @@ function bladeCurveGeometry(sizeIn: number, isRear: boolean): BladeCurve {
   };
 }
 
-function renderDiagram(view: KitView): void {
-  const diagram = qs<SVGSVGElement>('[data-cb-product] .cb-bladediagram');
-  const line = (position: KitPosition): { sizeIn: number; mm: number; label: string } | null => {
-    const found = view.lines.find((entry) => entry.position === position);
-    return found === undefined
-      ? null
-      : {
-          sizeIn: found.sizeIn,
-          mm: found.mm,
-          label:
-            position === 'Driver' ? 'Front driver' : position === 'Passenger' ? 'Front passenger' : 'Rear',
-        };
-  };
-  const rows: Record<string, { sizeIn: number; mm: number; label: string } | null> = {
-    driver: line('Driver'),
-    passenger: line('Passenger'),
-    rear: line('Rear'),
-  };
+/** Draw the centred photo stack in place of the SVG; false keeps the diagram. */
+function renderBladePhotos(visible: readonly DiagramLine[], style: BladeStyle): boolean {
+  const svg = qs<SVGSVGElement>('[data-cb-product] .cb-bladediagram');
+  const host = qs<HTMLElement>('[data-cb-product] [data-cb-diagram-photos]');
+  if (svg === null || host === null) {
+    return false;
+  }
+  const photos = readBladePhotoUrls();
+  const rows = visible.map((line) => ({
+    line,
+    url: selectBladePhotoUrl(photos, style, line.isRear),
+  }));
+  if (rows.length === 0 || rows.some((row) => row.url === '')) {
+    host.hidden = true;
+    host.replaceChildren();
+    svg.style.display = '';
+    return false;
+  }
+  host.replaceChildren(
+    ...rows.map(({ line, url }) => {
+      const img = make('img', {
+        class: 'cb-bladediagram__photo',
+        attrs: {
+          src: url,
+          alt: `${line.label} ${String(line.sizeIn)} inch wiper blade`,
+          loading: 'eager',
+        },
+      });
+      img.style.width = `${String(bladePhotoWidthPercent(line.sizeIn))}%`;
+      return make('div', {
+        class: 'cb-bladediagram-photos__row',
+        children: [
+          make('div', {
+            class: 'cb-bladediagram-photos__head',
+            children: [
+              make('span', { class: 'cb-bladediagram__label', text: line.label }),
+              make('span', {
+                class: 'cb-bladediagram__value',
+                text: `${String(line.sizeIn)} in / ${String(line.mm)} mm`,
+              }),
+            ],
+          }),
+          img,
+        ],
+      });
+    }),
+  );
+  host.hidden = false;
+  svg.style.display = 'none';
+  return true;
+}
 
-  for (const [name, row] of Object.entries(rows)) {
-    const group = qs<SVGElement>(`[data-cb-diagram-row="${name}"]`);
+function renderDiagram(view: KitView, key: KitKey, style: BladeStyle): void {
+  const diagram = qs<SVGSVGElement>('[data-cb-product] .cb-bladediagram');
+  const visible = diagramLinesForKit(view, key);
+  const visibleRows = new Map<DiagramRow, { readonly line: DiagramLine; readonly index: number }>();
+  visible.forEach((line, index) => {
+    visibleRows.set(line.row, { line, index });
+  });
+  const allRows: readonly DiagramRow[] = ['driver', 'passenger', 'rear'];
+
+  for (const name of allRows) {
+    const group = qs<SVGElement>(`[data-cb-product] [data-cb-diagram-row="${name}"]`);
     if (group === null) {
       continue;
     }
-    if (row === null) {
+    const entry = visibleRows.get(name);
+    if (entry === undefined) {
       // An SVG group ignores the HTML hidden attribute, so hide it both ways.
       group.setAttribute('hidden', '');
       group.style.display = 'none';
@@ -307,7 +437,8 @@ function renderDiagram(view: KitView): void {
     }
     group.removeAttribute('hidden');
     group.style.display = '';
-    const curve = bladeCurveGeometry(row.sizeIn, name === 'rear');
+    const { line, index } = entry;
+    const curve = bladeCurveGeometry(line.sizeIn, line.isRear);
     group.querySelector('[data-cb-diagram-beam]')?.setAttribute('d', curve.beamPath);
     group.querySelector('[data-cb-diagram-edge]')?.setAttribute('d', curve.edgePath);
     const clip = group.querySelector('[data-cb-diagram-clip]');
@@ -319,39 +450,48 @@ function renderDiagram(view: KitView): void {
     }
     const label = group.querySelector('[data-cb-diagram-label]');
     if (label !== null) {
-      label.textContent = row.label;
+      label.textContent = line.label;
     }
     const value = group.querySelector('[data-cb-diagram-value]');
     if (value !== null) {
-      value.textContent = `${String(row.sizeIn)} in / ${String(row.mm)} mm`;
+      value.textContent = `${String(line.sizeIn)} in / ${String(line.mm)} mm`;
     }
-    const index = DIAGRAM_ROWS[name] ?? 0;
-    group.setAttribute('transform', `translate(0 ${String(index * 46)})`);
+    group.setAttribute('transform', `translate(0 ${String(index * DIAGRAM_ROW_GAP)})`);
   }
 
-  // A front-only car has no rear row to draw, so the frame shrinks to fit it
-  // instead of leaving two rows of blank space under the front blades.
-  diagram?.setAttribute(
-    'viewBox',
-    rows['rear'] === null ? DIAGRAM_VIEWBOX_FRONT_ONLY : DIAGRAM_VIEWBOX_WITH_REAR,
-  );
+  const viewBox =
+    visible.length >= 3
+      ? DIAGRAM_VIEWBOX_WITH_REAR
+      : visible.length === 2
+        ? DIAGRAM_VIEWBOX_FRONT_ONLY
+        : DIAGRAM_VIEWBOX_ONE_ROW;
+  diagram?.setAttribute('viewBox', viewBox);
+
+  // A studio photo stack replaces the drawing only when every visible row has
+  // a photo and the adaptor kit image is not already filling the stage.
+  const kitImageUrl = view.frontAdaptor?.kitImageUrl;
+  const hasAdaptorKitImage = kitImageUrl !== null && kitImageUrl !== undefined && kitImageUrl !== '';
+  if (!hasAdaptorKitImage) {
+    renderBladePhotos(visible, style);
+  }
 }
 
-/** The size chips laid over the blade stage. */
-function renderStageSizes(view: KitView): void {
+/** The size chips laid over the blade stage, filtered to the selected kit. */
+function renderStageSizes(view: KitView, key: KitKey): void {
   const host = qs<HTMLElement>('[data-cb-stage-sizes]');
   if (host === null) {
     return;
   }
+  const lines = diagramLinesForKit(view, key);
   host.replaceChildren(
-    ...view.lines.map((line) =>
+    ...lines.map((line) =>
       make('span', {
         class: 'cb-stage__size',
         text: `${line.position} ${String(line.sizeIn)} in / ${String(line.mm)} mm`,
       }),
     ),
   );
-  show(host, view.lines.length > 0);
+  show(host, lines.length > 0);
 }
 
 function renderKitPill(key: KitKey, style: BladeStyle): void {
@@ -797,8 +937,11 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   if (sizes !== null) {
     sizes.replaceChildren(renderSizes(view));
   }
-  renderDiagram(view);
-  renderStageSizes(view);
+  const select = qs<HTMLSelectElement>('[data-cb-kit-select]');
+  const selectedKey = (): KitKey => {
+    const key = select?.selectedOptions[0]?.dataset['cbKitKey'];
+    return key === 'front-rear' || key === 'rear' ? key : 'front';
+  };
   renderVehicleName(view);
   renderVehicleCard(view);
   renderBreadcrumb(view, finderPage);
@@ -806,6 +949,8 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   renderFittingSteps(view);
   renderKitChooser(view, payload.variants, 'front', bladeStyle);
   renderKitImage(view);
+  renderDiagram(view, selectedKey(), bladeStyle);
+  renderStageSizes(view, selectedKey());
   renderVideo(view);
   renderRelated(index, view, finderPage);
 
@@ -829,12 +974,6 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   const price = qs<HTMLElement>('[data-cb-price]');
   const compare = qs<HTMLElement>('[data-cb-compare]');
   const save = qs<HTMLElement>('[data-cb-save]');
-  const select = qs<HTMLSelectElement>('[data-cb-kit-select]');
-
-  const selectedKey = (): KitKey => {
-    const key = select?.selectedOptions[0]?.dataset['cbKitKey'];
-    return key === 'front-rear' || key === 'rear' ? key : 'front';
-  };
   const selectedVariantId = (): number => {
     const parsed = Number.parseInt(select?.value ?? '', 10);
     return Number.isInteger(parsed) ? parsed : 0;
@@ -921,6 +1060,8 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   select?.addEventListener('change', () => {
     cartRejectedKey = null;
     showPrice();
+    renderDiagram(view, selectedKey(), bladeStyle);
+    renderStageSizes(view, selectedKey());
     renderPickSlipInto(view, selectedKey(), bladeStyle);
     deps.blade3d?.select({ style: bladeStyle, kitKey: selectedKey() });
   });
@@ -947,8 +1088,8 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     if (sizesHost !== null) {
       sizesHost.replaceChildren(renderSizes(view));
     }
-    renderDiagram(view);
-    renderStageSizes(view);
+    renderDiagram(view, selectedKey(), bladeStyle);
+    renderStageSizes(view, selectedKey());
     renderSpecs(view);
     renderKitChooser(view, payload.variants, keepKey, style);
     renderPickSlipInto(view, selectedKey(), style);
