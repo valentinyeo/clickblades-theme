@@ -141,16 +141,18 @@ test('the product buy box carries the blade style toggle and the spray callout',
   assert.match(toggle, /data-cb-blade-style="standard"/);
   assert.match(toggle, /data-cb-blade-style="spray"/);
   assert.match(toggle, /data-cb-spray-callout hidden/);
-  assert.match(toggle, /Integrated Jets/);
+  assert.match(toggle, /Spray wiper/);
   assert.match(toggle, /built-in washer nozzles/);
+  assert.doesNotMatch(toggle, /Photos and fitting demo/);
   assert.match(toggle, /pages\/contact\?vehicle=/);
   assert.match(toggle, /style=spray/);
 });
 
-test('the fitting modal carries the spray photo and video slot', () => {
+test('the fitting modal keeps the spray media hook without a placeholder', () => {
   const modal = read('snippets/cb-car-video-modal.liquid');
   assert.match(modal, /data-cb-spray-media hidden/);
-  assert.match(modal, /Spray Wiper photos and fitting demo/);
+  assert.doesNotMatch(modal, /Spray Wiper photos and fitting demo/);
+  assert.doesNotMatch(modal, /Coming from our Australian warehouse/);
 });
 
 test('the home page section offers the three 3D blades and one viewer host', () => {
