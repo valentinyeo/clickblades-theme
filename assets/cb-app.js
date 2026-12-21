@@ -136,6 +136,13 @@
   function readPrice(index, sku) {
     return index.skuCatalog[sku]?.priceAud ?? 0;
   }
+  function frontSkuForStyle(index, sku, sizeIn, style) {
+    if (style !== "spray") {
+      return sku;
+    }
+    const wetSku = `${String(sizeIn)}-WET`;
+    return Object.hasOwn(index.skuCatalog, wetSku) ? wetSku : sku;
+  }
   function isBound(index, sku) {
     const variantId = index.skuCatalog[sku]?.variantId;
     return typeof variantId === "number" && variantId > 0;
@@ -144,7 +151,7 @@
     const total = values.reduce((running, value) => running + value, 0);
     return Math.round(total * 100) / 100;
   }
-  function buildKitView(index, vehicle) {
+  function buildKitView(index, vehicle, style = "standard") {
     const { front, rear } = vehicle;
     const frontAdaptor = readAdaptor(index, "front", front.adaptorCode);
     const rearAdaptor = rear === null ? null : readAdaptor(index, "rear", rear.adaptorCode);
@@ -159,10 +166,26 @@
       adaptorLabel: adaptor?.label ?? "Needs staff check",
       needsStaffCheck: adaptor === null || adaptor.needsStaffCheck
     });
-    const lines = [line("Driver", "front", front.driver.in, front.driver.mm, front.driver.sku, frontAdaptor)];
+    const lines = [
+      line(
+        "Driver",
+        "front",
+        front.driver.in,
+        front.driver.mm,
+        frontSkuForStyle(index, front.driver.sku, front.driver.in, style),
+        frontAdaptor
+      )
+    ];
     if (front.kind === "pair") {
       lines.push(
-        line("Passenger", "front", front.passenger.in, front.passenger.mm, front.passenger.sku, frontAdaptor)
+        line(
+          "Passenger",
+          "front",
+          front.passenger.in,
+          front.passenger.mm,
+          frontSkuForStyle(index, front.passenger.sku, front.passenger.in, style),
+          frontAdaptor
+        )
       );
     }
     if (rear !== null) {
@@ -2674,17 +2697,19 @@
   function variantFor(variants, key) {
     return variants.find((variant) => kitKeyOf(variant.title) === key);
   }
-  function priceFor(view, variants, key) {
-    const variant = variantFor(variants, key);
-    if (variant !== void 0) {
-      return variant.price;
+  function priceFor(view, variants, key, style) {
+    if (style === "standard") {
+      const variant = variantFor(variants, key);
+      if (variant !== void 0) {
+        return variant.price;
+      }
     }
     return view.kits.find((kit) => kit.key === key)?.aud ?? 0;
   }
   function chooserLabel(kit) {
     return `${KIT_CHOOSER_LABELS[kit.key]} \xB7 ${money(kit.aud)}`;
   }
-  function renderKitChooser(view, variants) {
+  function renderKitChooser(view, variants, preferredKey = "front") {
     const select = qs("[data-cb-kit-select]");
     if (select === null) {
       return;
@@ -2701,7 +2726,8 @@
         });
       })
     );
-    select.selectedIndex = 0;
+    const preferred = view.kits.findIndex((kit) => kit.key === preferredKey);
+    select.selectedIndex = preferred === -1 ? 0 : preferred;
   }
   function mountProductPage(index, deps) {
     const root = qs("[data-cb-product]");
@@ -2741,8 +2767,9 @@
       return;
     }
     const vehicle = resolution.vehicle;
-    const view = buildKitView(index, vehicle);
     const finderPage = data(root, "cbFinderPage") || "/pages/shop-by-make";
+    let bladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get("style"));
+    let view = buildKitView(index, vehicle, bladeStyle);
     if (resolution.matchedRequest) {
       show(host, true);
       show(searchSection, false);
@@ -2805,7 +2832,6 @@
     let currentStock = { available: true };
     let adding = false;
     let cartRejectedKey = null;
-    let bladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get("style"));
     const linesForKit = (key) => {
       if (key === "front") {
         return view.lines.filter((line) => line.role === "front");
@@ -2850,7 +2876,7 @@
     };
     const showPrice = () => {
       const key = selectedKey();
-      const amount = priceFor(view, payload.variants, key);
+      const amount = priceFor(view, payload.variants, key, bladeStyle);
       if (price !== null) {
         price.textContent = money(amount);
       }
@@ -2876,7 +2902,9 @@
     });
     showPrice();
     const applyBladeStyle = (style) => {
+      const keepKey = selectedKey();
       bladeStyle = style;
+      view = buildKitView(index, vehicle, style);
       for (const button of qsa("[data-cb-blade-style]")) {
         const active = button.dataset["cbBladeStyle"] === style;
         button.classList.toggle("cb-bladerow__pill--active", active);
@@ -2884,9 +2912,16 @@
       }
       show(qs("[data-cb-spray-callout]"), style === "spray");
       show(qs("[data-cb-spray-media]"), style === "spray");
-      renderKitPill(selectedKey(), style);
+      const sizesHost = qs("[data-cb-kit-sizes]");
+      if (sizesHost !== null) {
+        sizesHost.replaceChildren(renderSizes(view));
+      }
+      renderDiagram(view);
+      renderStageSizes(view);
+      renderSpecs(view);
+      renderKitChooser(view, payload.variants, keepKey);
       renderPickSlipInto(view, selectedKey(), style);
-      refreshStock();
+      showPrice();
       deps.blade3d?.select({ style, kitKey: selectedKey() });
     };
     for (const button of qsa("[data-cb-blade-style]")) {
@@ -2894,12 +2929,39 @@
         applyBladeStyle(parseBladeStyle(button.dataset["cbBladeStyle"]));
       });
     }
+    const vehicleForStyle = () => {
+      const front = view.vehicle.front;
+      const frontLines = view.lines.filter((line) => line.role === "front");
+      const driverSku = frontLines[0]?.sku;
+      if (bladeStyle === "standard" || driverSku === void 0) {
+        return vehicle;
+      }
+      if (front.kind === "pair") {
+        const passengerSku = frontLines[1]?.sku ?? front.passenger.sku;
+        return {
+          ...vehicle,
+          front: {
+            ...front,
+            driver: { ...front.driver, sku: driverSku },
+            passenger: { ...front.passenger, sku: passengerSku }
+          }
+        };
+      }
+      return {
+        ...vehicle,
+        front: {
+          ...front,
+          driver: { ...front.driver, sku: driverSku }
+        }
+      };
+    };
     const payloadFor = (key) => {
+      const styled = vehicleForStyle();
       if (view.bound && key !== "rear") {
-        return buildCartAdd(index, vehicle, { includeRear: key === "front-rear" }).payload;
+        return buildCartAdd(index, styled, { includeRear: key === "front-rear" }).payload;
       }
       if (view.bound) {
-        return buildRearAdd(index, vehicle).payload;
+        return buildRearAdd(index, styled).payload;
       }
       const isPageVehicle = payload.fitmentId === vehicle.id || payload.handle === kitHandle(vehicle);
       if (!isPageVehicle) {
