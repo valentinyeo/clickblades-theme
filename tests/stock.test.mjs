@@ -40,10 +40,10 @@ const MAZDA_3 = vehicleById('mazda-3-2019-2026-bp-hatch');
 const MAZDA_323 = vehicleById('mazda-323-1998-2004-bj-sedan');
 
 const FRONT_LINES = [
-  { role: 'front', sizeIn: 22, sku: 'EF-BLADE-22IN' },
-  { role: 'front', sizeIn: 22, sku: 'EF-BLADE-22IN' },
+  { role: 'front', sizeIn: 22, sku: '22-FRONT' },
+  { role: 'front', sizeIn: 22, sku: '22-FRONT' },
 ];
-const REAR_LINE = { role: 'rear', sizeIn: 12, sku: 'EF-BLADE-12IN' };
+const REAR_LINE = { role: 'rear', sizeIn: 12, sku: '12-REAR' };
 const FRONT_REAR_LINES = [...FRONT_LINES, REAR_LINE];
 const REAR_LINES = [REAR_LINE];
 const EMPTY = parseStockConfig();
@@ -56,7 +56,7 @@ test('parseStockConfig splits newlines, pipes and commas and drops comments', ()
   const config = parseStockConfig({
     cars:
       'Toyota Hilux 2015-2026 Ute\n# a comment, with a comma inside\nAbarth 124, Mazda 3 | toyota-hilux-2015-2026-ute\n\n',
-    skus: 'EF-BLADE-22IN\nrear:12, front:22 | # not a rule\n',
+    skus: '22-FRONT\nrear:12, front:22 | # not a rule\n',
     note: '  Back in a week.  ',
   });
   assert.deepEqual(config.cars, [
@@ -65,7 +65,7 @@ test('parseStockConfig splits newlines, pipes and commas and drops comments', ()
     'Mazda 3',
     'toyota-hilux-2015-2026-ute',
   ]);
-  assert.deepEqual(config.skus, ['EF-BLADE-22IN', 'rear:12', 'front:22']);
+  assert.deepEqual(config.skus, ['22-FRONT', 'rear:12', 'front:22']);
   assert.equal(config.note, 'Back in a week.');
 });
 
@@ -96,7 +96,7 @@ test('parseStockConfig treats blank and missing settings as empty rules', () => 
 test('readStockConfig reads the three meta tags the layout publishes', () => {
   const contents = {
     'meta[name="cb-oos-cars"]': 'Toyota Hilux 2015-2026 Ute|Abarth 124',
-    'meta[name="cb-oos-skus"]': 'EF-BLADE-22IN|rear:12',
+    'meta[name="cb-oos-skus"]': '22-FRONT|rear:12',
     'meta[name="cb-oos-note"]': ' Back in two weeks ',
   };
   const root = {
@@ -110,7 +110,7 @@ test('readStockConfig reads the three meta tags the layout publishes', () => {
   };
   const config = readStockConfig(root);
   assert.deepEqual(config.cars, ['Toyota Hilux 2015-2026 Ute', 'Abarth 124']);
-  assert.deepEqual(config.skus, ['EF-BLADE-22IN', 'rear:12']);
+  assert.deepEqual(config.skus, ['22-FRONT', 'rear:12']);
   assert.equal(config.note, 'Back in two weeks');
 });
 
@@ -169,7 +169,7 @@ test('a manual car rule takes priority and uses the default or custom note', () 
 
   const custom = parseStockConfig({
     cars: 'Toyota Hilux 2015-2026 Ute',
-    skus: 'EF-BLADE-22IN',
+    skus: '22-FRONT',
     note: '  Back in two weeks.  ',
   });
   assert.deepEqual(checkKitStock(HILUX, FRONT_LINES, custom, { available: false, tags: [] }), {
@@ -180,7 +180,7 @@ test('a manual car rule takes priority and uses the default or custom note', () 
 });
 
 test('a manual SKU marks every kit that carries that blade SKU', () => {
-  const config = parseStockConfig({ skus: 'ef-blade-22in' });
+  const config = parseStockConfig({ skus: '22-front' });
   assert.deepEqual(checkKitStock(HILUX, FRONT_LINES, config), {
     available: false,
     reason: 'manual-sku',
@@ -257,7 +257,7 @@ test('a live car page with no Shopify product is never marked unavailable by nul
 });
 
 test('Shopify unavailability outranks a manual SKU rule', () => {
-  const config = parseStockConfig({ skus: 'EF-BLADE-22IN', note: 'Back soon.' });
+  const config = parseStockConfig({ skus: '22-FRONT', note: 'Back soon.' });
   const result = checkKitStock(HILUX, FRONT_LINES, config, { available: false, tags: [] });
   assert.equal(result.available, false);
   assert.equal(result.reason, 'shopify-unavailable');

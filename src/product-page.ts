@@ -31,7 +31,7 @@ import type { KitStockResult } from './stock.ts';
 import type { CartAddPayload, FitmentIndex, VehicleFitment } from './types.ts';
 
 /** A car kit variant as the section rendered it. */
-interface KitVariant {
+export interface KitVariant {
   readonly id: number;
   readonly title: string;
   readonly price: number;
@@ -634,12 +634,62 @@ function renderVehicleCard(view: KitView): void {
   }
 }
 
-function variantFor(variants: readonly KitVariant[], key: KitKey): KitVariant | undefined {
+/**
+ * Find the Shopify kit variant that sells `key` in `style`.
+ *
+ * Pre-imported Top-50 car products only have Standard Beam kit variants, so
+ * Spray Wiper front kits return `undefined` until the `<size>-WET` SKUs are
+ * bound to real Shopify variant IDs. Keeping this `undefined` leaves the
+ * chooser option value blank, suppresses Standard Beam compare-at pricing, and
+ * stops an unbound Spray Wiper add from billing Standard Beam pricing.
+ */
+export function kitVariantFor(
+  variants: readonly KitVariant[],
+  key: KitKey,
+  style: BladeStyle,
+): KitVariant | undefined {
+  if (style === 'spray' && key !== 'rear') {
+    return undefined;
+  }
   return variants.find((variant) => kitKeyOf(variant.title) === key);
 }
 
-function priceFor(view: KitView, variants: readonly KitVariant[], key: KitKey): number {
-  const variant = variantFor(variants, key);
+/**
+ * Resolve the `/cart/add.js` body for a product page submit, or `null` when
+ * the chosen blade style and kit are not yet bound to a live Shopify variant.
+ */
+export function resolveKitCartPayload(options: {
+  readonly index: FitmentIndex;
+  readonly view: KitView;
+  readonly styledVehicle: VehicleFitment;
+  readonly key: KitKey;
+  readonly style: BladeStyle;
+  readonly isPageVehicle: boolean;
+  readonly selectedVariantId: number;
+}): CartAddPayload | null {
+  const { index, view, styledVehicle, key, style, isPageVehicle, selectedVariantId } = options;
+  if (view.bound && key !== 'rear') {
+    return buildCartAdd(index, styledVehicle, { includeRear: key === 'front-rear' }).payload;
+  }
+  if (view.bound) {
+    return buildRearAdd(index, styledVehicle).payload;
+  }
+  if (style === 'spray' && key !== 'rear') {
+    return null;
+  }
+  if (!isPageVehicle) {
+    return null;
+  }
+  return buildKitProductAdd(view, selectedVariantId, key).payload;
+}
+
+function priceFor(
+  view: KitView,
+  variants: readonly KitVariant[],
+  key: KitKey,
+  style: BladeStyle,
+): number {
+  const variant = kitVariantFor(variants, key, style);
   if (variant !== undefined) {
     return variant.price;
   }
@@ -651,7 +701,12 @@ function chooserLabel(kit: KitPrice): string {
 }
 
 /** Fill the kit chooser. Rear options only exist when the car has a rear blade. */
-function renderKitChooser(view: KitView, variants: readonly KitVariant[]): void {
+function renderKitChooser(
+  view: KitView,
+  variants: readonly KitVariant[],
+  preferredKey: KitKey = 'front',
+  style: BladeStyle = 'standard',
+): void {
   const select = qs<HTMLSelectElement>('[data-cb-kit-select]');
   if (select === null) {
     return;
@@ -662,7 +717,7 @@ function renderKitChooser(view: KitView, variants: readonly KitVariant[]): void 
   // (rule 6), never by hiding the option.
   select.replaceChildren(
     ...view.kits.map((kit) => {
-      const variant = variantFor(variants, kit.key);
+      const variant = kitVariantFor(variants, kit.key, style);
       return make('option', {
         text: chooserLabel(kit),
         attrs: {
@@ -672,7 +727,8 @@ function renderKitChooser(view: KitView, variants: readonly KitVariant[]): void 
       });
     }),
   );
-  select.selectedIndex = 0;
+  const preferred = view.kits.findIndex((kit) => kit.key === preferredKey);
+  select.selectedIndex = preferred === -1 ? 0 : preferred;
 }
 
 /** Wire the product page when its markup is on the page. */
@@ -719,8 +775,11 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   }
 
   const vehicle = resolution.vehicle;
-  const view = buildKitView(index, vehicle);
   const finderPage = data(root, 'cbFinderPage') || '/pages/shop-by-make';
+  // A spray fit request keeps its blade family across a refresh, so the page
+  // opens on the style the shopper was reading.
+  let bladeStyle: BladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get('style'));
+  let view: KitView = buildKitView(index, vehicle, bladeStyle);
 
   // A `?car=` visit is the live car page: show it and retire the search form.
   if (resolution.matchedRequest) {
@@ -745,7 +804,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   renderBreadcrumb(view, finderPage);
   renderSpecs(view);
   renderFittingSteps(view);
-  renderKitChooser(view, payload.variants);
+  renderKitChooser(view, payload.variants, 'front', bladeStyle);
   renderKitImage(view);
   renderVideo(view);
   renderRelated(index, view, finderPage);
@@ -789,9 +848,6 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   let currentStock: KitStockResult = { available: true };
   let adding = false;
   let cartRejectedKey: KitKey | null = null;
-  // A spray fit request keeps its blade family across a refresh, so the page
-  // opens on the style the shopper was reading.
-  let bladeStyle: BladeStyle = parseBladeStyle(new URLSearchParams(window.location.search).get('style'));
   const linesForKit = (key: KitKey): readonly KitLine[] => {
     if (key === 'front') {
       return view.lines.filter((line) => line.role === 'front');
@@ -811,7 +867,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       available: payload.available,
       tags: payload.tags,
       variants: payload.variants,
-      selectedVariantId: variantFor(payload.variants, key)?.id,
+      selectedVariantId: kitVariantFor(payload.variants, key, bladeStyle)?.id,
     });
     const nextStock: KitStockResult = !checked.available
       ? checked
@@ -843,11 +899,11 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   };
   const showPrice = (): void => {
     const key = selectedKey();
-    const amount = priceFor(view, payload.variants, key);
+    const amount = priceFor(view, payload.variants, key, bladeStyle);
     if (price !== null) {
       price.textContent = money(amount);
     }
-    const variant = variantFor(payload.variants, key);
+    const variant = kitVariantFor(payload.variants, key, bladeStyle);
     const was = variant?.compareAt ?? 0;
     if (compare !== null) {
       compare.textContent = was > amount ? money(was) : '';
@@ -871,13 +927,15 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   showPrice();
 
   /**
-   * The blade family toggle. It changes what the page says, the pick slip note
-   * and the 3D view. It never changes the variant the cart posts: spray blades
-   * ship as their own SKUs once their variant ids exist, and rule 6 refuses an
-   * unbound SKU on either style before any line is built.
+   * The blade family toggle. Picking Spray Wiper rebuilds the kit with the
+   * `<size>-WET` front SKUs and AUD prices, then repaints the sizes table, the
+   * specs, the chooser, the pick slip, the headline price and the 3D view. An
+   * unbound SKU still stops the cart under rule 6, never by inventing an id.
    */
   const applyBladeStyle = (style: BladeStyle): void => {
+    const keepKey = selectedKey();
     bladeStyle = style;
+    view = buildKitView(index, vehicle, style);
     for (const button of qsa<HTMLElement>('[data-cb-blade-style]')) {
       const active = button.dataset['cbBladeStyle'] === style;
       button.classList.toggle('cb-bladerow__pill--active', active);
@@ -885,9 +943,16 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     }
     show(qs<HTMLElement>('[data-cb-spray-callout]'), style === 'spray');
     show(qs<HTMLElement>('[data-cb-spray-media]'), style === 'spray');
-    renderKitPill(selectedKey(), style);
+    const sizesHost = qs<HTMLElement>('[data-cb-kit-sizes]');
+    if (sizesHost !== null) {
+      sizesHost.replaceChildren(renderSizes(view));
+    }
+    renderDiagram(view);
+    renderStageSizes(view);
+    renderSpecs(view);
+    renderKitChooser(view, payload.variants, keepKey, style);
     renderPickSlipInto(view, selectedKey(), style);
-    refreshStock();
+    showPrice();
     deps.blade3d?.select({ style, kitKey: selectedKey() });
   };
   for (const button of qsa<HTMLElement>('[data-cb-blade-style]')) {
@@ -896,19 +961,43 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     });
   }
 
-  const payloadFor = (key: KitKey): CartAddPayload | null => {
-    if (view.bound && key !== 'rear') {
-      return buildCartAdd(index, vehicle, { includeRear: key === 'front-rear' }).payload;
+  const vehicleForStyle = (): VehicleFitment => {
+    const front = view.vehicle.front;
+    const frontLines = view.lines.filter((line) => line.role === 'front');
+    const driverSku = frontLines[0]?.sku;
+    if (bladeStyle === 'standard' || driverSku === undefined) {
+      return vehicle;
     }
-    if (view.bound) {
-      return buildRearAdd(index, vehicle).payload;
+    if (front.kind === 'pair') {
+      const passengerSku = frontLines[1]?.sku ?? front.passenger.sku;
+      return {
+        ...vehicle,
+        front: {
+          ...front,
+          driver: { ...front.driver, sku: driverSku },
+          passenger: { ...front.passenger, sku: passengerSku },
+        },
+      };
     }
-    const isPageVehicle = payload.fitmentId === vehicle.id || payload.handle === kitHandle(vehicle);
-    if (!isPageVehicle) {
-      return null;
-    }
-    return buildKitProductAdd(view, selectedVariantId(), key).payload;
+    return {
+      ...vehicle,
+      front: {
+        ...front,
+        driver: { ...front.driver, sku: driverSku },
+      },
+    };
   };
+
+  const payloadFor = (key: KitKey): CartAddPayload | null =>
+    resolveKitCartPayload({
+      index,
+      view,
+      styledVehicle: vehicleForStyle(),
+      key,
+      style: bladeStyle,
+      isPageVehicle: payload.fitmentId === vehicle.id || payload.handle === kitHandle(vehicle),
+      selectedVariantId: selectedVariantId(),
+    });
 
   const form = qs<HTMLFormElement>('[data-cb-form]', root);
   form?.addEventListener('submit', (event) => {

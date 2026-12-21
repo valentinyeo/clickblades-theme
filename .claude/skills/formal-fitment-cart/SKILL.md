@@ -1,6 +1,6 @@
 ---
 name: formal-fitment-cart
-description: Exhaustively prove the Click Blades fitment index and cart builder hold three invariants across all 2,505 Australian vehicle fitments and all 174 blade SKUs. No cart line ever points at an unbound Shopify variant, every vehicle produces the exact physical blade quantities, and every referenced SKU and top-50 launch row matches the shipped data. Use before shipping any change to fitment data, blade SKUs, the cart builder or the data compiler.
+description: Exhaustively prove the Click Blades fitment index and cart builder hold three invariants across all 2,505 Australian vehicle fitments and all 73 blade SKUs. No cart line ever points at an unbound Shopify variant, every vehicle produces the exact physical blade quantities, and every referenced SKU and top-50 launch row matches the shipped data. Use before shipping any change to fitment data, blade SKUs, the cart builder or the data compiler.
 ---
 
 # Formal fitment-cart verification
@@ -19,15 +19,15 @@ modules. It imports the same TypeScript the browser runs, then walks the whole i
    options with the error code `unbound-variant`. Zero escapes across all 2,505
    vehicles. A fallback id here would put the wrong blade in a real cart.
 2. **Exact physical blade quantities.** With a unique numeric variant id on each of
-   the 174 SKUs, every vehicle must build one line per physical front blade (2 for a
+   the 73 SKUs, every vehicle must build one line per physical front blade (2 for a
    dual-wiper car, 1 for a single-wiper ute), merge onto a single variant id when the
    driver and passenger blade is the same SKU, and add exactly one rear blade when the
    car has one. No line may carry a zero or non-integer quantity, and the blade
    subtotal must equal the sum of the blades that ship.
 3. **Referential integrity and the exact top-50 fit.** Every blade SKU a vehicle
-   references exists in the 174-SKU table with the right front or rear role, every
+   references exists in the 73-SKU table with the right front or rear role, every
    SKU code is unique and priced, the blade import CSV and the index describe the same
-   174 SKUs, and all 88 rows of the top-50 launch CSV match their vehicle's exact
+   73 SKUs, and all 88 rows of the top-50 launch CSV match their vehicle's exact
    blades, adaptors, sizes and year range.
 
 ## Covered code and data
@@ -35,9 +35,9 @@ modules. It imports the same TypeScript the browser runs, then walks the whole i
 - `src/cart.ts`: the guard and the cart payload builder under test.
 - `src/fitment.ts`: `indexProblems` and `adaptorKeyFor`, the index integrity rules.
 - `scripts/build-catalog.mjs`: the compiler that generates the index from `data/`.
-- `assets/cb-fitment-index.json`: the shipped index, 2,505 vehicles and 174 SKUs.
+- `assets/cb-fitment-index.json`: the shipped index, 2,505 vehicles and 73 SKUs.
 - `docs/clickblades-top50-cars.csv`: the 50 launch cars, 88 product rows.
-- `docs/clickblades-shopify-skus.csv`: the 174-row blade import.
+- `docs/clickblades-shopify-skus.csv`: the 73-row blade import.
 
 The data and code above were last synced by commit `aee6fd3`.
 

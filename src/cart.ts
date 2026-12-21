@@ -207,7 +207,7 @@ export function buildCartAdd(
  * A car product page knows its own Shopify variant, so the kit is one line on
  * that variant and the exact blade SKUs ride along as line item properties. The
  * warehouse reads the SKUs off the order; the customer sees one kit. This is the
- * path that works before the 174 blade variant ids are bound, and the multi-SKU
+ * path that works before the 73 blade variant ids are bound, and the multi-SKU
  * path takes over the moment they are.
  */
 export function buildKitProductAdd(view: KitView, variantId: number, kitKey: KitKey): CartAddResult {

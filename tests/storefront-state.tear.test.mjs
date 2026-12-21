@@ -8,7 +8,7 @@
  * that is selected.
  *
  * Why a property and not more examples: the fitment index has 2,505 cars and
- * 174 blade SKUs, and the bug that matters is a combination nobody thought to
+ * 73 blade SKUs, and the bug that matters is a combination nobody thought to
  * write down. Example tests pin the famous cases; this walks the rest.
  *
  * Determinism. Every run uses the seed in `SEED`, so a red run is reproducible.

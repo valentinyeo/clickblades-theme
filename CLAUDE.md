@@ -3,7 +3,7 @@
 Shopify Online Store 2.0 theme for **click-blades-v0qnjz9h.myshopify.com** (Australia, AUD).
 
 The theme is the public shopfront for Click Blades wiper blades. It covers 2,506 Australian
-vehicle fitments and 174 physical blade SKUs. Copy, colours and motion follow Click Shades,
+vehicle fitments and 73 physical blade SKUs. Copy, colours and motion follow Click Shades,
 served through one token sheet. Nothing in this repo may name a partner or competitor brand.
 
 ## The four layers

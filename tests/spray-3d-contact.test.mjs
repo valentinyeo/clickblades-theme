@@ -15,14 +15,17 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { blade3dVariant, NO_BLADE_3D_URLS, parseBlade3dUrls, selectBlade3dUrl } from '../src/blade-3d.ts';
+import { decodeIndex } from '../src/codec.ts';
 import { readContactPrefill } from '../src/contact.ts';
 import {
   BLADE_STYLE_LABELS,
+  buildKitView,
   KIT_PILL_LABELS,
   kitPillText,
   parseBladeStyle,
   pickSlipStyleLine,
 } from '../src/kit.ts';
+import { kitVariantFor, resolveKitCartPayload } from '../src/product-page.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -60,6 +63,146 @@ test('the stage pill names the blade family before the kit', () => {
 test('the pick slip carries the blade style the shopper chose', () => {
   assert.equal(pickSlipStyleLine('spray'), 'Blade style: Spray Wiper');
   assert.equal(pickSlipStyleLine('standard'), `Blade style: ${BLADE_STYLE_LABELS.standard}`);
+});
+
+// ---------------------------------------------------------------------------
+// Unbound Spray Wiper cart guard
+// ---------------------------------------------------------------------------
+
+const STANDARD_VARIANTS = [
+  { id: 41001, title: 'Front Pair', price: 59, compareAt: 0, available: true },
+  { id: 41002, title: 'Front & Rear', price: 79, compareAt: 0, available: true },
+];
+
+function top50VehicleWithSpraySkus(index) {
+  const vehicle = index.vehicles.find(
+    (entry) =>
+      index.kitProductVehicleIds.includes(entry.id) &&
+      entry.front.kind === 'pair' &&
+      entry.rear !== null &&
+      Object.hasOwn(index.skuCatalog, `${String(entry.front.driver.in)}-WET`) &&
+      Object.hasOwn(index.skuCatalog, `${String(entry.front.passenger.in)}-WET`),
+  );
+  assert.ok(vehicle, 'expected a Top-50 vehicle with a rear blade and both Spray Wiper SKUs');
+  return vehicle;
+}
+
+function withSprayFrontSkus(vehicle, view) {
+  const frontLines = view.lines.filter((line) => line.role === 'front');
+  return {
+    ...vehicle,
+    front: {
+      ...vehicle.front,
+      driver: { ...vehicle.front.driver, sku: frontLines[0].sku },
+      passenger: { ...vehicle.front.passenger, sku: frontLines[1].sku },
+    },
+  };
+}
+
+test('a Spray Wiper kit never borrows a Standard Beam Shopify variant', () => {
+  assert.deepEqual(kitVariantFor(STANDARD_VARIANTS, 'front', 'standard'), STANDARD_VARIANTS[0]);
+  assert.deepEqual(kitVariantFor(STANDARD_VARIANTS, 'front-rear', 'standard'), STANDARD_VARIANTS[1]);
+  assert.equal(kitVariantFor(STANDARD_VARIANTS, 'front', 'spray'), undefined);
+  assert.equal(kitVariantFor(STANDARD_VARIANTS, 'front-rear', 'spray'), undefined);
+});
+
+test('an unbound Spray Wiper kit refuses a cart payload while Standard still sells', () => {
+  const decoded = decodeIndex(JSON.parse(read('assets/cb-fitment-index.json')));
+  const index = {
+    ...decoded,
+    skuCatalog: Object.fromEntries(
+      Object.entries(decoded.skuCatalog).map(([sku, blade]) => [sku, { ...blade, variantId: null }]),
+    ),
+  };
+  const vehicle = top50VehicleWithSpraySkus(index);
+  const standardView = buildKitView(index, vehicle, 'standard');
+  const sprayView = buildKitView(index, vehicle, 'spray');
+  assert.equal(standardView.bound, false);
+  assert.equal(sprayView.bound, false);
+
+  const standardFronts = standardView.lines.filter((line) => line.role === 'front');
+  const sprayFronts = sprayView.lines.filter((line) => line.role === 'front');
+  assert.ok(standardFronts.every((line) => line.sku.endsWith('-FRONT')));
+  assert.ok(sprayFronts.every((line) => line.sku.endsWith('-WET')));
+
+  const styledVehicle = withSprayFrontSkus(vehicle, sprayView);
+  for (const [key, selectedVariantId] of [
+    ['front', STANDARD_VARIANTS[0].id],
+    ['front-rear', STANDARD_VARIANTS[1].id],
+  ]) {
+    assert.equal(
+      resolveKitCartPayload({
+        index,
+        view: sprayView,
+        styledVehicle,
+        key,
+        style: 'spray',
+        isPageVehicle: true,
+        selectedVariantId,
+      }),
+      null,
+      `Spray Wiper ${key} must not bill a Standard Beam kit variant`,
+    );
+  }
+
+  const standardPayload = resolveKitCartPayload({
+    index,
+    view: standardView,
+    styledVehicle: vehicle,
+    key: 'front',
+    style: 'standard',
+    isPageVehicle: true,
+    selectedVariantId: STANDARD_VARIANTS[0].id,
+  });
+  assert.ok(standardPayload !== null);
+  assert.equal(standardPayload.items.length, 1);
+  assert.equal(standardPayload.items[0].id, STANDARD_VARIANTS[0].id);
+  assert.equal(standardPayload.items[0].properties.Kit, 'Front Pair');
+  assert.equal(standardPayload.items[0].properties['Driver SKU'], standardFronts[0].sku);
+  assert.equal(standardPayload.items[0].properties['Passenger SKU'], standardFronts[1].sku);
+});
+
+test('a bound Spray Wiper kit adds one WET line per blade, not a Standard kit variant', () => {
+  const decoded = decodeIndex(JSON.parse(read('assets/cb-fitment-index.json')));
+  let nextVariantId = 900000;
+  const boundCatalog = Object.fromEntries(
+    Object.entries(decoded.skuCatalog).map(([sku, blade]) => {
+      nextVariantId += 1;
+      return [sku, { ...blade, variantId: nextVariantId }];
+    }),
+  );
+  const index = { ...decoded, skuCatalog: boundCatalog };
+  const vehicle = top50VehicleWithSpraySkus(index);
+  const sprayView = buildKitView(index, vehicle, 'spray');
+  assert.equal(sprayView.bound, true);
+
+  const styledVehicle = withSprayFrontSkus(vehicle, sprayView);
+  const frontLines = sprayView.lines.filter((line) => line.role === 'front');
+  const rearLine = sprayView.lines.find((line) => line.role === 'rear');
+  const payload = resolveKitCartPayload({
+    index,
+    view: sprayView,
+    styledVehicle,
+    key: 'front-rear',
+    style: 'spray',
+    isPageVehicle: true,
+    selectedVariantId: STANDARD_VARIANTS[1].id,
+  });
+  assert.ok(payload !== null);
+  assert.deepEqual(
+    payload.items.map((item) => item.id),
+    [
+      boundCatalog[frontLines[0].sku].variantId,
+      boundCatalog[frontLines[1].sku].variantId,
+      boundCatalog[rearLine.sku].variantId,
+    ],
+  );
+  assert.deepEqual(
+    payload.items.map((item) => item.properties.Position),
+    ['Driver', 'Passenger', 'Rear'],
+  );
+  assert.ok(payload.items.every((item) => item.id > 0));
+  assert.ok(frontLines.every((line) => line.sku.endsWith('-WET')));
 });
 
 // ---------------------------------------------------------------------------

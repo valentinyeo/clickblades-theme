@@ -65,7 +65,7 @@
         "type": "textarea",
         "id": "out_of_stock_skus",
         "label": "Out of stock blade SKUs or sizes (one per line)",
-        "info": "Optional. Enter a SKU code (EF-BLADE-22IN) or position and size (front:22, rear:12) on each line to mark every matching car kit out of stock."
+        "info": "Optional. Enter a SKU code (22-FRONT) or position and size (front:22, rear:12) on each line to mark every matching car kit out of stock."
       },
       {
         "type": "text",

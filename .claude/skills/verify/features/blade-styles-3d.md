@@ -4,11 +4,13 @@ A shopper can now choose between the standard beam blade and Matt's spray wiper,
 and can turn a blade around in 3D before buying. Both surfaces exist on the home
 page and on every car page.
 
-`src/kit.ts` owns the blade style labels, the stage pill text and the pick slip
-line. `src/blade-3d.ts` owns the viewer: it reads three optional `.glb` URLs from
-meta tags the layout publishes, mounts Google `<model-viewer>` when a URL is
-set, and draws a drag-to-rotate CSS 3D blade when none is. `src/product-page.ts`
-wires the toggle, the callout, the pick slip line and the 3D choice.
+`src/kit.ts` owns the blade style labels, the stage pill text, the pick slip
+line and the `<size>-WET` front SKU and AUD price resolution. `src/blade-3d.ts`
+owns the viewer: it reads three optional `.glb` URLs from meta tags the layout
+publishes, mounts Google `<model-viewer>` when a URL is set, and draws a
+drag-to-rotate CSS 3D blade when none is. `src/product-page.ts` wires the
+toggle, the callout, the sizes table, the specs, the chooser, the pick slip,
+the headline price and the 3D choice.
 
 ## Sub-features
 
@@ -20,7 +22,12 @@ wires the toggle, the callout, the pick slip line and the 3D choice.
   with `style=spray`.
 - Stage pill: reads `Spray Wiper · front only kit` once spray is picked, and the
   kit suffix still follows the chooser.
-- Pick slip: gains `Blade style: Spray Wiper` or `Blade style: Standard Beam`.
+- Spray SKUs and prices: picking Spray Wiper resolves each front blade up to
+  28 in to its `<size>-WET` SKU at `$49.50` each (`$99.00` front pair, `$119.00`
+  front and rear with a `$20.00` rear blade). Over-28 in fronts and rear blades
+  keep their standard SKUs.
+- Pick slip: gains `Blade style: Spray Wiper` or `Blade style: Standard Beam`
+  and lists the resolved SKUs and kit subtotal.
 - Spray media slot: the fitting modal carries an empty hidden
   `[data-cb-spray-media]` hook, shown only for a spray kit until real media lands.
 - Blade types card: the home page `cb-blade-types` section shows four designs,
@@ -46,8 +53,9 @@ wires the toggle, the callout, the pick slip line and the 3D choice.
    the stage pill reads `SPRAY WIPER · FRONT ONLY KIT`, the pick slip below the
    specs reads `Blade style: Spray Wiper`, and the Installation Video modal
    keeps the empty spray media hook.
-4. Press `Add to cart` on a spray kit: the refusal is unchanged, because the
-   blade SKUs are still unbound. The blade style never fabricates a variant id.
+4. Press `Add to cart` on a spray kit: the display switches to the real
+   `<size>-WET` SKUs and prices, and the cart refusal is unchanged while the
+   blade SKUs are unbound. The blade style never fabricates a variant id.
 
 ## Driving it with Node + curl
 
@@ -81,9 +89,11 @@ and, until a `.glb` is uploaded, the drawn blade with no admin note. A published
 - A `.glb` URL setting must never carry a blank `"default": ""`. Shopify rejects
   the settings schema, so the three settings in `config/settings_schema.json`
   have no `default` key at all.
-- The spray selection changes copy and the pick slip only. `src/cart.ts` is
-  untouched: a spray kit posts the same lines, and an unbound SKU still throws
-  `unbound-variant`. Do not "fix" that by inventing a variant id.
+- The spray selection resolves `<size>-WET` SKUs and AUD prices for the sizes
+  Matt stocks (12 in to 28 in) and leaves rare over-28 in fronts and rears on
+  their standard SKUs. Every WET SKU is still unbound until Shopify products
+  exist, so an unbound cart add still throws `unbound-variant`. Do not "fix"
+  that by inventing a variant id.
 - The viewer's fallback needs no network. Only a configured `.glb` loads the
   `<model-viewer>` module from unpkg, so the drawn blade works on a blocked CDN.
 - The scene uses `touch-action: pan-y` with a single `activePointerId` guard in
