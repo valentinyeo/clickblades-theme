@@ -485,11 +485,10 @@ test('the hero picker is three bare dropdowns and the yellow button, nothing in 
   assert.ok(root.indexOf('cb-hero__guarantee') < root.indexOf('cb-finder__chips'), 'chips sit under the guarantee');
 });
 
-test('a one-column hero hides the eyebrow, lede, proof list and card title', () => {
+test('a one-column hero hides the lede, proof list and card title', () => {
   const block = /@media \(max-width: 1024px\) \{([\s\S]*?)\n\}/.exec(CSS);
   assert.ok(block !== null, 'there is no one-column breakpoint');
   for (const selector of [
-    '.cb-hero__eyebrow',
     '.cb-hero__lede',
     '.cb-hero__proof',
     '.cb-finder-card--hero .cb-finder-card__title',
@@ -497,6 +496,7 @@ test('a one-column hero hides the eyebrow, lede, proof list and card title', () 
   ]) {
     assert.match(block[1], new RegExp(`${selector.replace(/[.]/g, '\\.')},?\\s[^}]*display: none;`), selector);
   }
+  assert.doesNotMatch(HERO, /cb-hero__eyebrow/);
   assert.match(block[1], /\.cb-hero__quick \{[^}]*display: flex;/);
   assert.match(HERO, /href="#how-to-fit"/);
   assert.match(readFileSync(`${ROOT}sections/cb-install-steps.liquid`, 'utf8'), /id="how-to-fit"/);

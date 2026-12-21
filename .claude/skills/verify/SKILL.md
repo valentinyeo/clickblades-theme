@@ -13,7 +13,7 @@ three parts, in this order, and stops at the first failure:
 2. the GitHub-hosted Playwright run, which drives the store in Chromium at a phone
    width and a desktop width, against the published theme or an unpublished draft,
    and saves screenshots;
-3. the 1-click theme preview link, when a human wants to look with their own eyes.
+3. the live storefront and Theme Editor, when a human wants to look with their own eyes.
 
 No browser runs on the shared VPS. Compiling, and every Playwright run, happen on
 GitHub Actions: `.github/workflows/ci.yml` for the gates and
@@ -102,22 +102,20 @@ local `.audit/` directory is gitignored scratch, never evidence you send to some
 from this checkout means installing Playwright here, which this repo does not do: a
 shared VPS never runs a browser. Use the workflow.
 
-## 3. The 1-click preview link
+## 3. The live storefront and Theme Editor
 
-A human looks at the theme through the admin preview, so proof always ends with the
-direct link:
+A human looks at the result with their own eyes through the live storefront at
+`https://click-blades-v0qnjz9h.myshopify.com` (password `clickshades`), or edits the
+draft in the Theme Editor at
+`https://admin.shopify.com/store/click-blades-v0qnjz9h/themes/189884399866/editor`.
 
 ```bash
 npm run push -- --theme 189884399866
 ```
 
-`scripts/push-theme.mjs` pushes with the Shopify CLI, refuses the live theme unless
-`--allow-live` is passed, and prints the validated
-`https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview` link in
-Markdown form. Send that link to a person, never a bare store URL and never a
-`?preview_theme_id=` URL: the shop answers both with `/password`, so whoever you sent
-it to sticks on a password wall. The `?preview_theme_id=` form is for the Playwright
-run only, where the script and the storefront cookie handle the password itself.
+`scripts/push-theme.mjs` pushes with the Shopify CLI and refuses the live theme unless
+`--allow-live` is passed. The `?preview_theme_id=` form is for the Playwright run only,
+where the script and the storefront cookie handle the password itself.
 
 Order of work on a theme change: push to `#189884399866`, run the workflow with
 `-f preview_theme_id=189884399866` and read the PASS lines, then publish, then run it
@@ -144,11 +142,11 @@ a scaffold that is not on the page.
 | `[data-cb-video-modal]`, `[data-cb-video-close]` | `snippets/cb-car-video-modal.liquid`, `src/product-page.ts` | the fitting guide dialog and its close button |
 | `[data-cb-blade-style="standard\|spray"]`, `[data-cb-spray-callout]`, `[data-cb-kit-pill]` | `snippets/cb-blade-style.liquid`, `snippets/cb-car-preview-stage.liquid`, `src/product-page.ts` | the blade style toggle, its spray callout and the stage pill it rewrites |
 | `[data-cb-stage-view]`, `[data-cb-blade-3d-panel]`, `[data-cb-blade-3d]` | `snippets/cb-car-preview-stage.liquid`, `src/blade-3d.ts` | the `3D Blade View` tile, the panel it opens and the viewer painted inside it |
-| `[data-cb-blade-3d-tab]`, `.cb-showcase3d__view`, `[data-cb-spray-media]` | `sections/cb-3d-showcase.liquid`, `snippets/cb-car-video-modal.liquid`, `src/blade-3d.ts` | the home page 3D tabs and the spray photo slot in the fitting modal |
+| `[data-cb-blade-3d-tab]`, `.cb-showcase3d__view`, `[data-cb-spray-media]` | `sections/cb-3d-showcase.liquid`, `snippets/cb-car-video-modal.liquid`, `src/blade-3d.ts` | the home page 3D tabs and the spray media hook in the fitting modal |
 | `[data-cb-contact-host]`, `[data-cb-contact-vehicle]`, `[data-cb-contact-style]` | `sections/cb-contact.liquid`, `src/contact.ts` | the vehicle-prefilled contact form and the `/search?contact=1` fallback |
 | `meta[name="cb-blade-3d-standard\|spray\|rear"]` | `layout/theme.liquid`, `src/blade-3d.ts` | the three optional `.glb` model URLs the viewer reads |
 | `[data-cb-related-heading]` | `sections/cb-product.liquid` | related models for the same make |
-| `[data-cb-full-page]`, `[data-cb-generation]`, `[data-cb-chip]` | `src/finder.ts`, `sections/cb-hero.liquid` | the result card's live car page link, the step 3 generation rows and the popular chips |
+| `[data-cb-generation]`, `[data-cb-chip]` | `src/finder.ts`, `sections/cb-hero.liquid` | the step 3 generation rows and the popular chips |
 | `meta[name="cb-car-images-key"]`, `.cb-car-thumb` | `layout/theme.liquid`, `src/car-images.ts` | the published CarImages key and the car photo or silhouette tile it drives |
 | `.cb-compare` | `sections/cb-direct-value.liquid` | the comparison table, one of the two boxes allowed to scroll sideways |
 | `.cb-sizes__scroll` | `src/product-page.ts`, `assets/cb-storefront.css` | the Sizes and SKUs table and the pick slip on a phone: the box stays on screen and its contents scroll |
@@ -210,7 +208,7 @@ A green exit code alone is not proof.
 - `scripts/verify-live.mjs`: the Playwright run above, Chromium at 390x844 and 1440x900,
   against the published theme or a draft named by `PREVIEW_THEME_ID`.
 - `.github/workflows/verify-live.yml`: the workflow that runs it, takes `store_url` and
-  `preview_theme_id`, and uploads the six screenshots plus `report.txt`.
+  `preview_theme_id`, and uploads the eight screenshots plus `report.txt`.
 - `.github/workflows/ci.yml`: typecheck, build, lint, tests, Shopify theme check, package.
 - `.claude/skills/verify/scripts/doctor.mjs`: the read-only preflight.
 - `.claude/skills/verify/features/`: one file per customer-facing feature, with its own

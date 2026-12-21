@@ -10,9 +10,9 @@
     <form class="cb-search-form" action="{{ routes.search_url }}" method="get" role="search">
       <label class="cb-field cb-field--search">
         <span class="cb-field__label">{{ 'general.search' | t }}</span>
-        <input type="search" name="q" value="{{ search.terms | escape }}" placeholder="Search blades, cars or pages">
+        <input type="search" name="q" value="{{ search.terms | escape }}" placeholder="Toyota Hilux 2019">
       </label>
-      <button class="cb-btn cb-btn--primary" type="submit">{{ 'general.search' | t }}</button>
+      <button class="cb-btn cb-btn--primary" type="submit">Find</button>
     </form>
 
     {%- if search.performed -%}

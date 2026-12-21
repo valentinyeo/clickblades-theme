@@ -8,15 +8,16 @@ skill never touches it.
 ## Sub-features
 
 - List the store's themes and confirm `#189884399866` is present and unpublished.
-- Push the branch to `#189884399866` without publishing it, through `npm run push`, so
-  the push always ends with the validated 1-click preview link. The push ignores
-  `config/settings_data.json` by default, so it cannot overwrite the merchant's Theme
-  Customizer settings; `--include-settings` is the only way to send that file.
-- Open the 1-click preview at
-  `https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview`.
+- Push the branch to `#189884399866` without publishing it, through `npm run push`.
+  The push ignores `config/settings_data.json` by default, so it cannot overwrite the
+  merchant's Theme Customizer settings; `--include-settings` is the only way to send
+  that file.
+- Look at the live storefront at `https://click-blades-v0qnjz9h.myshopify.com`
+  (password `clickshades`) or the draft in the Theme Editor at
+  `https://admin.shopify.com/store/click-blades-v0qnjz9h/themes/189884399866/editor`.
 - Drive the pushed theme in Chromium at 390x844 and 1440x900 with
   `gh workflow run verify-live.yml -f preview_theme_id=189884399866`, which binds the
-  browser context to that unpublished theme and saves six screenshots plus `report.txt`
+  browser context to that unpublished theme and saves eight screenshots plus `report.txt`
   to the `verify-live-screenshots` artifact.
 - Compare what the browser boots: `assets/cb-app.js` deferred, the token sheet
   `assets/clickblades-tokens.css` first, `assets/cb-storefront.css` second, Poppins once,
@@ -52,15 +53,15 @@ skill never touches it.
 # 1. The theme is listed and unpublished.
 shopify theme list --store click-blades-v0qnjz9h.myshopify.com
 
-# 2. Push the branch to the preview theme only, and print the preview link.
+# 2. Push the branch to the preview theme only.
 npm run push -- --theme 189884399866
 
 # 3. Drive the draft theme in Chromium at 390x844 and 1440x900, before publishing.
 gh workflow run verify-live.yml -f preview_theme_id=189884399866
 gh run download <run-id> --name verify-live-screenshots --dir .audit/verify-live
 
-# 4. Read the preview server-rendered and check the hooks the layout guarantees.
-curl -sL "https://click-blades-v0qnjz9h.myshopify.com/admin/themes/189884399866/preview" \
+# 4. Read the store server-rendered and check the hooks the layout guarantees.
+curl -sL "https://click-blades-v0qnjz9h.myshopify.com/" \
   | grep -o 'cb-app.js\|clickblades-tokens.css\|cb-storefront.css\|data-cb-cart-count\|data-cb-header-search\|id="MainContent"' | sort | uniq -c
 
 # 5. Prove the page boots the same script the repo built.

@@ -5,15 +5,13 @@
 <section class="cb-band cb-band--surface">
   <div class="cb-container">
     {% render 'cb-section-head',
-      eyebrow: 'Blade types',
-      heading: 'Which Wiper Blade is Right for You?',
+      heading: 'Blade types compared',
       lede: 'Four designs are sold in Australia. Two of them are worth your money on a modern car.',
       centre: true
     %}
 
     <ul class="cb-cards cb-cards--four" role="list">
       <li class="cb-card cb-card--type">
-        <span class="cb-badge cb-badge--muted">Older cars</span>
         <h3 class="cb-card__title">Conventional</h3>
         <p class="cb-card__text">A metal frame with a few pressure points. Cheap to make, and it lifts at speed once the joints wear.</p>
         <ul class="cb-list cb-list--tight" role="list">
@@ -23,7 +21,6 @@
         </ul>
       </li>
       <li class="cb-card cb-card--type">
-        <span class="cb-badge cb-badge--muted">Mixed use</span>
         <h3 class="cb-card__title">Hybrid</h3>
         <p class="cb-card__text">A beam blade with a cover and a small frame. Better than conventional, still more parts to fail in UV.</p>
         <ul class="cb-list cb-list--tight" role="list">
@@ -43,12 +40,11 @@
         </ul>
       </li>
       <li class="cb-card cb-card--type">
-        <span class="cb-badge cb-badge--muted">Integrated washer</span>
         <h3 class="cb-card__title">Spray Wiper</h3>
         <p class="cb-card__text">A beam blade with washer jets built into the blade itself. Fluid sprays along the rubber edge instead of over the top of it, so the screen clears where you look.</p>
         <ul class="cb-list cb-list--tight" role="list">
-          <li>{% render 'cb-icon', name: 'check' %} Jets sit on the blade, not the bonnet</li>
-          <li>{% render 'cb-icon', name: 'check' %} Clears the wiped band, not the whole screen</li>
+          <li>{% render 'cb-icon', name: 'check' %} Jets sit on the blade</li>
+          <li>{% render 'cb-icon', name: 'check' %} Sprays directly along the wiped band</li>
           <li class="cb-list__con">Fit is model-specific: our team confirms yours before dispatch</li>
         </ul>
       </li>
