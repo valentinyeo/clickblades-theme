@@ -12,8 +12,8 @@ wires the toggle, the callout, the pick slip line and the 3D choice.
 
 ## Sub-features
 
-- Blade style toggle: two pills, `Standard Beam` and `Spray Wiper · Integrated
-  Jets`, in `snippets/cb-blade-style.liquid` above the kit chooser. The chosen
+- Blade style toggle: two pills, `Standard Beam` and `Spray wiper`, in
+  `snippets/cb-blade-style.liquid` above the kit chooser. The chosen
   pill is `aria-pressed="true"` and carries `cb-bladerow__pill--active`.
 - Spray callout: picking Spray Wiper unhides `[data-cb-spray-callout]`, which
   explains the integrated washer jets and links to the prefilled contact form
@@ -21,8 +21,8 @@ wires the toggle, the callout, the pick slip line and the 3D choice.
 - Stage pill: reads `Spray Wiper · front only kit` once spray is picked, and the
   kit suffix still follows the chooser.
 - Pick slip: gains `Blade style: Spray Wiper` or `Blade style: Standard Beam`.
-- Spray media slot: the fitting modal carries `[data-cb-spray-media]`, Matt's
-  photo and video placeholder, shown only for a spray kit.
+- Spray media slot: the fitting modal carries an empty hidden
+  `[data-cb-spray-media]` hook, shown only for a spray kit until real media lands.
 - Blade types card: the home page `cb-blade-types` section shows four designs,
   including Spray Wiper with the integrated washer.
 - 3D viewer, home page: `sections/cb-3d-showcase.liquid` with three tabs
@@ -33,20 +33,19 @@ wires the toggle, the callout, the pick slip line and the 3D choice.
   holds a `<model-viewer src=... camera-controls auto-rotate shadow-intensity="1">`
   and the component script is injected once, lazily.
 - Drawn model: with no `.glb`, the host holds the CSS 3D blade, rotatable by
-  pointer drag and the arrow keys, with the note `Interactive 3D preview ·
-  Upload .glb CAD model in Theme Settings`.
+  pointer drag and the arrow keys, with no admin hint above or below it.
 
 ## How to get to it (user POV)
 
-1. Open the home page and scroll to `Interactive 3D Blade Explorer` below the
-   blade types. Press `Spray Wiper`, then drag the blade sideways; the jets and
-   the `Built-in wash jet` pin stay on the blade.
+1. Open the home page and scroll to the `Turn the blade around before you buy`
+   section below the blade types. Press `Spray Wiper`, then drag the blade
+   sideways; the jets and the `Built-in wash jet` pin stay on the blade.
 2. Open a car page, press `3D Blade View` beside `Kit preview`, and drag the
    blade. Press `Kit preview` to return to the length drawing.
-3. In the buy box press `Spray Wiper · Integrated Jets`. The callout appears,
+3. In the buy box press `Spray wiper`. The callout appears,
    the stage pill reads `SPRAY WIPER · FRONT ONLY KIT`, the pick slip below the
    specs reads `Blade style: Spray Wiper`, and the Installation Video modal
-   shows the spray photo slot.
+   keeps the empty spray media hook.
 4. Press `Add to cart` on a spray kit: the refusal is unchanged, because the
    blade SKUs are still unbound. The blade style never fabricates a variant id.
 
@@ -74,7 +73,7 @@ curl -sL 'https://click-blades-v0qnjz9h.myshopify.com/' | grep -o 'data-cb-blade
 ```
 
 Observable end state: `Spray Wiper · front only kit`, `Blade style: Spray Wiper`,
-and, until a `.glb` is uploaded, the drawn blade with its note. A published
+and, until a `.glb` is uploaded, the drawn blade with no admin note. A published
 `.glb` replaces the drawn blade with `<model-viewer>` on both surfaces.
 
 ## Gotchas

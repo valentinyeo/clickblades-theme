@@ -1078,7 +1078,6 @@
   var LIMIT_X = 26;
   var LIMIT_Y = 62;
   var KEY_STEP = 8;
-  var NO_3D_NOTE = "Interactive 3D preview \xB7 Upload .glb CAD model in Theme Settings";
   function blade3dVariant(choice) {
     if (choice.kitKey === "rear") {
       return "rear";
@@ -1227,10 +1226,7 @@
     makeDraggable(scene, rig);
     return make("div", {
       class: "cb-blade3d",
-      children: [
-        scene,
-        make("p", { class: "cb-blade3d__note", text: NO_3D_NOTE })
-      ]
+      children: [scene]
     });
   }
   function buildModel(url, choice) {

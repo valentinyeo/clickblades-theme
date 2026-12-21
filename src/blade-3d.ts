@@ -57,7 +57,6 @@ const START_Y = -26;
 const LIMIT_X = 26;
 const LIMIT_Y = 62;
 const KEY_STEP = 8;
-const NO_3D_NOTE = 'Interactive 3D preview · Upload .glb CAD model in Theme Settings';
 
 /** The variant of blade one choice asks for. A rear kit wins over the style. */
 export function blade3dVariant(choice: Blade3dChoice): Blade3dVariant {
@@ -234,10 +233,7 @@ function buildScene(choice: Blade3dChoice): HTMLElement {
   makeDraggable(scene, rig);
   return make('div', {
     class: 'cb-blade3d',
-    children: [
-      scene,
-      make('p', { class: 'cb-blade3d__note', text: NO_3D_NOTE }),
-    ],
+    children: [scene],
   });
 }
 

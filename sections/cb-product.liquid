@@ -246,7 +246,9 @@
     </div>
 
     {% render 'cb-product-why' %}
-    {% render 'cb-product-reviews' %}
+    {%- if section.blocks.size > 0 -%}
+      {% render 'cb-product-reviews', blocks: section.blocks %}
+    {%- endif -%}
     {% render 'cb-product-faq', vehicle_name: vehicle_name %}
 
     <div class="cb-band" data-cb-related-band>
@@ -266,6 +268,11 @@
   "tag": "div",
   "class": "cb-product-section",
   "settings": [],
+  "blocks": [
+    {
+      "type": "@app"
+    }
+  ],
   "presets": [
     {
       "name": "Car kit product"
