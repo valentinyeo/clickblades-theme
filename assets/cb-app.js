@@ -2694,29 +2694,46 @@
       title.textContent = view.vehicle.label;
     }
   }
-  function variantFor(variants, key) {
+  function kitVariantFor(variants, key, style) {
+    if (style === "spray" && key !== "rear") {
+      return void 0;
+    }
     return variants.find((variant) => kitKeyOf(variant.title) === key);
   }
+  function resolveKitCartPayload(options) {
+    const { index, view, styledVehicle, key, style, isPageVehicle, selectedVariantId } = options;
+    if (view.bound && key !== "rear") {
+      return buildCartAdd(index, styledVehicle, { includeRear: key === "front-rear" }).payload;
+    }
+    if (view.bound) {
+      return buildRearAdd(index, styledVehicle).payload;
+    }
+    if (style === "spray" && key !== "rear") {
+      return null;
+    }
+    if (!isPageVehicle) {
+      return null;
+    }
+    return buildKitProductAdd(view, selectedVariantId, key).payload;
+  }
   function priceFor(view, variants, key, style) {
-    if (style === "standard") {
-      const variant = variantFor(variants, key);
-      if (variant !== void 0) {
-        return variant.price;
-      }
+    const variant = kitVariantFor(variants, key, style);
+    if (variant !== void 0) {
+      return variant.price;
     }
     return view.kits.find((kit) => kit.key === key)?.aud ?? 0;
   }
   function chooserLabel(kit) {
     return `${KIT_CHOOSER_LABELS[kit.key]} \xB7 ${money(kit.aud)}`;
   }
-  function renderKitChooser(view, variants, preferredKey = "front") {
+  function renderKitChooser(view, variants, preferredKey = "front", style = "standard") {
     const select = qs("[data-cb-kit-select]");
     if (select === null) {
       return;
     }
     select.replaceChildren(
       ...view.kits.map((kit) => {
-        const variant = variantFor(variants, kit.key);
+        const variant = kitVariantFor(variants, kit.key, style);
         return make("option", {
           text: chooserLabel(kit),
           attrs: {
@@ -2791,7 +2808,7 @@
     renderBreadcrumb(view, finderPage);
     renderSpecs(view);
     renderFittingSteps(view);
-    renderKitChooser(view, payload.variants);
+    renderKitChooser(view, payload.variants, "front", bladeStyle);
     renderKitImage(view);
     renderVideo(view);
     renderRelated(index, view, finderPage);
@@ -2848,7 +2865,7 @@
         available: payload.available,
         tags: payload.tags,
         variants: payload.variants,
-        selectedVariantId: variantFor(payload.variants, key)?.id
+        selectedVariantId: kitVariantFor(payload.variants, key, bladeStyle)?.id
       });
       const nextStock = !checked.available ? checked : cartRejectedKey === key ? { available: false, reason: "shopify-unavailable", message: outOfStockMessage(stockConfig) } : checked;
       currentStock = nextStock;
@@ -2880,7 +2897,7 @@
       if (price !== null) {
         price.textContent = money(amount);
       }
-      const variant = variantFor(payload.variants, key);
+      const variant = kitVariantFor(payload.variants, key, bladeStyle);
       const was = variant?.compareAt ?? 0;
       if (compare !== null) {
         compare.textContent = was > amount ? money(was) : "";
@@ -2919,7 +2936,7 @@
       renderDiagram(view);
       renderStageSizes(view);
       renderSpecs(view);
-      renderKitChooser(view, payload.variants, keepKey);
+      renderKitChooser(view, payload.variants, keepKey, style);
       renderPickSlipInto(view, selectedKey(), style);
       showPrice();
       deps.blade3d?.select({ style, kitKey: selectedKey() });
@@ -2955,20 +2972,15 @@
         }
       };
     };
-    const payloadFor = (key) => {
-      const styled = vehicleForStyle();
-      if (view.bound && key !== "rear") {
-        return buildCartAdd(index, styled, { includeRear: key === "front-rear" }).payload;
-      }
-      if (view.bound) {
-        return buildRearAdd(index, styled).payload;
-      }
-      const isPageVehicle = payload.fitmentId === vehicle.id || payload.handle === kitHandle(vehicle);
-      if (!isPageVehicle) {
-        return null;
-      }
-      return buildKitProductAdd(view, selectedVariantId(), key).payload;
-    };
+    const payloadFor = (key) => resolveKitCartPayload({
+      index,
+      view,
+      styledVehicle: vehicleForStyle(),
+      key,
+      style: bladeStyle,
+      isPageVehicle: payload.fitmentId === vehicle.id || payload.handle === kitHandle(vehicle),
+      selectedVariantId: selectedVariantId()
+    });
     const form = qs("[data-cb-form]", root);
     form?.addEventListener("submit", (event) => {
       event.preventDefault();
