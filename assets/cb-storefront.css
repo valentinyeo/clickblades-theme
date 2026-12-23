@@ -2117,14 +2117,34 @@ canvas {
   border: 0;
 }
 
+.cb-video__slot:has(.cb-video__photo) {
+  aspect-ratio: auto;
+  min-height: 220px;
+}
+
 .cb-video__placeholder {
   padding: var(--cb-space-4);
   text-align: center;
 }
 
+.cb-video__placeholder--photo {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .cb-video__placeholder-title {
   margin: 0;
   font-weight: 600;
+}
+
+.cb-video__photo {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: var(--cb-radius-md);
 }
 
 .cb-related {

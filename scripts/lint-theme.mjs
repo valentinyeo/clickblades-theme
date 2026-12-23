@@ -46,6 +46,12 @@ export const FOREIGN_BRANDS = [
 /** Directories whose files are served to a browser. */
 const STOREFRONT_DIRS = ['sections', 'snippets', 'layout', 'templates', 'assets', 'src'];
 
+/** Storefront files plus the source and generated CSV data that feeds them. */
+const BRAND_SCAN_DIRS = [...STOREFRONT_DIRS, 'data', 'docs'];
+
+/** Brand names and competitor media markers banned from every scanned file. */
+const FOREIGN_MARKERS = [...FOREIGN_BRANDS, 'wp-content'];
+
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.audit']);
 
 function walk(dir, onFile) {
@@ -137,12 +143,12 @@ function checkHexColours(root) {
 
 function checkForeignBrands(root) {
   const problems = [];
-  for (const file of filesIn(root, STOREFRONT_DIRS, [''])) {
+  for (const file of filesIn(root, BRAND_SCAN_DIRS, [''])) {
     const lines = linesOf(file);
     lines.forEach((line, index) => {
       const lowered = line.toLowerCase();
-      for (const brand of FOREIGN_BRANDS) {
-        const at = lowered.indexOf(brand);
+      for (const marker of FOREIGN_MARKERS) {
+        const at = lowered.indexOf(marker);
         if (at === -1) {
           continue;
         }
@@ -151,7 +157,9 @@ function checkForeignBrands(root) {
             'foreign-brand',
             relativeTo(root, file),
             index + 1,
-            `"${line.slice(at, at + brand.length)}" is a foreign brand name`,
+            marker === 'wp-content'
+              ? '"wp-content" is competitor media markup; scrub the URL'
+              : `"${line.slice(at, at + marker.length)}" is a foreign brand name`,
           ),
         );
         break;
@@ -349,6 +357,16 @@ function cleanThemeFixture(root) {
     'src/app.ts',
     'export const label = "wiper blade";\n',
   );
+  writeFixture(
+    root,
+    'data/clickblades-adaptors.csv',
+    'position,connector_code,adaptor_label\nfront,aero,Hook A1\n',
+  );
+  writeFixture(
+    root,
+    'docs/clickblades-matt-adaptor-map.csv',
+    'position,connector_code,adaptor_label\nfront,aero,Hook A1\n',
+  );
 }
 
 function brokenThemeFixture(root) {
@@ -356,9 +374,19 @@ function brokenThemeFixture(root) {
   // Rule 1: a literal colour outside the token sheet.
   writeFixture(root, 'assets/cb-extra.css', '.x { border-color: #ccc; }\n');
   writeFixture(root, 'sections/cb-bad-colour.liquid', '<p style="color: #1a1a1a">x</p>\n');
-  // Rule 2: a foreign brand, in mixed case.
+  // Rule 2: a foreign brand, in mixed case, in storefront, data and docs.
   writeFixture(root, 'sections/cb-brand-leak.liquid', '<p>Genuine UniWiper fitment</p>\n');
   writeFixture(root, 'src/brand.ts', 'export const partner = "ezyfit";\n');
+  writeFixture(
+    root,
+    'data/clickblades-adaptors.csv',
+    'position,connector_code,reference_connector_img\nfront,aero,https://www.uniwiper.com.au/wp-content/uploads/aero.png\n',
+  );
+  writeFixture(
+    root,
+    'docs/clickblades-matt-adaptor-map.csv',
+    'position,connector_code,fitting_video_url\nfront,aero,/wp-content/uploads/aero.mp4\n',
+  );
   // Rule 3: the ProductsDrop concat footgun.
   writeFixture(
     root,
@@ -414,6 +442,8 @@ export function selfTest() {
       ['token-colour', 'sections/cb-bad-colour.liquid'],
       ['foreign-brand', 'sections/cb-brand-leak.liquid'],
       ['foreign-brand', 'src/brand.ts'],
+      ['foreign-brand', 'data/clickblades-adaptors.csv'],
+      ['foreign-brand', 'docs/clickblades-matt-adaptor-map.csv'],
       ['products-concat', 'snippets/cb-products.liquid'],
       ['json-schema', 'templates/broken.json'],
       ['json-schema', 'sections/cb-bad-schema.liquid'],

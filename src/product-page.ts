@@ -687,35 +687,65 @@ function renderAdaptorPhoto(view: KitView, clipPhotoMap: Readonly<Record<string,
   svg.style.display = 'none';
 }
 
-function renderVideo(view: KitView): void {
+function renderVideo(view: KitView, clipPhotoMap: Readonly<Record<string, string>>): void {
   const slot = qs<HTMLElement>('[data-cb-video]');
   if (slot === null) {
     return;
   }
   const adaptor = view.frontAdaptor;
-  const label = qs<HTMLElement>('[data-cb-video-label]');
-  if (label !== null && adaptor !== null) {
-    label.textContent = `${adaptor.label} fitting`;
+  const embed =
+    adaptor !== null && adaptor.videoUrl !== null ? embedUrlFor(adaptor.videoUrl) : null;
+  const tileLabel = qs<HTMLElement>('[data-cb-video-tile-label]');
+  if (tileLabel !== null) {
+    tileLabel.textContent = embed === null ? 'Fitting Guide' : 'Installation Video';
   }
-  if (adaptor === null || adaptor.videoUrl === null) {
+  if (adaptor !== null && embed !== null) {
+    const frame = make('iframe', {
+      class: 'cb-video__frame',
+      attrs: {
+        src: embed,
+        title: `${adaptor.label} fitting video`,
+        loading: 'lazy',
+        allowfullscreen: 'true',
+        referrerpolicy: 'strict-origin-when-cross-origin',
+        allow: 'accelerometer; encrypted-media; picture-in-picture',
+      },
+    });
+    slot.replaceChildren(frame);
     return;
   }
-  const embed = embedUrlFor(adaptor.videoUrl);
-  if (embed === null) {
-    return;
+  const heading = adaptor === null ? 'Adaptor fitting' : adaptor.label;
+  const photoUrl = adaptor === null ? '' : clipPhotoForLabel(adaptor.label, clipPhotoMap);
+  const children: Node[] = [];
+  if (photoUrl !== '') {
+    children.push(
+      make('img', {
+        class: 'cb-video__photo',
+        attrs: {
+          src: photoUrl,
+          alt: `${heading} wiper adaptor clip`,
+          loading: 'lazy',
+        },
+      }),
+    );
   }
-  const frame = make('iframe', {
-    class: 'cb-video__frame',
-    attrs: {
-      src: embed,
-      title: `${adaptor.label} fitting video`,
-      loading: 'lazy',
-      allowfullscreen: 'true',
-      referrerpolicy: 'strict-origin-when-cross-origin',
-      allow: 'accelerometer; encrypted-media; picture-in-picture',
-    },
-  });
-  slot.replaceChildren(frame);
+  children.push(
+    make('p', {
+      class: 'cb-video__placeholder-title',
+      text: heading,
+      attrs: { 'data-cb-video-label': '' },
+    }),
+    make('p', {
+      class: 'cb-note',
+      text: 'No tools. Click the blade onto the arm and lower it by hand.',
+    }),
+  );
+  slot.replaceChildren(
+    make('div', {
+      class: photoUrl === '' ? 'cb-video__placeholder' : 'cb-video__placeholder cb-video__placeholder--photo',
+      children,
+    }),
+  );
 }
 
 /** The three fitting steps, named for this car's exact front and rear adaptor. */
@@ -1060,7 +1090,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   renderKitImage(view);
   renderDiagram(view, selectedKey(), bladeStyle);
   renderStageSizes(view, selectedKey());
-  renderVideo(view);
+  renderVideo(view, clipPhotoMap);
   renderRelated(index, view, finderPage);
 
   const adaptorLabel = qs<HTMLElement>('[data-cb-adaptor-label]');
