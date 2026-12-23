@@ -270,14 +270,15 @@ test('the index names exactly the vehicles that have a kit product page', () => 
 });
 
 test('exactly one car per kit product links to a page, never a second trim on a shared handle', () => {
-  const links = kitPageLinks(INDEX);
+  const unbound = UNBOUND_INDEX;
+  const links = kitPageLinks(unbound);
   assert.equal(links.length, EXPECTED.topCars);
-  assert.deepEqual(new Set(links.map((link) => link.vehicle.id)), new Set(INDEX.kitProductVehicleIds));
+  assert.deepEqual(new Set(links.map((link) => link.vehicle.id)), new Set(unbound.kitProductVehicleIds));
   assert.deepEqual(new Set(links.map((link) => link.handle)), new Set(importedHandles(REAL.top50Csv)));
 
   // A handle is make, model, years and series, so trims of one model share it.
   const byHandle = new Map();
-  for (const vehicle of INDEX.vehicles) {
+  for (const vehicle of unbound.vehicles) {
     const handle = kitHandle(vehicle);
     const group = byHandle.get(handle) ?? [];
     group.push(vehicle);
@@ -286,7 +287,7 @@ test('exactly one car per kit product links to a page, never a second trim on a 
   const shared = [...byHandle.entries()].filter(([, group]) => group.length > 1);
   assert.ok(shared.length > 0, 'no model in the index shares a kit handle across trims');
   for (const [handle, group] of shared) {
-    const linked = group.filter((vehicle) => INDEX.kitProductVehicleIds.includes(vehicle.id));
+    const linked = group.filter((vehicle) => unbound.kitProductVehicleIds.includes(vehicle.id));
     assert.ok(
       linked.length <= 1,
       `${String(linked.length)} trims of ${handle} link to the same kit page`,
@@ -295,10 +296,11 @@ test('exactly one car per kit product links to a page, never a second trim on a 
 });
 
 test('a trim whose blades differ from the kit product takes the request path, not the kit page', () => {
-  const dmaxSx = vehicleByLabel(INDEX, 'Isuzu D-Max 2020-2026 (RG) SX or LS-M Ute');
-  const dmaxLs = vehicleByLabel(INDEX, 'Isuzu D-Max 2020-2026 (RG) LS-U or X-TERRAIN');
-  const bt50Xs = vehicleByLabel(INDEX, 'Mazda BT-50 2021-2026 XS / XT (TF)');
-  const bt50Curated = vehicleByLabel(INDEX, 'Mazda BT-50 2021-2026 SP / XTR / GT / THUNDER (TF)');
+  const unbound = UNBOUND_INDEX;
+  const dmaxSx = vehicleByLabel(unbound, 'Isuzu D-Max 2020-2026 (RG) SX or LS-M Ute');
+  const dmaxLs = vehicleByLabel(unbound, 'Isuzu D-Max 2020-2026 (RG) LS-U or X-TERRAIN');
+  const bt50Xs = vehicleByLabel(unbound, 'Mazda BT-50 2021-2026 XS / XT (TF)');
+  const bt50Curated = vehicleByLabel(unbound, 'Mazda BT-50 2021-2026 SP / XTR / GT / THUNDER (TF)');
 
   // Both pairs really do share one handle, which is how the bug got in.
   assert.equal(kitHandle(dmaxSx), kitHandle(dmaxLs));
@@ -306,19 +308,19 @@ test('a trim whose blades differ from the kit product takes the request path, no
   assert.notEqual(dmaxSx.front.driver.sku, dmaxLs.front.driver.sku);
   assert.notEqual(bt50Xs.front.driver.sku, bt50Curated.front.driver.sku);
 
-  const sxCall = kitCall(INDEX, buildKitView(INDEX, dmaxSx));
+  const sxCall = kitCall(unbound, buildKitView(unbound, dmaxSx));
   assert.equal(sxCall.kind, 'request');
   assert.equal(sxCall.href.includes('/products/'), false);
   assert.notEqual(sxCall.href, `/products/${kitHandle(dmaxSx)}`);
 
-  const xsCall = kitCall(INDEX, buildKitView(INDEX, bt50Xs));
+  const xsCall = kitCall(unbound, buildKitView(unbound, bt50Xs));
   assert.equal(xsCall.kind, 'request');
   assert.equal(xsCall.href.includes('/products/'), false);
   assert.notEqual(xsCall.href, `/products/${kitHandle(bt50Xs)}`);
 
   // The curated trim of each pair still gets its own kit page.
   for (const curated of [dmaxLs, bt50Curated]) {
-    const call = kitCall(INDEX, buildKitView(INDEX, curated));
+    const call = kitCall(unbound, buildKitView(unbound, curated));
     assert.equal(call.kind, 'kit-page');
     assert.equal(call.href, `/products/${kitHandle(curated)}`);
   }
@@ -327,7 +329,7 @@ test('a trim whose blades differ from the kit product takes the request path, no
 test('every linked car carries the blades and adaptor its kit product was built for', () => {
   const kits = importedKits(REAL.top50Csv);
   assert.equal(kits.size, EXPECTED.topCars);
-  for (const { vehicle, handle } of kitPageLinks(INDEX)) {
+  for (const { vehicle, handle } of kitPageLinks(UNBOUND_INDEX)) {
     const kit = kits.get(handle);
     assert.ok(kit !== undefined, `${handle} has no imported kit product`);
     assert.equal(kit.fitmentId, vehicle.id, `${handle} was built for another trim`);
