@@ -57,26 +57,32 @@ function yearsFor(make, model) {
   return years;
 }
 
-/**
- * Every SKU bound to a unique numeric Shopify variant id, so the quantity rules
- * can be walked end to end. The shipped index is deliberately unbound.
- */
-const BOUND = (() => {
-  const skuCatalog = {};
-  const skuById = new Map();
-  let next = 5000;
-  for (const [sku, blade] of Object.entries(INDEX.skuCatalog)) {
-    next += 1;
-    skuCatalog[sku] = { ...blade, variantId: next };
-    skuById.set(next, sku);
-  }
-  return { index: { ...INDEX, skuCatalog }, skuById };
-})();
-
 const KIT_KEYS = ['front', 'front-rear', 'rear'];
 
 function round(value) {
   return Math.round(value * 100) / 100;
+}
+
+/** True when the SKU has a real positive Shopify variant id in the shipped index. */
+function isBoundSku(sku) {
+  const variantId = INDEX.skuCatalog[sku]?.variantId;
+  return typeof variantId === 'number' && variantId > 0;
+}
+
+/** The front blades a car ships, Driver then Passenger when it has a pair. */
+function frontSkus(vehicle) {
+  return [
+    vehicle.front.driver.sku,
+    ...(vehicle.front.kind === 'pair' ? [vehicle.front.passenger.sku] : []),
+  ];
+}
+
+/** The SKUs one cart add would bill for a car and kit shape. */
+function includedSkus(vehicle, includeRear) {
+  return [
+    ...frontSkus(vehicle),
+    ...(includeRear && vehicle.rear !== null ? [vehicle.rear.bladeSku] : []),
+  ];
 }
 
 /** The physical blades a kit key ships: front, all of them, or rear only. */
@@ -193,51 +199,109 @@ function verifyView(index, vehicle, kitKey, where) {
   return view;
 }
 
-/** The shipped index is unbound, so checkout must refuse every car. */
+/** A car with an unbound EF-* blade refuses any kit that would bill that SKU. */
 function verifyUnboundCart(vehicle, where) {
   const tag = `${where} ${vehicle.label}`;
-  for (const includeRear of [false, true]) {
+  assert.equal(buildKitView(INDEX, vehicle).bound, false, `${tag}: the shipped view is unbound`);
+
+  // The full kit includes every physical blade, so an unbound blade anywhere
+  // in the box must stop checkout instead of inventing a variant id.
+  assert.throws(
+    () => buildCartAdd(INDEX, vehicle, { includeRear: true }),
+    (error) => error instanceof CartError && error.code === 'unbound-variant',
+    `${tag}: an unbound blade refuses the full kit`,
+  );
+
+  const fronts = frontSkus(vehicle);
+  if (fronts.some((sku) => !isBoundSku(sku))) {
     assert.throws(
-      () => buildCartAdd(INDEX, vehicle, { includeRear }),
+      () => buildCartAdd(INDEX, vehicle, { includeRear: false }),
       (error) => error instanceof CartError && error.code === 'unbound-variant',
-      `${tag}: an unbound blade never reaches checkout (includeRear=${String(includeRear)})`,
+      `${tag}: an unbound front blade refuses the front-only kit`,
+    );
+  } else {
+    const result = buildCartAdd(INDEX, vehicle, { includeRear: false });
+    assert.deepEqual(
+      result.payload.items.map((item) => item.id),
+      fronts.map((sku) => INDEX.skuCatalog[sku].variantId),
+      `${tag}: a bound front kit uses only its real variant ids`,
+    );
+    assert.ok(
+      result.payload.items.every((item) => Number.isInteger(item.id) && item.id > 0),
+      `${tag}: a bound front kit never invents an id`,
+    );
+    assert.equal(
+      result.subtotalAud,
+      round(fronts.reduce((total, sku) => total + INDEX.skuCatalog[sku].priceAud, 0)),
+      `${tag}: the front-only subtotal matches the blades that ship`,
     );
   }
-  assert.throws(
-    () => buildRearAdd(INDEX, vehicle),
-    (error) =>
-      error instanceof CartError &&
-      error.code === (vehicle.rear === null ? 'no-front-fitment' : 'unbound-variant'),
-    `${tag}: a rear-only add refuses an unbound blade or a car with no rear wiper`,
+
+  if (vehicle.rear === null) {
+    assert.throws(
+      () => buildRearAdd(INDEX, vehicle),
+      (error) => error instanceof CartError && error.code === 'no-front-fitment',
+      `${tag}: a car with no rear wiper has no rear blade to add`,
+    );
+    return;
+  }
+
+  const rearSku = vehicle.rear.bladeSku;
+  if (!isBoundSku(rearSku)) {
+    assert.throws(
+      () => buildRearAdd(INDEX, vehicle),
+      (error) => error instanceof CartError && error.code === 'unbound-variant',
+      `${tag}: an unbound rear blade refuses the rear-only add`,
+    );
+    return;
+  }
+
+  const rear = buildRearAdd(INDEX, vehicle);
+  assert.equal(rear.payload.items.length, 1, `${tag}: a rear-only add is one blade`);
+  assert.equal(
+    rear.payload.items[0].id,
+    INDEX.skuCatalog[rearSku].variantId,
+    `${tag}: the rear-only add uses the real rear variant`,
+  );
+  assert.equal(rear.payload.items[0].quantity, 1, `${tag}: one rear blade, not two`);
+  assert.equal(
+    rear.subtotalAud,
+    INDEX.skuCatalog[rearSku].priceAud,
+    `${tag}: the rear-only subtotal matches the rear blade`,
   );
 }
 
-/** With every SKU bound, the payload ships exactly the blades the car has. */
+/** On a bound car every cart line carries the real Shopify variant id and price. */
 function verifyBoundCart(vehicle, kitKey, where) {
   const tag = `${where} ${vehicle.label}`;
-  const index = BOUND.index;
-  const includeRear = kitKey === 'front-rear';
-  const result = buildCartAdd(index, vehicle, { includeRear });
+  assert.equal(buildKitView(INDEX, vehicle).bound, true, `${tag}: the shipped view is bound`);
 
-  const expectedSkus = [
-    vehicle.front.driver.sku,
-    ...(vehicle.front.kind === 'pair' ? [vehicle.front.passenger.sku] : []),
-    ...(includeRear && vehicle.rear !== null ? [vehicle.rear.bladeSku] : []),
-  ];
+  const includeRear = kitKey === 'front-rear';
+  const result = buildCartAdd(INDEX, vehicle, { includeRear });
+  const expectedSkus = includedSkus(vehicle, includeRear);
   assert.equal(
     result.payload.items.length,
     expectedSkus.length,
     `${tag}: one cart line per physical blade for the ${kitKey} kit`,
   );
   assert.deepEqual(
-    result.payload.items.map((item) => BOUND.skuById.get(item.id)),
-    expectedSkus,
-    `${tag}: each line carries the exact blade for its position`,
+    result.payload.items.map((item) => item.id),
+    expectedSkus.map((sku) => INDEX.skuCatalog[sku].variantId),
+    `${tag}: each line carries the real Shopify variant id for its blade`,
   );
-  for (const item of result.payload.items) {
-    assert.equal(item.quantity, 1, `${tag}: a blade is never sold as a quantity above one`);
-    assert.ok(Number.isInteger(item.id) && item.id > 0, `${tag}: the cart line id is a real variant id`);
-    assert.equal(item.properties['Fits Vehicle'], vehicle.label, `${tag}: the line names the car`);
+  for (const [at, item] of result.payload.items.entries()) {
+    const sku = expectedSkus[at];
+    assert.equal(
+      item.id,
+      INDEX.skuCatalog[sku].variantId,
+      `${tag}:${sku}: the line id is the live variant id`,
+    );
+    assert.ok(
+      Number.isInteger(item.id) && item.id > 0,
+      `${tag}:${sku}: the cart line id is a real variant id`,
+    );
+    assert.equal(item.quantity, 1, `${tag}:${sku}: a blade is never sold as a quantity above one`);
+    assert.equal(item.properties['Fits Vehicle'], vehicle.label, `${tag}:${sku}: the line names the car`);
   }
   assert.deepEqual(
     result.payload.items.map((item) => item.properties.Position),
@@ -250,26 +314,30 @@ function verifyBoundCart(vehicle, kitKey, where) {
   );
   assert.equal(
     result.subtotalAud,
-    round(expectedSkus.reduce((total, sku) => total + index.skuCatalog[sku].priceAud, 0)),
+    round(expectedSkus.reduce((total, sku) => total + INDEX.skuCatalog[sku].priceAud, 0)),
     `${tag}: the subtotal is the sum of the blades that ship`,
   );
 
   if (vehicle.rear === null) {
     assert.throws(
-      () => buildRearAdd(index, vehicle),
+      () => buildRearAdd(INDEX, vehicle),
       (error) => error instanceof CartError && error.code === 'no-front-fitment',
       `${tag}: a car with no rear wiper has no rear blade to add`,
     );
     return;
   }
-  const rear = buildRearAdd(index, vehicle);
+  const rear = buildRearAdd(INDEX, vehicle);
   assert.equal(rear.payload.items.length, 1, `${tag}: a rear-only add is one blade`);
-  assert.equal(BOUND.skuById.get(rear.payload.items[0].id), vehicle.rear.bladeSku, `${tag}: the rear SKU ships`);
+  assert.equal(
+    rear.payload.items[0].id,
+    INDEX.skuCatalog[vehicle.rear.bladeSku].variantId,
+    `${tag}: the rear SKU ships its live variant id`,
+  );
   assert.equal(rear.payload.items[0].properties.Position, 'Rear', `${tag}: the rear line says Rear`);
   assert.equal(rear.payload.items[0].quantity, 1, `${tag}: one rear blade, not two`);
   assert.equal(
     rear.subtotalAud,
-    index.skuCatalog[vehicle.rear.bladeSku].priceAud,
+    INDEX.skuCatalog[vehicle.rear.bladeSku].priceAud,
     `${tag}: the rear-only price is the rear blade price`,
   );
 }
@@ -382,13 +450,20 @@ function runVisit(startAt, yearAt, steps) {
     } else if (op === 'add') {
       const vehicle = checkSelected('add');
       if (vehicle !== null) {
-        verifyUnboundCart(vehicle, 'add');
-        verifyBoundCart(vehicle, state.kit, 'add');
+        if (buildKitView(INDEX, vehicle).bound) {
+          verifyBoundCart(vehicle, state.kit, 'add');
+        } else {
+          verifyUnboundCart(vehicle, 'add');
+        }
       }
     } else if (op === 'rear-add') {
       const vehicle = checkSelected('rear-add');
       if (vehicle !== null) {
-        verifyUnboundCart(vehicle, 'rear-add');
+        if (buildKitView(INDEX, vehicle).bound) {
+          verifyBoundCart(vehicle, 'front-rear', 'rear-add');
+        } else {
+          verifyUnboundCart(vehicle, 'rear-add');
+        }
       }
     }
     // Every command that leaves a full car selected must leave the screen honest.
@@ -406,13 +481,52 @@ function runVisit(startAt, yearAt, steps) {
 // The shipped artefact the property walks.
 // ---------------------------------------------------------------------------
 
-test('the shipped index is the real 2,505-car index and every blade is unbound', () => {
+test('the shipped index binds Matt 41 live SKUs and leaves the 32 rare EF-* SKUs unbound', () => {
   assert.equal(VEHICLES.length, 2505);
   assert.equal(MAKES.length, 82);
-  const bound = Object.values(INDEX.skuCatalog).filter(
-    (blade) => typeof blade.variantId === 'number' && blade.variantId > 0,
+  const entries = Object.entries(INDEX.skuCatalog);
+  assert.equal(entries.length, 73);
+  const bound = entries.filter(
+    ([, blade]) => typeof blade.variantId === 'number' && blade.variantId > 0,
   );
-  assert.deepEqual(bound, [], 'a real variant id in the shipped index would mean the data was hand-edited');
+  const unbound = entries.filter(([, blade]) => blade.variantId === null);
+  assert.equal(bound.length, 41);
+  assert.equal(unbound.length, 32);
+  assert.equal(bound.filter(([sku]) => sku.endsWith('-FRONT')).length, 17);
+  assert.equal(bound.filter(([sku]) => sku.endsWith('-WET')).length, 17);
+  assert.equal(bound.filter(([sku]) => sku.endsWith('-REAR')).length, 7);
+  assert.ok(bound.every(([, blade]) => Number.isInteger(blade.variantId) && blade.variantId > 0));
+  assert.ok(unbound.every(([sku, blade]) => sku.startsWith('EF-') && blade.variantId === null));
+});
+
+test('a bound Hilux sells its live variants and an unbound EF car still refuses checkout', () => {
+  const hilux = VEHICLES.find((vehicle) => vehicle.label === 'Toyota Hilux 2015-2026 Ute');
+  assert.ok(hilux !== undefined, 'expected the 2015-2026 Toyota Hilux');
+  assert.equal(buildKitView(INDEX, hilux).bound, true);
+  verifyBoundCart(hilux, 'front', 'bound Hilux');
+
+  const cx5 = VEHICLES.find((vehicle) => vehicle.label === 'Mazda CX-5 2017-2026 (KF)');
+  assert.ok(cx5 !== undefined, 'expected the 2017-2026 Mazda CX-5');
+  assert.equal(buildKitView(INDEX, cx5).bound, true);
+  verifyBoundCart(cx5, 'front-rear', 'bound CX-5');
+
+  const unboundFront = VEHICLES.find(
+    (vehicle) =>
+      buildKitView(INDEX, vehicle).bound === false && vehicle.front.driver.sku.startsWith('EF-'),
+  );
+  assert.ok(unboundFront !== undefined, 'expected a car with an unbound EF front blade');
+  verifyUnboundCart(unboundFront, 'unbound EF front');
+
+  const unboundRear = VEHICLES.find(
+    (vehicle) =>
+      buildKitView(INDEX, vehicle).bound === false &&
+      vehicle.rear !== null &&
+      vehicle.rear.bladeSku.startsWith('EF-') &&
+      vehicle.front.driver.sku.endsWith('-FRONT') &&
+      (vehicle.front.kind === 'single' || vehicle.front.passenger.sku.endsWith('-FRONT')),
+  );
+  assert.ok(unboundRear !== undefined, 'expected a car with bound fronts and an unbound EF rear');
+  verifyUnboundCart(unboundRear, 'unbound EF rear');
 });
 
 const SEED = 20250611;

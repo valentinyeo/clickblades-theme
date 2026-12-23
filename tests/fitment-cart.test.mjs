@@ -414,13 +414,50 @@ test('a single wiper truck builds one front line from real data', () => {
   assert.equal(result.payload.items[0].properties.Position, 'Driver');
 });
 
-test('real variant ids are unbound, so the cart refuses to invent one', () => {
-  const anyVehicle = REAL.index.vehicles[0];
-  assert.ok(anyVehicle !== undefined);
+test('the real index refuses unbound EF blades and sells Matt bound SKUs with live variant ids', () => {
+  const rareFront = REAL.index.vehicles.find(
+    (entry) =>
+      entry.front.driver.sku.startsWith('EF-') ||
+      (entry.front.kind === 'pair' && entry.front.passenger.sku.startsWith('EF-')),
+  );
+  assert.ok(rareFront !== undefined, 'expected a vehicle with a rare EF front blade');
+  const rareSkus = [
+    rareFront.front.driver.sku,
+    ...(rareFront.front.kind === 'pair' ? [rareFront.front.passenger.sku] : []),
+  ].filter((sku) => sku.startsWith('EF-'));
+  assert.ok(rareSkus.length > 0, 'expected at least one rare EF front SKU on that vehicle');
+  for (const sku of rareSkus) {
+    assert.equal(REAL.index.skuCatalog[sku].variantId, null, `${sku} must stay unbound`);
+  }
   assert.throws(
-    () => buildCartAdd(REAL.index, anyVehicle, { includeRear: false }),
+    () => buildCartAdd(REAL.index, rareFront, { includeRear: true }),
     (error) => error instanceof CartError && error.code === 'unbound-variant',
   );
+
+  const hilux = REAL.index.vehicles.find((entry) => entry.label === 'Toyota Hilux 2015-2026 Ute');
+  assert.ok(hilux !== undefined, 'expected the 2015-2026 Toyota Hilux');
+  assert.equal(hilux.front.kind, 'pair');
+  assert.equal(hilux.front.driver.sku, '22-FRONT');
+  assert.equal(hilux.front.passenger.sku, '16-FRONT');
+
+  const driverId = REAL.index.skuCatalog['22-FRONT'].variantId;
+  const passengerId = REAL.index.skuCatalog['16-FRONT'].variantId;
+  assert.equal(driverId, 69182961123578);
+  assert.equal(passengerId, 69182960599290);
+  assert.ok(isShopifyVariantId(driverId));
+  assert.ok(isShopifyVariantId(passengerId));
+
+  const result = buildCartAdd(REAL.index, hilux, { includeRear: false });
+  assert.equal(result.payload.items.length, 2);
+  assert.deepEqual(
+    result.payload.items.map((item) => item.id),
+    [driverId, passengerId],
+  );
+  assert.deepEqual(
+    result.payload.items.map((item) => item.properties.Position),
+    ['Driver', 'Passenger'],
+  );
+  assert.equal(result.subtotalAud, 59);
 });
 
 test('the 25 adaptor TBC rows all build with a staff check note', () => {

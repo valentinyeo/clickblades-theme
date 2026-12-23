@@ -28,7 +28,10 @@
  *   9. a car with a rear wiper (Mazda CX-5) hides the Rear row on Front Only,
  *      reveals it on Front + Rear, hides the front rows on Rear Only, and
  *      offers all three kits;
- *  10. the warehouse pick slip on that car opens to its four column table and
+ *  10. clicking Add to cart on the Hilux posts /cart/add.js with HTTP 200,
+ *      opens the drawer with the two real blades at $59.00, and clears the
+ *      cart again so the next check starts empty;
+ *  11. the warehouse pick slip on that car opens to its four column table and
  *      the phone page still fits the screen with it open.
  *
  * Every check prints PASS or FAIL, real screenshots land in
@@ -994,6 +997,145 @@ async function verifyOpenPickSlip(page, label) {
   check(`${label} CX-5 open pick slip: the pick slip closes cleanly`, closed);
 }
 
+/**
+ * Live Add to cart proof on the Hilux: a bound car must POST /cart/add.js with
+ * HTTP 200, open the drawer with the two real blades at $59.00, then clear the
+ * cart so every later check starts empty.
+ */
+async function verifyHiluxAddToCart(page, label, viewportName) {
+  const addButton = page.locator('[data-cb-add]').first();
+  const ready = await addButton
+    .evaluate((button) => ({
+      text: (button.textContent ?? '').trim(),
+      disabled: button.disabled,
+    }))
+    .catch((error) => ({ text: '', disabled: true, error: String(error) }));
+  check(
+    `${label} Hilux cart: Add to cart is live and enabled`,
+    ready.text === 'Add to cart' && !ready.disabled,
+    `text=${ready.text} disabled=${String(ready.disabled)}`,
+  );
+
+  let addResponse = null;
+  let postedItems = -1;
+  try {
+    [addResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/cart/add.js' &&
+          response.request().method() === 'POST',
+        { timeout: 20000 },
+      ),
+      addButton.click({ timeout: 15000 }),
+    ]);
+    try {
+      const body = addResponse.request().postDataJSON();
+      postedItems = Array.isArray(body?.items) ? body.items.length : -1;
+    } catch {
+      postedItems = -1;
+    }
+  } catch (error) {
+    check(`${label} Hilux cart: clicking Add to cart posts /cart/add.js`, false, String(error));
+  }
+  const status = addResponse === null ? 0 : addResponse.status();
+  check(
+    `${label} Hilux cart: /cart/add.js answers HTTP 200 for the two real blades`,
+    status === 200 && postedItems === 2,
+    `status=${String(status)} items=${String(postedItems)}`,
+  );
+
+  try {
+    await page.waitForFunction(
+      () => {
+        const drawer = document.querySelector('[data-cb-drawer]');
+        if (!(drawer instanceof HTMLElement) || drawer.hasAttribute('hidden')) {
+          return false;
+        }
+        const lines = drawer.querySelectorAll('[data-cb-drawer-lines] .cb-line').length;
+        const subtotal =
+          drawer.querySelector('[data-cb-drawer-subtotal]')?.textContent?.trim() ?? '';
+        return lines === 2 && subtotal === '$59.00';
+      },
+      undefined,
+      { timeout: 20000 },
+    );
+  } catch {
+    // Read the real drawer state below so the failure names what happened.
+  }
+  const drawerState = await page.evaluate(() => {
+    const drawer = document.querySelector('[data-cb-drawer]');
+    const lines =
+      drawer === null ? [] : [...drawer.querySelectorAll('[data-cb-drawer-lines] .cb-line')];
+    const textOf = (node) => (node?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    return {
+      open:
+        drawer instanceof HTMLElement &&
+        !drawer.hasAttribute('hidden') &&
+        drawer.getAttribute('aria-hidden') === 'false' &&
+        drawer.classList.contains('cb-drawer--open'),
+      lineCount: lines.length,
+      subtotal: textOf(drawer?.querySelector('[data-cb-drawer-subtotal]')),
+      titles: lines.map((line) => textOf(line.querySelector('.cb-line__title'))),
+      cartCount: [...document.querySelectorAll('[data-cb-cart-count]')]
+        .map((badge) => textOf(badge))
+        .join(''),
+    };
+  });
+  const titles = drawerState.titles.join(' | ');
+  check(
+    `${label} Hilux cart: the drawer opens with the two real Hilux blades`,
+    drawerState.open &&
+      drawerState.lineCount === 2 &&
+      drawerState.titles.some((title) => title.includes('22 in')) &&
+      drawerState.titles.some((title) => title.includes('16 in')),
+    `open=${String(drawerState.open)} lines=${String(drawerState.lineCount)} titles=${titles}`,
+  );
+  check(
+    `${label} Hilux cart: the drawer total is $59.00 for 2 items`,
+    drawerState.subtotal === '$59.00' && drawerState.cartCount === '2',
+    `subtotal=${drawerState.subtotal} cartCount=${drawerState.cartCount}`,
+  );
+  await page.screenshot({
+    path: `${OUT_DIR}/hilux-cart-drawer-${viewportName}.png`,
+    fullPage: false,
+  });
+
+  const cleared = await page
+    .evaluate(async () => {
+      const clearResponse = await fetch('/cart/clear.js', {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+      });
+      const cartResponse = await fetch('/cart.js', { headers: { Accept: 'application/json' } });
+      const cart = cartResponse.ok ? await cartResponse.json() : null;
+      return {
+        clearOk: clearResponse.ok,
+        clearStatus: clearResponse.status,
+        cartOk: cartResponse.ok,
+        itemCount: typeof cart?.item_count === 'number' ? cart.item_count : -1,
+      };
+    })
+    .catch((error) => ({
+      clearOk: false,
+      clearStatus: 0,
+      cartOk: false,
+      itemCount: -1,
+      error: String(error),
+    }));
+  check(
+    `${label} Hilux cart: /cart/clear.js leaves the cart empty`,
+    cleared.clearOk && cleared.cartOk && cleared.itemCount === 0,
+    `status=${String(cleared.clearStatus)} itemCount=${String(cleared.itemCount)}`,
+  );
+
+  try {
+    await page.locator('[data-cb-drawer] .cb-drawer__close').first().click({ timeout: 10000 });
+    await page.locator('[data-cb-drawer]').first().waitFor({ state: 'hidden', timeout: 10000 });
+  } catch {
+    // The next page load replaces the drawer anyway.
+  }
+}
+
 async function openCarPage(page, watched, path, label, screenshot) {
   const from = watched.errors.length;
   await page.goto(storeUrl(path), { waitUntil: 'domcontentloaded' });
@@ -1273,6 +1415,7 @@ async function verifyViewport(context, viewportName) {
   await verifyInstallationVideo(page, label);
   await verifyBladePhoto(page, label, 'Hilux');
   await verifyAdaptorPhoto(page, label, 'Hilux');
+  await verifyHiluxAddToCart(page, label, viewportName);
 
   // 9. Rear-wiper car: the Rear row is back and all three kits are pickable.
   await openCarPage(

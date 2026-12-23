@@ -21,6 +21,14 @@ const REAL = compileCatalog();
 const SHIPPED = JSON.parse(REAL.indexJson);
 const INDEX = decodeIndex(SHIPPED);
 
+/** Explicit unbound copy of the shipped index, for the rule 6 refusal paths. */
+const UNBOUND_INDEX = {
+  ...INDEX,
+  skuCatalog: Object.fromEntries(
+    Object.entries(INDEX.skuCatalog).map(([sku, blade]) => [sku, { ...blade, variantId: null }]),
+  ),
+};
+
 /** Bind every SKU to a numeric variant id so the multi-SKU path can be walked. */
 function bindVariants(index) {
   const skuCatalog = {};
@@ -262,14 +270,15 @@ test('the index names exactly the vehicles that have a kit product page', () => 
 });
 
 test('exactly one car per kit product links to a page, never a second trim on a shared handle', () => {
-  const links = kitPageLinks(INDEX);
+  const unbound = UNBOUND_INDEX;
+  const links = kitPageLinks(unbound);
   assert.equal(links.length, EXPECTED.topCars);
-  assert.deepEqual(new Set(links.map((link) => link.vehicle.id)), new Set(INDEX.kitProductVehicleIds));
+  assert.deepEqual(new Set(links.map((link) => link.vehicle.id)), new Set(unbound.kitProductVehicleIds));
   assert.deepEqual(new Set(links.map((link) => link.handle)), new Set(importedHandles(REAL.top50Csv)));
 
   // A handle is make, model, years and series, so trims of one model share it.
   const byHandle = new Map();
-  for (const vehicle of INDEX.vehicles) {
+  for (const vehicle of unbound.vehicles) {
     const handle = kitHandle(vehicle);
     const group = byHandle.get(handle) ?? [];
     group.push(vehicle);
@@ -278,7 +287,7 @@ test('exactly one car per kit product links to a page, never a second trim on a 
   const shared = [...byHandle.entries()].filter(([, group]) => group.length > 1);
   assert.ok(shared.length > 0, 'no model in the index shares a kit handle across trims');
   for (const [handle, group] of shared) {
-    const linked = group.filter((vehicle) => INDEX.kitProductVehicleIds.includes(vehicle.id));
+    const linked = group.filter((vehicle) => unbound.kitProductVehicleIds.includes(vehicle.id));
     assert.ok(
       linked.length <= 1,
       `${String(linked.length)} trims of ${handle} link to the same kit page`,
@@ -287,10 +296,11 @@ test('exactly one car per kit product links to a page, never a second trim on a 
 });
 
 test('a trim whose blades differ from the kit product takes the request path, not the kit page', () => {
-  const dmaxSx = vehicleByLabel(INDEX, 'Isuzu D-Max 2020-2026 (RG) SX or LS-M Ute');
-  const dmaxLs = vehicleByLabel(INDEX, 'Isuzu D-Max 2020-2026 (RG) LS-U or X-TERRAIN');
-  const bt50Xs = vehicleByLabel(INDEX, 'Mazda BT-50 2021-2026 XS / XT (TF)');
-  const bt50Curated = vehicleByLabel(INDEX, 'Mazda BT-50 2021-2026 SP / XTR / GT / THUNDER (TF)');
+  const unbound = UNBOUND_INDEX;
+  const dmaxSx = vehicleByLabel(unbound, 'Isuzu D-Max 2020-2026 (RG) SX or LS-M Ute');
+  const dmaxLs = vehicleByLabel(unbound, 'Isuzu D-Max 2020-2026 (RG) LS-U or X-TERRAIN');
+  const bt50Xs = vehicleByLabel(unbound, 'Mazda BT-50 2021-2026 XS / XT (TF)');
+  const bt50Curated = vehicleByLabel(unbound, 'Mazda BT-50 2021-2026 SP / XTR / GT / THUNDER (TF)');
 
   // Both pairs really do share one handle, which is how the bug got in.
   assert.equal(kitHandle(dmaxSx), kitHandle(dmaxLs));
@@ -298,19 +308,19 @@ test('a trim whose blades differ from the kit product takes the request path, no
   assert.notEqual(dmaxSx.front.driver.sku, dmaxLs.front.driver.sku);
   assert.notEqual(bt50Xs.front.driver.sku, bt50Curated.front.driver.sku);
 
-  const sxCall = kitCall(INDEX, buildKitView(INDEX, dmaxSx));
+  const sxCall = kitCall(unbound, buildKitView(unbound, dmaxSx));
   assert.equal(sxCall.kind, 'request');
   assert.equal(sxCall.href.includes('/products/'), false);
   assert.notEqual(sxCall.href, `/products/${kitHandle(dmaxSx)}`);
 
-  const xsCall = kitCall(INDEX, buildKitView(INDEX, bt50Xs));
+  const xsCall = kitCall(unbound, buildKitView(unbound, bt50Xs));
   assert.equal(xsCall.kind, 'request');
   assert.equal(xsCall.href.includes('/products/'), false);
   assert.notEqual(xsCall.href, `/products/${kitHandle(bt50Xs)}`);
 
   // The curated trim of each pair still gets its own kit page.
   for (const curated of [dmaxLs, bt50Curated]) {
-    const call = kitCall(INDEX, buildKitView(INDEX, curated));
+    const call = kitCall(unbound, buildKitView(unbound, curated));
     assert.equal(call.kind, 'kit-page');
     assert.equal(call.href, `/products/${kitHandle(curated)}`);
   }
@@ -319,7 +329,7 @@ test('a trim whose blades differ from the kit product takes the request path, no
 test('every linked car carries the blades and adaptor its kit product was built for', () => {
   const kits = importedKits(REAL.top50Csv);
   assert.equal(kits.size, EXPECTED.topCars);
-  for (const { vehicle, handle } of kitPageLinks(INDEX)) {
+  for (const { vehicle, handle } of kitPageLinks(UNBOUND_INDEX)) {
     const kit = kits.get(handle);
     assert.ok(kit !== undefined, `${handle} has no imported kit product`);
     assert.equal(kit.fitmentId, vehicle.id, `${handle} was built for another trim`);
@@ -332,30 +342,37 @@ test('every linked car carries the blades and adaptor its kit product was built 
 });
 
 test('an unbound car with a kit page links to it, and one without never links a 404', () => {
-  const withPage = INDEX.vehicles.find((vehicle) => INDEX.kitProductVehicleIds.includes(vehicle.id));
-  const withoutPage = INDEX.vehicles.find(
-    (vehicle) => !INDEX.kitProductVehicleIds.includes(vehicle.id),
+  const unbound = UNBOUND_INDEX;
+  const withPage = unbound.vehicles.find((vehicle) => unbound.kitProductVehicleIds.includes(vehicle.id));
+  const withoutPage = unbound.vehicles.find(
+    (vehicle) => !unbound.kitProductVehicleIds.includes(vehicle.id),
   );
   assert.ok(withPage !== undefined, 'expected a vehicle with a kit product page');
   assert.ok(withoutPage !== undefined, 'expected a vehicle without a kit product page');
 
-  const pageView = buildKitView(INDEX, withPage);
+  const pageView = buildKitView(unbound, withPage);
   assert.equal(pageView.bound, false);
-  const pageCall = kitCall(INDEX, pageView);
+  const pageCall = kitCall(unbound, pageView);
   assert.equal(pageCall.kind, 'kit-page');
   assert.equal(pageCall.href, `/products/${kitHandle(withPage)}`);
 
-  const bareView = buildKitView(INDEX, withoutPage);
+  const bareView = buildKitView(unbound, withoutPage);
   assert.equal(bareView.bound, false);
   // The blade sizes, SKUs and adaptor are still shown in full for this car.
   assert.ok(bareView.lines.length > 0);
   assert.ok(bareView.lines.every((line) => line.sku !== '' && line.sizeIn > 0));
 
-  const bareCall = kitCall(INDEX, bareView);
+  const bareCall = kitCall(unbound, bareView);
   assert.equal(bareCall.kind, 'request');
   assert.equal(bareCall.href.includes('/products/'), false);
   assert.equal(bareCall.href, `/pages/contact?vehicle=${encodeURIComponent(withoutPage.label)}`);
   assert.ok(bareCall.notice.includes('Need help ordering this exact kit'));
+
+  // Rule 6: an unbound blade variant id is refused, never invented.
+  assert.throws(
+    () => buildCartAdd(unbound, withPage, { includeRear: false }),
+    (error) => error instanceof CartError && error.code === 'unbound-variant',
+  );
 });
 
 test('a car whose blades are bound gets no extra action at all', () => {
@@ -390,7 +407,7 @@ test('the rear only kit adds the single rear blade', () => {
 });
 
 test('the kit product fallback carries every SKU on the line properties', () => {
-  const view = buildKitView(INDEX, FULL_KIT_CAR);
+  const view = buildKitView(UNBOUND_INDEX, FULL_KIT_CAR);
   assert.equal(view.bound, false);
   const result = buildKitProductAdd(view, 5551234, 'front-rear');
   assert.equal(result.payload.items.length, 1);
@@ -406,14 +423,14 @@ test('the kit product fallback carries every SKU on the line properties', () => 
 });
 
 test('the kit product fallback leaves the rear SKU off a front only kit', () => {
-  const view = buildKitView(INDEX, FULL_KIT_CAR);
+  const view = buildKitView(UNBOUND_INDEX, FULL_KIT_CAR);
   const properties = buildKitProductAdd(view, 5551234, 'front').payload.items[0].properties;
   assert.equal(properties['Rear SKU'], undefined);
   assert.equal(properties.Kit, KIT_LABELS.front);
 });
 
 test('a kit product with no usable variant id is refused', () => {
-  const view = buildKitView(INDEX, FULL_KIT_CAR);
+  const view = buildKitView(UNBOUND_INDEX, FULL_KIT_CAR);
   assert.throws(
     () => buildKitProductAdd(view, 0, 'front'),
     (error) => error instanceof CartError && error.code === 'unbound-variant',
