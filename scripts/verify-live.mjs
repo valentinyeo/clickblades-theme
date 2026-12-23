@@ -908,9 +908,17 @@ async function verifyInstallationVideo(page, label) {
   }
   const steps = await modal.locator('[data-cb-fitting-steps] li').count();
   check(
-    `${label}: the Installation Video tile opens the fitting guide`,
+    `${label}: the Fitting Guide tile opens the fitting guide`,
     steps >= 3,
     `${String(steps)} steps`,
+  );
+  const competitorFrames = await modal
+    .locator('iframe[src*="youtube"], iframe[src*="youtu.be"], iframe[src*="uniwiper"]')
+    .count();
+  check(
+    `${label}: the Fitting Guide modal embeds no competitor video`,
+    competitorFrames === 0,
+    `${String(competitorFrames)} competitor iframe(s)`,
   );
 
   let closed = false;

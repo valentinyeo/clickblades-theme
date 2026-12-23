@@ -13,7 +13,7 @@
  * `--build` writes the outputs, `--self-test` proves the invariants.
  */
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -305,7 +305,7 @@ function loadAdaptors(rootDir) {
       throw new Error(`data/clickblades-adaptors.csv repeats ${key}`);
     }
     const kitImageUrl = (row.matt_kit_image_url ?? '').trim();
-    const videoUrl = (row.matt_fitting_video_url ?? '').trim() || (row.reference_video_url ?? '').trim();
+    const videoUrl = (row.matt_fitting_video_url ?? '').trim();
     adaptors[key] = {
       code,
       sku: row.adaptor_sku.trim(),
@@ -802,7 +802,7 @@ function buildAdaptorMapCsv(rootDir) {
         row.arm_code.trim(),
         String(integerOr(row.car_count, 0)),
         `/pages/adaptors?position=${position}&code=${code}`,
-        row.reference_video_url.trim(),
+        (row.matt_fitting_video_url ?? '').trim(),
         row.example_cars.trim(),
       ];
     })
@@ -1032,7 +1032,7 @@ EF-REAR-9.5IN-10Q-HAVAL,rear,9.5,14.95,,0000000000000,100
 `;
 
 const FIXTURE_ADAPTORS = `position,connector_code,adaptor_sku,adaptor_label,arm_code,car_count,matt_adaptor_sku,matt_kit_image_url,matt_fitting_video_url,reference_connector_img,reference_video_url,example_cars
-front,aero,EF-ADP-AERO,Hook A1,hook,2,Hook A1,,,,https://www.youtube.com/watch?v=fixture,Hilux | Ranger
+front,aero,EF-ADP-AERO,Hook A1,hook,2,Hook A1,,https://www.youtube.com/watch?v=fixture,,https://www.youtube.com/watch?v=reference-should-not-leak,Hilux | Ranger
 front,tbc,EF-ADP-TBC,Needs staff check,,1,,,,,,
 rear,frame,EF-ADP-FRAME,Rear Frame,hook,1,,,,,https://www.youtube.com/watch?v=fixture2,Prado
 rear,10q-haval,EF-ADP-10Q-HAVAL,Rear 10Q Haval,11q,1,,,,,,H6
@@ -1110,6 +1110,33 @@ function selfTest(rootDir = ROOT) {
     failures.push(...assertCsvShape(fixture.top50Csv, 'fixture top cars csv'));
     failures.push(...assertCsvShape(fixture.adaptorMapCsv, 'fixture adaptor map csv'));
     failures.push(...assertCsvShape(fixture.staffReviewCsv, 'fixture staff review csv'));
+    const fixtureAeroAdaptor = fixture.index.adaptors[adaptorKeyFor('front', 'aero')];
+    const fixtureFrameAdaptor = fixture.index.adaptors[adaptorKeyFor('rear', 'frame')];
+    check(
+      fixtureAeroAdaptor?.videoUrl === 'https://www.youtube.com/watch?v=fixture',
+      'fixture: matt_fitting_video_url did not reach videoUrl',
+    );
+    check(
+      fixtureFrameAdaptor?.videoUrl === null,
+      'fixture: reference_video_url leaked into videoUrl',
+    );
+    const fixtureMapRows = parseCsv(fixture.adaptorMapCsv);
+    const fixtureMapVideoAt = fixtureMapRows[0].indexOf('fitting_video_url');
+    const fixtureMapAero = fixtureMapRows.find((row) => row[1] === 'aero');
+    const fixtureMapFrame = fixtureMapRows.find((row) => row[1] === 'frame');
+    check(
+      fixtureMapAero?.[fixtureMapVideoAt] === 'https://www.youtube.com/watch?v=fixture',
+      'fixture: adaptor map did not carry matt_fitting_video_url',
+    );
+    check(
+      fixtureMapFrame?.[fixtureMapVideoAt] === '',
+      'fixture: adaptor map promoted reference_video_url',
+    );
+    check(
+      !fixture.adaptorMapCsv.includes('reference-should-not-leak') &&
+        !fixture.adaptorMapCsv.includes('fixture2'),
+      'fixture: adaptor map leaks a competitor reference video URL',
+    );
     check(
       parseCsv(fixture.skusCsv).length - 1 === 4,
       'fixture: sku csv should carry 4 products',
@@ -1163,8 +1190,38 @@ function selfTest(rootDir = ROOT) {
   failures.push(...assertCsvShape(real.top50Csv, 'top cars csv'));
   failures.push(...assertCsvShape(real.adaptorMapCsv, 'adaptor map csv'));
   failures.push(...assertCsvShape(real.staffReviewCsv, 'staff review csv'));
-  if (real.top50Csv.includes('uniwiper') || real.indexJson.includes('uniwiper')) {
-    failures.push('real data: a partner URL leaked into the fitment index or the top cars CSV');
+  const realDataDir = join(rootDir, 'data');
+  for (const name of readdirSync(realDataDir).filter((entry) => entry.endsWith('.csv')).sort()) {
+    const text = readFileSync(join(realDataDir, name), 'utf8').toLowerCase();
+    if (text.includes('uniwiper') || text.includes('wp-content')) {
+      failures.push(`real data: ${name} carries a competitor brand or URL`);
+    }
+  }
+  const realOutputs = [
+    ['fitment index', real.indexJson],
+    ['top cars CSV', real.top50Csv],
+    ['adaptor map CSV', real.adaptorMapCsv],
+    ['skus CSV', real.skusCsv],
+    ['staff review CSV', real.staffReviewCsv],
+  ];
+  for (const [label, text] of realOutputs) {
+    const lowered = text.toLowerCase();
+    if (lowered.includes('uniwiper') || lowered.includes('wp-content')) {
+      failures.push(`real data: ${label} carries a competitor brand or URL`);
+    }
+  }
+  const rawAdaptorRows = parseCsv(readFileSync(join(realDataDir, 'clickblades-adaptors.csv'), 'utf8'));
+  const mattVideoAt = rawAdaptorRows[0].indexOf('matt_fitting_video_url');
+  const mattVideoUrls = new Set(
+    rawAdaptorRows
+      .slice(1)
+      .map((cells) => (cells[mattVideoAt] ?? '').trim())
+      .filter((url) => url !== ''),
+  );
+  for (const url of real.indexJson.match(/https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^"\s]+/g) ?? []) {
+    if (!mattVideoUrls.has(url)) {
+      failures.push(`real data: fitment index carries a YouTube URL not supplied by matt_fitting_video_url: ${url}`);
+    }
   }
   if (parseCsv(real.staffReviewCsv).length - 1 !== EXPECTED.sourceRows) {
     failures.push('real data: staff review sheet does not carry every source row');

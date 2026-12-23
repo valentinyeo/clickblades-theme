@@ -7,6 +7,9 @@
  */
 
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 
 import { compileCatalog, EXPECTED, STORE } from '../scripts/build-catalog.mjs';
@@ -464,10 +467,58 @@ test('the staff review sheet carries every source row and lists the tbc rows fir
   assert.ok(firstIssue.includes('TBC'), `expected a TBC row first, found ${firstIssue}`);
 });
 
-test('the generated docs carry no partner URL', () => {
+test('the source adaptors CSV carries no competitor media', () => {
+  const raw = readFileSync(new URL('../data/clickblades-adaptors.csv', import.meta.url), 'utf8').toLowerCase();
+  assert.equal(raw.includes('uniwiper'), false);
+  assert.equal(raw.includes('wp-content'), false);
+  assert.equal(raw.includes('youtube.com'), false);
+  assert.equal(raw.includes('youtu.be'), false);
+});
+
+test('the generated docs and index carry no competitor media or YouTube URLs', () => {
   for (const csv of [REAL.skusCsv, REAL.top50Csv, REAL.adaptorMapCsv, REAL.staffReviewCsv]) {
-    assert.equal(csv.toLowerCase().includes('uniwiper'), false);
-    assert.equal(csv.toLowerCase().includes('ezyfit'), false);
+    const lowered = csv.toLowerCase();
+    assert.equal(lowered.includes('uniwiper'), false);
+    assert.equal(lowered.includes('ezyfit'), false);
+    assert.equal(lowered.includes('wp-content'), false);
+    assert.equal(lowered.includes('youtube.com'), false);
+    assert.equal(lowered.includes('youtu.be'), false);
   }
-  assert.equal(REAL.indexJson.toLowerCase().includes('uniwiper'), false);
+  const indexLowered = REAL.indexJson.toLowerCase();
+  assert.equal(indexLowered.includes('uniwiper'), false);
+  assert.equal(indexLowered.includes('wp-content'), false);
+  assert.equal(indexLowered.includes('youtube.com'), false);
+  assert.equal(indexLowered.includes('youtu.be'), false);
+});
+
+test('a reference_video_url never becomes the Click Blades fitting video', () => {
+  const root = mkdtempSync(join(tmpdir(), 'cb-video-'));
+  try {
+    mkdirSync(join(root, 'data'), { recursive: true });
+    writeFileSync(
+      join(root, 'data', 'clickblades-skus.csv'),
+      'sku,position,size_in,price_aud,compare_at_aud,shopify_variant_id,stock_qty\n24-FRONT,front,24,29.50,,0000000000000,300\n19-FRONT,front,19,29.50,,0000000000000,300\n',
+    );
+    writeFileSync(
+      join(root, 'data', 'clickblades-adaptors.csv'),
+      'position,connector_code,adaptor_sku,adaptor_label,arm_code,car_count,matt_adaptor_sku,matt_kit_image_url,matt_fitting_video_url,reference_connector_img,reference_video_url,example_cars\n' +
+        'front,ref-only,EF-ADP-REF,Clip Ref,hook,1,,,,,https://www.youtube.com/watch?v=competitor,Ref Car\n' +
+        'front,matt-own,EF-ADP-MATT,Hook A1,hook,1,,,https://www.youtube.com/watch?v=clickblades,,,Matt Car\n',
+    );
+    writeFileSync(
+      join(root, 'data', 'clickblades-vehicles-au.csv'),
+      'make,model,year_start,year_end,series,body_variant,vehicle_clean,has_rear,driver_in,driver_mm,passenger_in,passenger_mm,rear_in,rear_mm,front_connector_code,front_arm_code,rear_connector_code,rear_arm_code,front_driver_sku,front_passenger_sku,front_adaptor_sku,rear_blade_sku,front_video_slot,rear_video_slot\n' +
+        'Toyota,Hilux,2015,2025,AN120,Ute,Toyota Hilux 2015-2025 (AN120) Ute,No,24,600,19,475,,,ref-only,hook,,,24-FRONT,19-FRONT,EF-ADP-REF,,,\n',
+    );
+    const compiled = compileCatalog({ rootDir: root });
+    assert.equal(compiled.index.adaptors[adaptorKeyFor('front', 'ref-only')].videoUrl, null);
+    assert.equal(
+      compiled.index.adaptors[adaptorKeyFor('front', 'matt-own')].videoUrl,
+      'https://www.youtube.com/watch?v=clickblades',
+    );
+    assert.equal(compiled.indexJson.includes('competitor'), false);
+    assert.equal(compiled.adaptorMapCsv.includes('competitor'), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
