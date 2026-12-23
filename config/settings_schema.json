@@ -105,7 +105,7 @@
         "type": "image_picker",
         "id": "blade_photo_standard",
         "label": "Standard Beam front blade photo",
-        "info": "Optional. Leave blank to keep the centered blade diagram. Upload a clean studio photo and it automatically scales to every car's exact inch length."
+        "info": "Click Blades' studio Standard Beam photo shows by default and scales to every car's exact inch length. Upload a clean studio photo to override it anytime; leave blank to keep the built-in photo and the centered blade diagram as fallback."
       },
       {
         "type": "image_picker",

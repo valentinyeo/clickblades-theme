@@ -28,9 +28,11 @@ import {
 import {
   bladeCurveGeometry,
   bladePhotoWidthPercent,
+  clipPhotoForLabel,
   diagramLinesForKit,
   kitVariantFor,
   parseBladePhotoUrls,
+  readClipPhotoMap,
   resolveKitCartPayload,
   selectBladePhotoUrl,
 } from '../src/product-page.ts';
@@ -334,10 +336,12 @@ test('blade photos scale proportionally by inch length and stay bounded', () => 
   assert.equal(bladePhotoWidthPercent(40), 100);
 });
 
-test('the theme publishes the three optional blade photo URLs', () => {
+test('the theme publishes the three blade photo URLs with a built-in Standard Beam default', () => {
   const layout = read('layout/theme.liquid');
+  const standard = `<meta name="cb-blade-photo-standard" content="{% if settings.blade_photo_standard != blank %}{{ settings.blade_photo_standard | image_url: width: 900 | escape }}{% else %}{{ 'cb-blade-standard.png' | asset_url | escape }}{% endif %}">`;
+  assert.ok(layout.includes(standard), 'the Standard Beam meta tag or default asset fallback changed');
+  assert.ok(layout.includes("{{ 'cb-blade-standard.png' | asset_url | escape }}"), 'the Standard Beam default asset URL is missing');
   for (const [name, id] of [
-    ['cb-blade-photo-standard', 'blade_photo_standard'],
     ['cb-blade-photo-spray', 'blade_photo_spray'],
     ['cb-blade-photo-rear', 'blade_photo_rear'],
   ]) {
@@ -361,6 +365,67 @@ test('the theme publishes the three optional blade photo URLs', () => {
     assert.match(setting.info, /centered blade diagram/);
     assert.match(setting.info, /every car's exact inch length/);
   }
+});
+
+test('blade photos stay visible per row and draw an inline blade where a photo is missing', () => {
+  const page = read('src/product-page.ts');
+  assert.match(page, /rows\.every\(\(row\) => row\.url === ''\)/);
+  assert.match(page, /attrs: \{ 'data-cb-diagram-photo-row': line\.row \}/);
+  assert.match(page, /viewBox: '0 18 300 26'/);
+  assert.match(page, /bladeCurveGeometry\(line\.sizeIn, line\.isRear\)/);
+  assert.match(page, /class: 'cb-bladediagram cb-bladediagram--inline'/);
+  const css = read('assets/cb-storefront.css');
+  assert.match(css, /\.cb-bladediagram--inline \{[^}]*display: block;/);
+});
+
+test('adaptor clip photos resolve by embossed label and ignore case and spacing', () => {
+  const map = {
+    'Hook A1': '/cdn/cb-clip-1.jpg',
+    'Clip B7': '/cdn/cb-clip-7.jpg',
+  };
+  assert.equal(clipPhotoForLabel('Hook A1', map), '/cdn/cb-clip-1.jpg');
+  assert.equal(clipPhotoForLabel('  hook a1  ', map), '/cdn/cb-clip-1.jpg');
+  assert.equal(clipPhotoForLabel('CLIP B7', map), '/cdn/cb-clip-7.jpg');
+  assert.equal(clipPhotoForLabel('Clip B99', map), '');
+  assert.equal(clipPhotoForLabel('', map), '');
+  assert.equal(clipPhotoForLabel(null, map), '');
+  assert.equal(clipPhotoForLabel(undefined, map), '');
+
+  const parsed = readClipPhotoMap({
+    querySelector: (selector) =>
+      selector === '[data-cb-clip-photos]'
+        ? { textContent: '{"Hook A1":"/cdn/cb-clip-1.jpg","Clip B7": 7,"Empty":"  "}' }
+        : null,
+  });
+  assert.deepEqual(parsed, { 'Hook A1': '/cdn/cb-clip-1.jpg' });
+  assert.deepEqual(
+    readClipPhotoMap({ querySelector: () => ({ textContent: '{broken' }) }),
+    {},
+  );
+  assert.deepEqual(readClipPhotoMap({ querySelector: () => null }), {});
+});
+
+test('the product section carries the confirmed clip photo map and adaptor photo hook', () => {
+  const section = read('sections/cb-product.liquid');
+  const block = /<script type="application\/json" data-cb-clip-photos>([\s\S]*?)<\/script>/.exec(section);
+  assert.ok(block !== null, 'the data-cb-clip-photos JSON block is missing');
+  const body = block[1];
+  for (const [label, file] of [
+    ['Hook A1', 'cb-clip-1.jpg'],
+    ['Clip B1', 'cb-clip-2.jpg'],
+    ['Clip B2', 'cb-clip-3.jpg'],
+    ['Clip B3', 'cb-clip-4.jpg'],
+    ['Clip B4', 'cb-clip-5.jpg'],
+    ['Clip B7', 'cb-clip-7.jpg'],
+    ['Clip B9', 'cb-clip-9.jpg'],
+  ]) {
+    const entry = `"${label}": "{{ '${file}' | asset_url }}"`;
+    assert.ok(body.includes(entry), `clip photo mapping for ${label} is missing`);
+  }
+  assert.match(section, /<img class="cb-adaptor__photo" data-cb-adaptor-photo alt="" width="96" height="96" loading="lazy" hidden>/);
+  assert.match(section, /<svg class="cb-adaptor__svg" data-cb-adaptor-svg /);
+  const lines = section.split('\n').length;
+  assert.ok(lines <= 300, `sections/cb-product.liquid is ${String(lines)} lines, cap is 300`);
 });
 
 test('driver, passenger and rear blade beams share one charcoal ink fill', () => {

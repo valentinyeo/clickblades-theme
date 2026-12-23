@@ -456,16 +456,92 @@ async function checkNoOverflow(page, label) {
 }
 
 async function isDiagramRowVisible(page, row) {
+  const photoHost = page.locator('[data-cb-diagram-photos]');
+  const photoHostVisible = (await photoHost.count()) > 0 && (await photoHost.first().isVisible());
+  const photoRow = page.locator(`[data-cb-diagram-photo-row="${row}"]`);
   const box = page.locator(`[data-cb-diagram-row="${row}"]`);
-  if ((await box.count()) === 0) {
-    return { visible: false, display: 'missing' };
+  const photoCount = await photoRow.count();
+  const boxCount = await box.count();
+
+  if (photoHostVisible) {
+    if (photoCount === 0) {
+      return { visible: false, display: 'photo:missing' };
+    }
+    const display = await photoRow.first().evaluate((element) => getComputedStyle(element).display);
+    if (await photoRow.first().isVisible()) {
+      return { visible: true, display: `photo:${display}` };
+    }
   }
-  const display = await box.first().evaluate((element) => getComputedStyle(element).display);
-  return { visible: await box.first().isVisible(), display };
+  if (boxCount > 0) {
+    const display = await box.first().evaluate((element) => getComputedStyle(element).display);
+    if (await box.first().isVisible()) {
+      return { visible: true, display: `svg:${display}` };
+    }
+    return { visible: false, display: `svg:${display}` };
+  }
+  if (photoCount > 0) {
+    const display = await photoRow.first().evaluate((element) => getComputedStyle(element).display);
+    return { visible: false, display: `photo:${display}` };
+  }
+  return { visible: false, display: 'missing' };
 }
 
 async function isRearRowVisible(page) {
   return isDiagramRowVisible(page, 'rear');
+}
+
+async function imageLoadState(page, selector) {
+  await page
+    .waitForFunction(
+      (wanted) => {
+        const image = document.querySelector(wanted);
+        return image instanceof HTMLImageElement && image.complete;
+      },
+      selector,
+      { timeout: 10000 },
+    )
+    .catch(() => {});
+  return page.evaluate((wanted) => {
+    const image = document.querySelector(wanted);
+    if (!(image instanceof HTMLImageElement)) {
+      return { found: false, visible: false, complete: false, naturalWidth: 0 };
+    }
+    const rect = image.getBoundingClientRect();
+    const style = getComputedStyle(image);
+    return {
+      found: true,
+      visible:
+        !image.hidden &&
+        style.display !== 'none' &&
+        style.visibility !== 'hidden' &&
+        rect.width > 0 &&
+        rect.height > 0,
+      complete: image.complete,
+      naturalWidth: image.naturalWidth,
+    };
+  }, selector);
+}
+
+async function verifyBladePhoto(page, label, vehicleName) {
+  const state = await imageLoadState(page, '[data-cb-diagram-photos] img.cb-bladediagram__photo');
+  check(
+    `${label}: the ${vehicleName} Standard Beam blade photo is visible and loaded`,
+    state.found && state.visible && state.complete && state.naturalWidth > 0,
+    `found=${String(state.found)} visible=${String(state.visible)} complete=${String(state.complete)} naturalWidth=${String(state.naturalWidth)}`,
+  );
+}
+
+async function verifyAdaptorPhoto(page, label, vehicleName) {
+  const photo = page.locator('[data-cb-adaptor-photo]').first();
+  if ((await photo.count()) > 0) {
+    await photo.scrollIntoViewIfNeeded().catch(() => {});
+  }
+  const state = await imageLoadState(page, '[data-cb-adaptor-photo]');
+  check(
+    `${label}: the ${vehicleName} adaptor clip photo is visible and loaded`,
+    state.found && state.visible && state.complete && state.naturalWidth > 0,
+    `found=${String(state.found)} visible=${String(state.visible)} complete=${String(state.complete)} naturalWidth=${String(state.naturalWidth)}`,
+  );
 }
 
 async function selectKitKey(page, key) {
@@ -1187,6 +1263,8 @@ async function verifyViewport(context, viewportName) {
   }
   await verifyCarPhoto(page, label);
   await verifyInstallationVideo(page, label);
+  await verifyBladePhoto(page, label, 'Hilux');
+  await verifyAdaptorPhoto(page, label, 'Hilux');
 
   // 9. Rear-wiper car: the Rear row is back and all three kits are pickable.
   await openCarPage(
@@ -1196,6 +1274,8 @@ async function verifyViewport(context, viewportName) {
     `${label} CX-5 rear wiper`,
     `cx5-${viewportName}.png`,
   );
+  await verifyBladePhoto(page, label, 'CX-5');
+  await verifyAdaptorPhoto(page, label, 'CX-5');
   const cx5DefaultRear = await isRearRowVisible(page);
   check(
     `${label}: Front Only hides the Rear row on a rear-wiper car`,
@@ -1226,6 +1306,21 @@ async function verifyViewport(context, viewportName) {
     `${label}: Front + Rear shows the Rear row on a rear-wiper car`,
     frontRearSelected === 'front-rear' && cx5FrontRear.visible === true,
     `display=${cx5FrontRear.display}`,
+  );
+  const frontRearBlade = await imageLoadState(
+    page,
+    '[data-cb-diagram-photos] img.cb-bladediagram__photo',
+  );
+  check(
+    `${label}: Front + Rear keeps the real front blade photos visible`,
+    frontRearBlade.found && frontRearBlade.visible && frontRearBlade.complete && frontRearBlade.naturalWidth > 0,
+    `found=${String(frontRearBlade.found)} visible=${String(frontRearBlade.visible)}`,
+  );
+  const rearInlineSvg = await page.locator('[data-cb-diagram-photo-row="rear"] svg.cb-bladediagram--inline').count();
+  check(
+    `${label}: Front + Rear draws the Rear blade inline under the photos`,
+    rearInlineSvg > 0,
+    `${String(rearInlineSvg)} inline rear blade(s)`,
   );
 
   const rearSelected = await selectKitKey(page, 'rear');
