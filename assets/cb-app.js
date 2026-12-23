@@ -2374,6 +2374,40 @@
       return meta === null ? null : meta.getAttribute("content");
     });
   }
+  function readClipPhotoMap(root = document) {
+    const source = root.querySelector("[data-cb-clip-photos]");
+    if (source === null) {
+      return {};
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(source.textContent ?? "null");
+    } catch {
+      return {};
+    }
+    if (!isRecord2(parsed)) {
+      return {};
+    }
+    const map = {};
+    for (const [label, url] of Object.entries(parsed)) {
+      if (typeof url === "string" && url.trim() !== "") {
+        map[label] = url.trim();
+      }
+    }
+    return map;
+  }
+  function clipPhotoForLabel(label, map) {
+    const wanted = (label ?? "").trim().toLowerCase();
+    if (wanted === "") {
+      return "";
+    }
+    for (const [key, value] of Object.entries(map)) {
+      if (key.trim().toLowerCase() === wanted) {
+        return value.trim();
+      }
+    }
+    return "";
+  }
   function selectBladePhotoUrl(photos, style, isRear) {
     if (isRear) {
       return photos.rear;
@@ -2426,6 +2460,36 @@
       clipHeight
     };
   }
+  var SVG_NS2 = "http://www.w3.org/2000/svg";
+  function svgNode2(tag, attrs) {
+    const node = document.createElementNS(SVG_NS2, tag);
+    for (const [name, value] of Object.entries(attrs)) {
+      node.setAttribute(name, value);
+    }
+    return node;
+  }
+  function inlineBladeSvg(line) {
+    const curve = bladeCurveGeometry(line.sizeIn, line.isRear);
+    const svg = svgNode2("svg", {
+      class: "cb-bladediagram cb-bladediagram--inline",
+      viewBox: "0 18 300 26",
+      "aria-hidden": "true",
+      focusable: "false"
+    });
+    svg.append(
+      svgNode2("path", { class: "cb-bladediagram__beam", d: curve.beamPath }),
+      svgNode2("path", { class: "cb-bladediagram__edge", d: curve.edgePath }),
+      svgNode2("rect", {
+        class: "cb-bladediagram__clip",
+        x: String(curve.clipX),
+        y: String(curve.clipY),
+        width: String(curve.clipWidth),
+        height: String(curve.clipHeight),
+        rx: "2"
+      })
+    );
+    return svg;
+  }
   function renderBladePhotos(visible, style) {
     const svg = qs("[data-cb-product] .cb-bladediagram");
     const host = qs("[data-cb-product] [data-cb-diagram-photos]");
@@ -2437,7 +2501,7 @@
       line,
       url: selectBladePhotoUrl(photos, style, line.isRear)
     }));
-    if (rows.length === 0 || rows.some((row) => row.url === "")) {
+    if (rows.length === 0 || rows.every((row) => row.url === "")) {
       host.hidden = true;
       host.replaceChildren();
       svg.style.display = "";
@@ -2445,17 +2509,24 @@
     }
     host.replaceChildren(
       ...rows.map(({ line, url }) => {
-        const img = make("img", {
-          class: "cb-bladediagram__photo",
-          attrs: {
-            src: url,
-            alt: `${line.label} ${String(line.sizeIn)} inch wiper blade`,
-            loading: "eager"
-          }
-        });
-        img.style.width = `${String(bladePhotoWidthPercent(line.sizeIn))}%`;
+        let visual;
+        if (url === "") {
+          visual = inlineBladeSvg(line);
+        } else {
+          const img = make("img", {
+            class: "cb-bladediagram__photo",
+            attrs: {
+              src: url,
+              alt: `${line.label} ${String(line.sizeIn)} inch wiper blade`,
+              loading: "eager"
+            }
+          });
+          img.style.width = `${String(bladePhotoWidthPercent(line.sizeIn))}%`;
+          visual = img;
+        }
         return make("div", {
           class: "cb-bladediagram-photos__row",
+          attrs: { "data-cb-diagram-photo-row": line.row },
           children: [
             make("div", {
               class: "cb-bladediagram-photos__head",
@@ -2467,7 +2538,7 @@
                 })
               ]
             }),
-            img
+            visual
           ]
         });
       })
@@ -2617,6 +2688,28 @@
     } catch {
       return null;
     }
+  }
+  function renderAdaptorPhoto(view, clipPhotoMap) {
+    const photo = qs("[data-cb-product] [data-cb-adaptor-photo]");
+    const svg = qs("[data-cb-product] [data-cb-adaptor-svg]");
+    if (photo === null || svg === null) {
+      return;
+    }
+    const label = view.frontAdaptor?.label ?? "";
+    const url = clipPhotoForLabel(label, clipPhotoMap);
+    if (url === "") {
+      photo.hidden = true;
+      photo.removeAttribute("src");
+      photo.setAttribute("alt", "");
+      svg.removeAttribute("hidden");
+      svg.style.display = "";
+      return;
+    }
+    photo.setAttribute("src", url);
+    photo.setAttribute("alt", `${label} wiper adaptor clip`);
+    photo.hidden = false;
+    svg.setAttribute("hidden", "");
+    svg.style.display = "none";
   }
   function renderVideo(view) {
     const slot = qs("[data-cb-video]");
@@ -2868,6 +2961,7 @@
       return;
     }
     const resolution = resolveVehicle(index, payload);
+    const clipPhotoMap = readClipPhotoMap(root);
     const host = qs("[data-cb-car-preview-host]");
     const searchSection = qs("[data-cb-search-section]");
     if (resolution.vehicle === null) {
@@ -2924,6 +3018,7 @@
     if (adaptorCode !== null) {
       adaptorCode.textContent = view.frontAdaptor === null ? "TBC" : view.frontAdaptor.code.toUpperCase();
     }
+    renderAdaptorPhoto(view, clipPhotoMap);
     show(qs("[data-cb-staff-check]"), view.staffCheck);
     const status = qs("[data-cb-status]");
     const say = (message) => {
@@ -3037,6 +3132,7 @@
       renderDiagram(view, selectedKey(), bladeStyle);
       renderStageSizes(view, selectedKey());
       renderSpecs(view);
+      renderAdaptorPhoto(view, clipPhotoMap);
       renderKitChooser(view, payload.variants, keepKey, style);
       renderPickSlipInto(view, selectedKey(), style);
       showPrice();
