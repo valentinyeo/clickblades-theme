@@ -289,6 +289,47 @@ function readBladePhotoUrls(root: ParentNode = document): BladePhotoUrls {
   });
 }
 
+/** Parse the clip photo map the product section embedded, ignoring bad entries. */
+export function readClipPhotoMap(root: ParentNode = document): Readonly<Record<string, string>> {
+  const source = root.querySelector<HTMLScriptElement>('[data-cb-clip-photos]');
+  if (source === null) {
+    return {};
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(source.textContent ?? 'null') as unknown;
+  } catch {
+    return {};
+  }
+  if (!isRecord(parsed)) {
+    return {};
+  }
+  const map: Record<string, string> = {};
+  for (const [label, url] of Object.entries(parsed)) {
+    if (typeof url === 'string' && url.trim() !== '') {
+      map[label] = url.trim();
+    }
+  }
+  return map;
+}
+
+/** Look up an adaptor clip photo by its embossed label, ignoring case and spaces. */
+export function clipPhotoForLabel(
+  label: string | null | undefined,
+  map: Readonly<Record<string, string>>,
+): string {
+  const wanted = (label ?? '').trim().toLowerCase();
+  if (wanted === '') {
+    return '';
+  }
+  for (const [key, value] of Object.entries(map)) {
+    if (key.trim().toLowerCase() === wanted) {
+      return value.trim();
+    }
+  }
+  return '';
+}
+
 /** Pick the photo for one visible row, falling back from spray to standard. */
 export function selectBladePhotoUrl(photos: BladePhotoUrls, style: BladeStyle, isRear: boolean): string {
   if (isRear) {
@@ -362,6 +403,43 @@ export function bladeCurveGeometry(sizeIn: number, isRear: boolean): BladeCurve 
   };
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svgNode<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Readonly<Record<string, string>>,
+): SVGElementTagNameMap[K] {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attrs)) {
+    node.setAttribute(name, value);
+  }
+  return node;
+}
+
+/** One compact centred blade row for a line that has no studio photo yet. */
+function inlineBladeSvg(line: DiagramLine): SVGSVGElement {
+  const curve = bladeCurveGeometry(line.sizeIn, line.isRear);
+  const svg = svgNode('svg', {
+    class: 'cb-bladediagram cb-bladediagram--inline',
+    viewBox: '0 18 300 26',
+    'aria-hidden': 'true',
+    focusable: 'false',
+  });
+  svg.append(
+    svgNode('path', { class: 'cb-bladediagram__beam', d: curve.beamPath }),
+    svgNode('path', { class: 'cb-bladediagram__edge', d: curve.edgePath }),
+    svgNode('rect', {
+      class: 'cb-bladediagram__clip',
+      x: String(curve.clipX),
+      y: String(curve.clipY),
+      width: String(curve.clipWidth),
+      height: String(curve.clipHeight),
+      rx: '2',
+    }),
+  );
+  return svg;
+}
+
 /** Draw the centred photo stack in place of the SVG; false keeps the diagram. */
 function renderBladePhotos(visible: readonly DiagramLine[], style: BladeStyle): boolean {
   const svg = qs<SVGSVGElement>('[data-cb-product] .cb-bladediagram');
@@ -374,7 +452,7 @@ function renderBladePhotos(visible: readonly DiagramLine[], style: BladeStyle): 
     line,
     url: selectBladePhotoUrl(photos, style, line.isRear),
   }));
-  if (rows.length === 0 || rows.some((row) => row.url === '')) {
+  if (rows.length === 0 || rows.every((row) => row.url === '')) {
     host.hidden = true;
     host.replaceChildren();
     svg.style.display = '';
@@ -382,17 +460,24 @@ function renderBladePhotos(visible: readonly DiagramLine[], style: BladeStyle): 
   }
   host.replaceChildren(
     ...rows.map(({ line, url }) => {
-      const img = make('img', {
-        class: 'cb-bladediagram__photo',
-        attrs: {
-          src: url,
-          alt: `${line.label} ${String(line.sizeIn)} inch wiper blade`,
-          loading: 'eager',
-        },
-      });
-      img.style.width = `${String(bladePhotoWidthPercent(line.sizeIn))}%`;
+      let visual: HTMLElement | SVGSVGElement;
+      if (url === '') {
+        visual = inlineBladeSvg(line);
+      } else {
+        const img = make('img', {
+          class: 'cb-bladediagram__photo',
+          attrs: {
+            src: url,
+            alt: `${line.label} ${String(line.sizeIn)} inch wiper blade`,
+            loading: 'eager',
+          },
+        });
+        img.style.width = `${String(bladePhotoWidthPercent(line.sizeIn))}%`;
+        visual = img;
+      }
       return make('div', {
         class: 'cb-bladediagram-photos__row',
+        attrs: { 'data-cb-diagram-photo-row': line.row },
         children: [
           make('div', {
             class: 'cb-bladediagram-photos__head',
@@ -404,7 +489,7 @@ function renderBladePhotos(visible: readonly DiagramLine[], style: BladeStyle): 
               }),
             ],
           }),
-          img,
+          visual,
         ],
       });
     }),
@@ -467,8 +552,8 @@ function renderDiagram(view: KitView, key: KitKey, style: BladeStyle): void {
         : DIAGRAM_VIEWBOX_ONE_ROW;
   diagram?.setAttribute('viewBox', viewBox);
 
-  // A studio photo stack replaces the drawing only when every visible row has
-  // a photo and the adaptor kit image is not already filling the stage.
+  // A studio photo stack replaces the drawing when at least one visible row
+  // has a photo and the adaptor kit image is not already filling the stage.
   const kitImageUrl = view.frontAdaptor?.kitImageUrl;
   const hasAdaptorKitImage = kitImageUrl !== null && kitImageUrl !== undefined && kitImageUrl !== '';
   if (!hasAdaptorKitImage) {
@@ -577,6 +662,29 @@ function embedUrlFor(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+function renderAdaptorPhoto(view: KitView, clipPhotoMap: Readonly<Record<string, string>>): void {
+  const photo = qs<HTMLImageElement>('[data-cb-product] [data-cb-adaptor-photo]');
+  const svg = qs<SVGElement>('[data-cb-product] [data-cb-adaptor-svg]');
+  if (photo === null || svg === null) {
+    return;
+  }
+  const label = view.frontAdaptor?.label ?? '';
+  const url = clipPhotoForLabel(label, clipPhotoMap);
+  if (url === '') {
+    photo.hidden = true;
+    photo.removeAttribute('src');
+    photo.setAttribute('alt', '');
+    svg.removeAttribute('hidden');
+    svg.style.display = '';
+    return;
+  }
+  photo.setAttribute('src', url);
+  photo.setAttribute('alt', `${label} wiper adaptor clip`);
+  photo.hidden = false;
+  svg.setAttribute('hidden', '');
+  svg.style.display = 'none';
 }
 
 function renderVideo(view: KitView): void {
@@ -897,6 +1005,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   }
 
   const resolution = resolveVehicle(index, payload);
+  const clipPhotoMap = readClipPhotoMap(root);
   const host = qs<HTMLElement>('[data-cb-car-preview-host]');
   const searchSection = qs<HTMLElement>('[data-cb-search-section]');
 
@@ -962,6 +1071,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   if (adaptorCode !== null) {
     adaptorCode.textContent = view.frontAdaptor === null ? 'TBC' : view.frontAdaptor.code.toUpperCase();
   }
+  renderAdaptorPhoto(view, clipPhotoMap);
   show(qs<HTMLElement>('[data-cb-staff-check]'), view.staffCheck);
 
   const status = qs<HTMLElement>('[data-cb-status]');
@@ -1091,6 +1201,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     renderDiagram(view, selectedKey(), bladeStyle);
     renderStageSizes(view, selectedKey());
     renderSpecs(view);
+    renderAdaptorPhoto(view, clipPhotoMap);
     renderKitChooser(view, payload.variants, keepKey, style);
     renderPickSlipInto(view, selectedKey(), style);
     showPrice();

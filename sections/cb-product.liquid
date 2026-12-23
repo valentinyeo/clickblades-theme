@@ -71,6 +71,17 @@
         "handle": {{ product.handle | default: '' | json }}
       }
     </script>
+    <script type="application/json" data-cb-clip-photos>
+      {
+        "Hook A1": "{{ 'cb-clip-1.jpg' | asset_url }}",
+        "Clip B1": "{{ 'cb-clip-2.jpg' | asset_url }}",
+        "Clip B2": "{{ 'cb-clip-3.jpg' | asset_url }}",
+        "Clip B3": "{{ 'cb-clip-4.jpg' | asset_url }}",
+        "Clip B4": "{{ 'cb-clip-5.jpg' | asset_url }}",
+        "Clip B7": "{{ 'cb-clip-7.jpg' | asset_url }}",
+        "Clip B9": "{{ 'cb-clip-9.jpg' | asset_url }}"
+      }
+    </script>
 
     <div class="cb-container">
       <nav class="cb-breadcrumb" aria-label="Breadcrumb" data-cb-breadcrumb>
@@ -228,7 +239,8 @@
         <div class="cb-card cb-adaptor">
           <h2 class="cb-card__title">Connector and adaptor</h2>
           <div class="cb-adaptor__body">
-            <svg class="cb-adaptor__svg" viewBox="0 0 96 64" role="img" aria-label="Wiper arm connector">
+            <img class="cb-adaptor__photo" data-cb-adaptor-photo alt="" width="96" height="96" loading="lazy" hidden>
+            <svg class="cb-adaptor__svg" data-cb-adaptor-svg viewBox="0 0 96 64" role="img" aria-label="Wiper arm connector">
               <rect x="4" y="24" width="52" height="12" rx="6" fill="none" stroke="var(--cb-blue)" stroke-width="3"></rect>
               <path d="M56 30h16a12 12 0 0 1 0 24H44" fill="none" stroke="var(--cb-blue)" stroke-width="3" stroke-linecap="round"></path>
               <circle cx="76" cy="30" r="5" fill="var(--cb-yellow-bottom)" stroke="var(--cb-blue)" stroke-width="2.5"></circle>

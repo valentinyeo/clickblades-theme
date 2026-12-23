@@ -1718,7 +1718,7 @@ canvas {
 
 .cb-bladediagram-photos {
   display: grid;
-  gap: var(--cb-space-4);
+  gap: var(--cb-space-3);
 }
 
 .cb-bladediagram-photos[hidden] {
@@ -1727,7 +1727,7 @@ canvas {
 
 .cb-bladediagram-photos__row {
   display: grid;
-  gap: var(--cb-space-2);
+  gap: var(--cb-space-1);
 }
 
 .cb-bladediagram-photos__head {
@@ -1750,6 +1750,14 @@ canvas {
   height: auto;
   margin-inline: auto;
   max-width: 100%;
+  object-fit: contain;
+}
+
+.cb-bladediagram--inline {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
 }
 
 .cb-bladediagram__label {
@@ -2041,6 +2049,21 @@ canvas {
 
 .cb-adaptor__body > div {
   min-width: 0;
+}
+
+.cb-adaptor__photo {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--cb-radius-md);
+  border: 1px solid var(--cb-border);
+  flex: 0 0 auto;
+  background: var(--cb-surface-alt);
+}
+
+.cb-adaptor__photo[hidden],
+.cb-adaptor__svg[hidden] {
+  display: none;
 }
 
 .cb-adaptor__svg {
