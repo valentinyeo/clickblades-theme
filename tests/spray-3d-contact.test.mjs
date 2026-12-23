@@ -124,6 +124,11 @@ test('an unbound Spray Wiper kit refuses a cart payload while Standard still sel
       Object.entries(decoded.skuCatalog).map(([sku, blade]) => [sku, { ...blade, variantId: null }]),
     ),
   };
+  assert.equal(
+    Object.values(index.skuCatalog).every((blade) => blade.variantId === null),
+    true,
+    'every SKU must be explicitly unbound for this guard test',
+  );
   const vehicle = top50VehicleWithSpraySkus(index);
   const standardView = buildKitView(index, vehicle, 'standard');
   const sprayView = buildKitView(index, vehicle, 'spray');
@@ -172,47 +177,82 @@ test('an unbound Spray Wiper kit refuses a cart payload while Standard still sel
   assert.equal(standardPayload.items[0].properties['Passenger SKU'], standardFronts[1].sku);
 });
 
-test('a bound Spray Wiper kit adds one WET line per blade, not a Standard kit variant', () => {
-  const decoded = decodeIndex(JSON.parse(read('assets/cb-fitment-index.json')));
-  let nextVariantId = 900000;
-  const boundCatalog = Object.fromEntries(
-    Object.entries(decoded.skuCatalog).map(([sku, blade]) => {
-      nextVariantId += 1;
-      return [sku, { ...blade, variantId: nextVariantId }];
-    }),
+test('the real Hilux is bound in both blade styles and adds exact multi-SKU payloads', () => {
+  const index = decodeIndex(JSON.parse(read('assets/cb-fitment-index.json')));
+  const hilux = index.vehicles.find(
+    (entry) =>
+      entry.make === 'Toyota' &&
+      entry.model === 'Hilux' &&
+      entry.yearFrom === 2015 &&
+      entry.yearTo === 2026,
   );
-  const index = { ...decoded, skuCatalog: boundCatalog };
-  const vehicle = top50VehicleWithSpraySkus(index);
-  const sprayView = buildKitView(index, vehicle, 'spray');
+  assert.ok(hilux !== undefined, 'expected the 2015-2026 Toyota Hilux in the index');
+  assert.equal(hilux.front.kind, 'pair');
+  assert.equal(hilux.front.driver.sku, '22-FRONT');
+  assert.equal(hilux.front.passenger.sku, '16-FRONT');
+  assert.equal(hilux.rear, null);
+
+  const liveIds = {
+    '22-FRONT': 69182961123578,
+    '16-FRONT': 69182960599290,
+    '22-WET': 69182963089658,
+    '16-WET': 69182961844474,
+  };
+  for (const [sku, id] of Object.entries(liveIds)) {
+    assert.equal(index.skuCatalog[sku]?.variantId, id, `${sku} must carry its live Shopify variant id`);
+  }
+
+  const standardView = buildKitView(index, hilux, 'standard');
+  const sprayView = buildKitView(index, hilux, 'spray');
+  assert.equal(standardView.bound, true);
   assert.equal(sprayView.bound, true);
 
-  const styledVehicle = withSprayFrontSkus(vehicle, sprayView);
-  const frontLines = sprayView.lines.filter((line) => line.role === 'front');
-  const rearLine = sprayView.lines.find((line) => line.role === 'rear');
-  const payload = resolveKitCartPayload({
+  const standardFronts = standardView.lines.filter((line) => line.role === 'front');
+  const sprayFronts = sprayView.lines.filter((line) => line.role === 'front');
+  assert.deepEqual(standardFronts.map((line) => line.sku), ['22-FRONT', '16-FRONT']);
+  assert.deepEqual(sprayFronts.map((line) => line.sku), ['22-WET', '16-WET']);
+
+  const standardPayload = resolveKitCartPayload({
+    index,
+    view: standardView,
+    styledVehicle: hilux,
+    key: 'front',
+    style: 'standard',
+    isPageVehicle: true,
+    selectedVariantId: STANDARD_VARIANTS[0].id,
+  });
+  assert.ok(standardPayload !== null);
+  assert.deepEqual(
+    standardPayload.items.map((item) => item.id),
+    [liveIds['22-FRONT'], liveIds['16-FRONT']],
+  );
+  assert.deepEqual(
+    standardPayload.items.map((item) => item.properties.Position),
+    ['Driver', 'Passenger'],
+  );
+
+  const styledVehicle = withSprayFrontSkus(hilux, sprayView);
+  const sprayPayload = resolveKitCartPayload({
     index,
     view: sprayView,
     styledVehicle,
-    key: 'front-rear',
+    key: 'front',
     style: 'spray',
     isPageVehicle: true,
-    selectedVariantId: STANDARD_VARIANTS[1].id,
+    selectedVariantId: STANDARD_VARIANTS[0].id,
   });
-  assert.ok(payload !== null);
+  assert.ok(sprayPayload !== null);
   assert.deepEqual(
-    payload.items.map((item) => item.id),
-    [
-      boundCatalog[frontLines[0].sku].variantId,
-      boundCatalog[frontLines[1].sku].variantId,
-      boundCatalog[rearLine.sku].variantId,
-    ],
+    sprayPayload.items.map((item) => item.id),
+    [liveIds['22-WET'], liveIds['16-WET']],
   );
   assert.deepEqual(
-    payload.items.map((item) => item.properties.Position),
-    ['Driver', 'Passenger', 'Rear'],
+    sprayPayload.items.map((item) => item.properties.Position),
+    ['Driver', 'Passenger'],
   );
-  assert.ok(payload.items.every((item) => item.id > 0));
-  assert.ok(frontLines.every((line) => line.sku.endsWith('-WET')));
+  assert.ok(sprayPayload.items.every((item) => Number.isInteger(item.id) && item.id > 0));
+  assert.ok(sprayPayload.items.every((item) => item.id !== STANDARD_VARIANTS[0].id));
+  assert.ok(sprayPayload.items.every((item) => item.quantity === 1));
 });
 
 // ---------------------------------------------------------------------------

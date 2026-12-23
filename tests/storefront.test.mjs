@@ -21,6 +21,14 @@ const REAL = compileCatalog();
 const SHIPPED = JSON.parse(REAL.indexJson);
 const INDEX = decodeIndex(SHIPPED);
 
+/** Explicit unbound copy of the shipped index, for the rule 6 refusal paths. */
+const UNBOUND_INDEX = {
+  ...INDEX,
+  skuCatalog: Object.fromEntries(
+    Object.entries(INDEX.skuCatalog).map(([sku, blade]) => [sku, { ...blade, variantId: null }]),
+  ),
+};
+
 /** Bind every SKU to a numeric variant id so the multi-SKU path can be walked. */
 function bindVariants(index) {
   const skuCatalog = {};
@@ -332,30 +340,37 @@ test('every linked car carries the blades and adaptor its kit product was built 
 });
 
 test('an unbound car with a kit page links to it, and one without never links a 404', () => {
-  const withPage = INDEX.vehicles.find((vehicle) => INDEX.kitProductVehicleIds.includes(vehicle.id));
-  const withoutPage = INDEX.vehicles.find(
-    (vehicle) => !INDEX.kitProductVehicleIds.includes(vehicle.id),
+  const unbound = UNBOUND_INDEX;
+  const withPage = unbound.vehicles.find((vehicle) => unbound.kitProductVehicleIds.includes(vehicle.id));
+  const withoutPage = unbound.vehicles.find(
+    (vehicle) => !unbound.kitProductVehicleIds.includes(vehicle.id),
   );
   assert.ok(withPage !== undefined, 'expected a vehicle with a kit product page');
   assert.ok(withoutPage !== undefined, 'expected a vehicle without a kit product page');
 
-  const pageView = buildKitView(INDEX, withPage);
+  const pageView = buildKitView(unbound, withPage);
   assert.equal(pageView.bound, false);
-  const pageCall = kitCall(INDEX, pageView);
+  const pageCall = kitCall(unbound, pageView);
   assert.equal(pageCall.kind, 'kit-page');
   assert.equal(pageCall.href, `/products/${kitHandle(withPage)}`);
 
-  const bareView = buildKitView(INDEX, withoutPage);
+  const bareView = buildKitView(unbound, withoutPage);
   assert.equal(bareView.bound, false);
   // The blade sizes, SKUs and adaptor are still shown in full for this car.
   assert.ok(bareView.lines.length > 0);
   assert.ok(bareView.lines.every((line) => line.sku !== '' && line.sizeIn > 0));
 
-  const bareCall = kitCall(INDEX, bareView);
+  const bareCall = kitCall(unbound, bareView);
   assert.equal(bareCall.kind, 'request');
   assert.equal(bareCall.href.includes('/products/'), false);
   assert.equal(bareCall.href, `/pages/contact?vehicle=${encodeURIComponent(withoutPage.label)}`);
   assert.ok(bareCall.notice.includes('Need help ordering this exact kit'));
+
+  // Rule 6: an unbound blade variant id is refused, never invented.
+  assert.throws(
+    () => buildCartAdd(unbound, withPage, { includeRear: false }),
+    (error) => error instanceof CartError && error.code === 'unbound-variant',
+  );
 });
 
 test('a car whose blades are bound gets no extra action at all', () => {
@@ -390,7 +405,7 @@ test('the rear only kit adds the single rear blade', () => {
 });
 
 test('the kit product fallback carries every SKU on the line properties', () => {
-  const view = buildKitView(INDEX, FULL_KIT_CAR);
+  const view = buildKitView(UNBOUND_INDEX, FULL_KIT_CAR);
   assert.equal(view.bound, false);
   const result = buildKitProductAdd(view, 5551234, 'front-rear');
   assert.equal(result.payload.items.length, 1);
@@ -406,14 +421,14 @@ test('the kit product fallback carries every SKU on the line properties', () => 
 });
 
 test('the kit product fallback leaves the rear SKU off a front only kit', () => {
-  const view = buildKitView(INDEX, FULL_KIT_CAR);
+  const view = buildKitView(UNBOUND_INDEX, FULL_KIT_CAR);
   const properties = buildKitProductAdd(view, 5551234, 'front').payload.items[0].properties;
   assert.equal(properties['Rear SKU'], undefined);
   assert.equal(properties.Kit, KIT_LABELS.front);
 });
 
 test('a kit product with no usable variant id is refused', () => {
-  const view = buildKitView(INDEX, FULL_KIT_CAR);
+  const view = buildKitView(UNBOUND_INDEX, FULL_KIT_CAR);
   assert.throws(
     () => buildKitProductAdd(view, 0, 'front'),
     (error) => error instanceof CartError && error.code === 'unbound-variant',
