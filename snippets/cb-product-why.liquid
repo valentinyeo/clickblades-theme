@@ -1,24 +1,94 @@
 {%- comment -%}
-  Why choose Click Blades, used on every car kit page.
+  Product infographics and Australian road feature gallery, used on every car kit page.
 {%- endcomment -%}
-<section class="cb-band cb-band--surface">
+<section class="cb-band" data-cb-anatomy-infographic>
   <div class="cb-container">
-    {% render 'cb-section-head',
-      heading: 'Made for the car you actually drive',
-      centre: true
-    %}
-    <ul class="cb-cards" role="list">
-      <li class="cb-card">
-        <h3 class="cb-card__title">Exact fit for your car</h3>
-        <p class="cb-card__text">Your kit is built from the factory arm length and connector for this vehicle, so the blade sits flat on the first try.</p>
+    <div class="cb-anatomy">
+      <h2 class="cb-anatomy__title">What makes Click Blades superior</h2>
+      <div class="cb-anatomy__stage">
+        <div class="cb-anatomy__canvas">
+          <img
+            class="cb-anatomy__blade"
+            src="{%- if settings.blade_photo_standard != blank -%}{{ settings.blade_photo_standard | image_url: width: 1000 }}{%- else -%}{{ 'cb-blade-standard.png' | asset_url }}{%- endif -%}"
+            alt="Click Blades Standard Beam wiper blade"
+            width="1000"
+            height="201"
+            loading="lazy"
+            decoding="async"
+          >
+          <span class="cb-anatomy__dot cb-anatomy__dot--spoiler" aria-hidden="true"></span>
+          <span class="cb-anatomy__dot cb-anatomy__dot--clip" aria-hidden="true"></span>
+          <span class="cb-anatomy__dot cb-anatomy__dot--spine" aria-hidden="true"></span>
+          <span class="cb-anatomy__dot cb-anatomy__dot--rubber" aria-hidden="true"></span>
+        </div>
+      </div>
+      <ul class="cb-anatomy__grid" role="list">
+        <li class="cb-anatomy__item">
+          <h3 class="cb-anatomy__item-title">Aerodynamic wind spoiler</h3>
+          <p class="cb-anatomy__item-text">Channels highway airflow downward so the blade stays planted at 110 km/h with zero lift.</p>
+        </li>
+        <li class="cb-anatomy__item">
+          <h3 class="cb-anatomy__item-title">Exact-fit click-on clip</h3>
+          <p class="cb-anatomy__item-text">Pre-matched to your car's factory wiper arm. Clicks on cleanly in seconds with no tools.</p>
+        </li>
+        <li class="cb-anatomy__item">
+          <h3 class="cb-anatomy__item-title">Dual spring-steel spine</h3>
+          <p class="cb-anatomy__item-text">Distributes even pressure along the full windscreen curve for a quiet, chatter-free sweep.</p>
+        </li>
+        <li class="cb-anatomy__item">
+          <h3 class="cb-anatomy__item-title">Graphite-coated rubber</h3>
+          <p class="cb-anatomy__item-text">Resists scorching Australian UV and road grit to stay smooth up to 2x longer than budget refills.</p>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="cb-band cb-band--surface" data-cb-feature-gallery>
+  <div class="cb-container">
+    <h2 class="cb-feature-gallery__title">Built for Australian roads</h2>
+    <ul class="cb-feature-grid" role="list">
+      <li class="cb-feature-card">
+        <div class="cb-feature-card__media">
+          <img
+            src="{%- if settings.feature_photo_rain != blank -%}{{ settings.feature_photo_rain | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-rain.jpg' | asset_url }}{%- endif -%}"
+            alt="Driver view through a rain-soaked windscreen with a streak-free sweep"
+            width="960"
+            height="540"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <h3 class="cb-feature-card__title">Minimal noise and streak-free sweep</h3>
+        <p class="cb-feature-card__text">Graphite-coated natural rubber glides across rain-soaked glass in one quiet pass without smearing.</p>
       </li>
-      <li class="cb-card">
-        <h3 class="cb-card__title">Same-day Australian dispatch</h3>
-        <p class="cb-card__text">Packed flat and posted express from our own warehouse. Free delivery to every Australian postcode.</p>
+      <li class="cb-feature-card">
+        <div class="cb-feature-card__media">
+          <img
+            src="{%- if settings.feature_photo_australia != blank -%}{{ settings.feature_photo_australia | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-australia.jpg' | asset_url }}{%- endif -%}"
+            alt="Silver SUV on a sunlit Australian coastal cliff highway"
+            width="960"
+            height="540"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <h3 class="cb-feature-card__title">Tested for scorching Australian UV</h3>
+        <p class="cb-feature-card__text">Formulated for summer heat, coastal salt, and outback dust so you replace blades less often.</p>
       </li>
-      <li class="cb-card">
-        <h3 class="cb-card__title">12-month streak-free warranty</h3>
-        <p class="cb-card__text">If a blade streaks, chatters or lifts inside a year, we replace it. A photo is all we ask for.</p>
+      <li class="cb-feature-card">
+        <div class="cb-feature-card__media">
+          <img
+            src="{%- if settings.feature_photo_install != blank -%}{{ settings.feature_photo_install | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-install.jpg' | asset_url }}{%- endif -%}"
+            alt="Hands clicking a matte black frameless wiper blade onto a J-hook arm"
+            width="960"
+            height="540"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <h3 class="cb-feature-card__title">Clicks on in under 2 minutes</h3>
+        <p class="cb-feature-card__text">Matched to your exact car with same-day Australian dispatch and a 12-month streak-free warranty.</p>
       </li>
     </ul>
   </div>

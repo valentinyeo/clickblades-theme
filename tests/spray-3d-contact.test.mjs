@@ -9,7 +9,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -416,6 +416,63 @@ test('blade photos stay visible per row and draw an inline blade where a photo i
   assert.match(page, /class: 'cb-bladediagram cb-bladediagram--inline'/);
   const css = read('assets/cb-storefront.css');
   assert.match(css, /\.cb-bladediagram--inline \{[^}]*display: block;/);
+});
+
+test('product infographics settings and markup keep built-in photo fallbacks', () => {
+  const schema = JSON.parse(read('config/settings_schema.json'));
+  const group = schema.find((entry) => entry.name === 'Product Infographics');
+  assert.ok(group !== undefined, 'the Product Infographics settings group is missing');
+  assert.deepEqual(
+    group.settings.map((setting) => setting.id),
+    ['feature_photo_rain', 'feature_photo_australia', 'feature_photo_install'],
+  );
+  assert.deepEqual(
+    group.settings.map((setting) => setting.label),
+    [
+      'Streak-free rain photo',
+      'Australian UV & road conditions photo',
+      '2-minute click-on install photo',
+    ],
+  );
+  for (const setting of group.settings) {
+    assert.equal(setting.type, 'image_picker');
+    assert.equal(Object.hasOwn(setting, 'default'), false);
+    assert.match(setting.info, /Leave blank/);
+    assert.match(setting.info, /built-in studio photo/);
+    assert.match(setting.info, /Matt can upload/);
+  }
+
+  const snippet = read('snippets/cb-product-why.liquid');
+  assert.match(snippet, /data-cb-anatomy-infographic/);
+  assert.match(snippet, /data-cb-feature-gallery/);
+  assert.match(snippet, /What makes Click Blades superior/);
+  assert.match(snippet, /Built for Australian roads/);
+  for (const [setting, file] of [
+    ['feature_photo_rain', 'cb-feature-rain.jpg'],
+    ['feature_photo_australia', 'cb-feature-australia.jpg'],
+    ['feature_photo_install', 'cb-feature-install.jpg'],
+  ]) {
+    assert.ok(snippet.includes(`settings.${setting} != blank`), `${setting} override is missing`);
+    assert.ok(snippet.includes(`'${file}' | asset_url`), `${file} asset fallback is missing`);
+    assert.equal(existsSync(join(ROOT, 'assets', file)), true, `assets/${file} is missing`);
+  }
+  assert.ok(snippet.includes("settings.blade_photo_standard != blank"), 'standard blade photo override is missing');
+  assert.ok(snippet.includes("'cb-blade-standard.png' | asset_url"), 'standard blade asset fallback is missing');
+
+  const images = [...snippet.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]);
+  assert.equal(images.length, 4, 'expected four infographic images');
+  for (const tag of images) {
+    assert.match(tag, /\bwidth="\d+"/, `missing width attribute: ${tag}`);
+    assert.match(tag, /\bheight="\d+"/, `missing height attribute: ${tag}`);
+    assert.match(tag, /\bloading="lazy"/, `missing loading attribute: ${tag}`);
+    assert.match(tag, /\bdecoding="async"/, `missing decoding attribute: ${tag}`);
+    assert.match(tag, /\balt="[^"]+"/, `missing alt text: ${tag}`);
+  }
+
+  const lowered = snippet.toLowerCase();
+  for (const brand of ['ezyfit', 'uniwiper', 'click shades', 'clickshades', 'sunshade', 'mywipersize']) {
+    assert.equal(lowered.includes(brand), false, `foreign brand ${brand} leaked into the snippet`);
+  }
 });
 
 test('adaptor clip photos resolve by embossed label and ignore case and spacing', () => {
