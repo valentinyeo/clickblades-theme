@@ -118,6 +118,8 @@ const EDGE_SELECTORS = [
   '.cb-stage',
   '.cb-stage__thumbs',
   '.cb-spec-box',
+  '.cb-anatomy__stage',
+  '.cb-feature-card',
   '.cb-footer',
 ];
 
@@ -545,6 +547,92 @@ async function verifyAdaptorPhoto(page, label, vehicleName) {
     state.found && state.visible && state.complete && state.naturalWidth > 0,
     `found=${String(state.found)} visible=${String(state.visible)} complete=${String(state.complete)} naturalWidth=${String(state.naturalWidth)}`,
   );
+}
+
+async function verifyInfographicImages(page, label, rootSelector, minimum, name) {
+  const root = page.locator(rootSelector).first();
+  const total = await root.locator('img').count();
+  check(
+    `${label} ${name}: all images are present`,
+    total >= minimum,
+    `${String(total)} image(s), expected at least ${String(minimum)}`,
+  );
+  if (total === 0) {
+    return;
+  }
+  let allLoaded = true;
+  const details = [];
+  for (let index = 0; index < total; index += 1) {
+    const image = root.locator('img').nth(index);
+    await image.scrollIntoViewIfNeeded().catch(() => {});
+    try {
+      await image.evaluate(
+        (element) =>
+          new Promise((resolve) => {
+            if (element.complete) {
+              resolve();
+              return;
+            }
+            const finish = () => resolve();
+            element.addEventListener('load', finish, { once: true });
+            element.addEventListener('error', finish, { once: true });
+            setTimeout(finish, 10000);
+          }),
+      );
+    } catch {
+      // Read the real element state below so the failure names what happened.
+    }
+    const state = await image.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        complete: element.complete,
+        naturalWidth: element.naturalWidth,
+        width: rect.width,
+        height: rect.height,
+      };
+    });
+    if (!state.complete || state.naturalWidth <= 0 || state.width <= 0 || state.height <= 0) {
+      allLoaded = false;
+    }
+    details.push(
+      `complete=${String(state.complete)} naturalWidth=${String(state.naturalWidth)} box=${String(Math.round(state.width))}x${String(Math.round(state.height))}`,
+    );
+  }
+  check(`${label} ${name}: every image loads and renders`, allLoaded, details.join('; '));
+}
+
+async function verifyProductInfographics(page, label, vehicleName) {
+  const anatomy = page.locator('[data-cb-anatomy-infographic]').first();
+  const gallery = page.locator('[data-cb-feature-gallery]').first();
+  const anatomyPresent = (await anatomy.count()) > 0 && (await anatomy.isVisible());
+  const galleryPresent = (await gallery.count()) > 0 && (await gallery.isVisible());
+  check(
+    `${label} ${vehicleName}: anatomy infographic and feature gallery render`,
+    anatomyPresent && galleryPresent,
+    `anatomy=${String(anatomyPresent)} gallery=${String(galleryPresent)}`,
+  );
+  if (!anatomyPresent || !galleryPresent) {
+    return;
+  }
+
+  const anatomyHeading = ((await anatomy.locator('h2').first().textContent()) ?? '').trim();
+  check(
+    `${label} ${vehicleName}: anatomy infographic names the blade features`,
+    anatomyHeading === 'What makes Click Blades superior',
+    anatomyHeading,
+  );
+  const galleryHeading = ((await gallery.locator('h2').first().textContent()) ?? '').trim();
+  check(
+    `${label} ${vehicleName}: feature gallery names the Australian road benefits`,
+    galleryHeading === 'Built for Australian roads',
+    galleryHeading,
+  );
+
+  await anatomy.scrollIntoViewIfNeeded().catch(() => {});
+  await verifyInfographicImages(page, label, '[data-cb-anatomy-infographic]', 1, 'anatomy infographic');
+  await gallery.scrollIntoViewIfNeeded().catch(() => {});
+  await verifyInfographicImages(page, label, '[data-cb-feature-gallery]', 3, 'feature gallery');
+  await checkNoOverflow(page, `${label} ${vehicleName} infographics`);
 }
 
 async function selectKitKey(page, key) {
@@ -1415,6 +1503,7 @@ async function verifyViewport(context, viewportName) {
   await verifyInstallationVideo(page, label);
   await verifyBladePhoto(page, label, 'Hilux');
   await verifyAdaptorPhoto(page, label, 'Hilux');
+  await verifyProductInfographics(page, label, 'Hilux');
   await verifyHiluxAddToCart(page, label, viewportName);
 
   // 9. Rear-wiper car: the Rear row is back and all three kits are pickable.
@@ -1427,6 +1516,7 @@ async function verifyViewport(context, viewportName) {
   );
   await verifyBladePhoto(page, label, 'CX-5');
   await verifyAdaptorPhoto(page, label, 'CX-5');
+  await verifyProductInfographics(page, label, 'CX-5');
   const cx5DefaultRear = await isRearRowVisible(page);
   check(
     `${label}: Front Only hides the Rear row on a rear-wiper car`,
