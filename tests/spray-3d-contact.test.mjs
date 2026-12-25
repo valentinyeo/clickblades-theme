@@ -424,7 +424,14 @@ test('product infographics settings and markup keep built-in photo fallbacks', (
   assert.ok(group !== undefined, 'the Product Infographics settings group is missing');
   assert.deepEqual(
     group.settings.map((setting) => setting.id),
-    ['feature_photo_rain', 'feature_photo_australia', 'feature_photo_install'],
+    [
+      'feature_photo_rain',
+      'feature_photo_australia',
+      'feature_photo_install',
+      'feature_photo_aero',
+      'feature_photo_uv',
+      'feature_photo_spine',
+    ],
   );
   assert.deepEqual(
     group.settings.map((setting) => setting.label),
@@ -432,6 +439,9 @@ test('product infographics settings and markup keep built-in photo fallbacks', (
       'Streak-free rain photo',
       'Australian UV & road conditions photo',
       '2-minute click-on install photo',
+      'Aerodynamic blade profile photo',
+      'UV and corrosion resistance photo',
+      'Dual spring-steel spine cutaway photo',
     ],
   );
   for (const setting of group.settings) {
@@ -445,12 +455,23 @@ test('product infographics settings and markup keep built-in photo fallbacks', (
   const snippet = read('snippets/cb-product-why.liquid');
   assert.match(snippet, /data-cb-anatomy-infographic/);
   assert.match(snippet, /data-cb-feature-gallery/);
+  assert.match(snippet, /data-cb-product-comparison/);
+  assert.match(snippet, /data-cb-product-guarantee/);
   assert.match(snippet, /What makes Click Blades superior/);
   assert.match(snippet, /Built for Australian roads/);
+  assert.match(snippet, /More than just wiper blades/);
+  assert.match(snippet, /Try Click Blades risk free/);
+  assert.doesNotMatch(snippet, /cb-anatomy__dot/);
+  assert.match(snippet, /class="cb-sizes__scroll cb-prod-compare__scroll"/);
+  assert.match(snippet, /aria-label="Yes"/);
+  assert.match(snippet, /aria-label="No"/);
   for (const [setting, file] of [
     ['feature_photo_rain', 'cb-feature-rain.jpg'],
     ['feature_photo_australia', 'cb-feature-australia.jpg'],
     ['feature_photo_install', 'cb-feature-install.jpg'],
+    ['feature_photo_aero', 'cb-info-aero.jpg'],
+    ['feature_photo_uv', 'cb-info-uv.jpg'],
+    ['feature_photo_spine', 'cb-info-spine.jpg'],
   ]) {
     assert.ok(snippet.includes(`settings.${setting} != blank`), `${setting} override is missing`);
     assert.ok(snippet.includes(`'${file}' | asset_url`), `${file} asset fallback is missing`);
@@ -460,7 +481,7 @@ test('product infographics settings and markup keep built-in photo fallbacks', (
   assert.ok(snippet.includes("'cb-blade-standard.png' | asset_url"), 'standard blade asset fallback is missing');
 
   const images = [...snippet.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]);
-  assert.equal(images.length, 4, 'expected four infographic images');
+  assert.equal(images.length, 7, 'expected seven infographic images');
   for (const tag of images) {
     assert.match(tag, /\bwidth="\d+"/, `missing width attribute: ${tag}`);
     assert.match(tag, /\bheight="\d+"/, `missing height attribute: ${tag}`);

@@ -141,6 +141,24 @@
         "id": "feature_photo_install",
         "label": "2-minute click-on install photo",
         "info": "Leave blank to show Click Blades' built-in studio photo. Matt can upload his own replacement anytime."
+      },
+      {
+        "type": "image_picker",
+        "id": "feature_photo_aero",
+        "label": "Aerodynamic blade profile photo",
+        "info": "Leave blank to show Click Blades' built-in studio photo. Matt can upload his own replacement anytime."
+      },
+      {
+        "type": "image_picker",
+        "id": "feature_photo_uv",
+        "label": "UV and corrosion resistance photo",
+        "info": "Leave blank to show Click Blades' built-in studio photo. Matt can upload his own replacement anytime."
+      },
+      {
+        "type": "image_picker",
+        "id": "feature_photo_spine",
+        "label": "Dual spring-steel spine cutaway photo",
+        "info": "Leave blank to show Click Blades' built-in studio photo. Matt can upload his own replacement anytime."
       }
     ]
   }
