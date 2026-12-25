@@ -1,5 +1,6 @@
 {%- comment -%}
-  Product infographics and Australian road feature gallery, used on every car kit page.
+  Product infographics, Australian road feature gallery, comparison table and
+  guarantee band, used on every car kit page.
 {%- endcomment -%}
 <section class="cb-band" data-cb-anatomy-infographic>
   <div class="cb-container">
@@ -16,28 +17,16 @@
             loading="lazy"
             decoding="async"
           >
-          <span class="cb-anatomy__dot cb-anatomy__dot--spoiler" aria-hidden="true"></span>
-          <span class="cb-anatomy__dot cb-anatomy__dot--clip" aria-hidden="true"></span>
-          <span class="cb-anatomy__dot cb-anatomy__dot--spine" aria-hidden="true"></span>
-          <span class="cb-anatomy__dot cb-anatomy__dot--rubber" aria-hidden="true"></span>
         </div>
       </div>
-      <ul class="cb-anatomy__grid" role="list">
-        <li class="cb-anatomy__item">
-          <h3 class="cb-anatomy__item-title">Aerodynamic wind spoiler</h3>
-          <p class="cb-anatomy__item-text">Channels highway airflow downward so the blade stays planted at 110 km/h with zero lift.</p>
+      <ul class="cb-why-highlights" role="list">
+        <li class="cb-why-highlight">
+          <h3 class="cb-why-highlight__title">Replace them less often</h3>
+          <p class="cb-why-highlight__text">Graphite-coated natural rubber and corrosion-resistant polymers outlast standard refills in harsh Australian sun.</p>
         </li>
-        <li class="cb-anatomy__item">
-          <h3 class="cb-anatomy__item-title">Exact-fit click-on clip</h3>
-          <p class="cb-anatomy__item-text">Pre-matched to your car's factory wiper arm. Clicks on cleanly in seconds with no tools.</p>
-        </li>
-        <li class="cb-anatomy__item">
-          <h3 class="cb-anatomy__item-title">Dual spring-steel spine</h3>
-          <p class="cb-anatomy__item-text">Distributes even pressure along the full windscreen curve for a quiet, chatter-free sweep.</p>
-        </li>
-        <li class="cb-anatomy__item">
-          <h3 class="cb-anatomy__item-title">Graphite-coated rubber</h3>
-          <p class="cb-anatomy__item-text">Resists scorching Australian UV and road grit to stay smooth up to 2x longer than budget refills.</p>
+        <li class="cb-why-highlight">
+          <h3 class="cb-why-highlight__title">Minimal noise and streak-free performance</h3>
+          <p class="cb-why-highlight__text">Dual spring-steel tension rails keep even pressure across curved glass for a silent, streak-free wipe.</p>
         </li>
       </ul>
     </div>
@@ -51,36 +40,8 @@
       <li class="cb-feature-card">
         <div class="cb-feature-card__media">
           <img
-            src="{%- if settings.feature_photo_rain != blank -%}{{ settings.feature_photo_rain | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-rain.jpg' | asset_url }}{%- endif -%}"
-            alt="Driver view through a rain-soaked windscreen with a streak-free sweep"
-            width="960"
-            height="540"
-            loading="lazy"
-            decoding="async"
-          >
-        </div>
-        <h3 class="cb-feature-card__title">Minimal noise and streak-free sweep</h3>
-        <p class="cb-feature-card__text">Graphite-coated natural rubber glides across rain-soaked glass in one quiet pass without smearing.</p>
-      </li>
-      <li class="cb-feature-card">
-        <div class="cb-feature-card__media">
-          <img
-            src="{%- if settings.feature_photo_australia != blank -%}{{ settings.feature_photo_australia | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-australia.jpg' | asset_url }}{%- endif -%}"
-            alt="Silver SUV on a sunlit Australian coastal cliff highway"
-            width="960"
-            height="540"
-            loading="lazy"
-            decoding="async"
-          >
-        </div>
-        <h3 class="cb-feature-card__title">Tested for scorching Australian UV</h3>
-        <p class="cb-feature-card__text">Formulated for summer heat, coastal salt, and outback dust so you replace blades less often.</p>
-      </li>
-      <li class="cb-feature-card">
-        <div class="cb-feature-card__media">
-          <img
             src="{%- if settings.feature_photo_install != blank -%}{{ settings.feature_photo_install | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-install.jpg' | asset_url }}{%- endif -%}"
-            alt="Hands clicking a matte black frameless wiper blade onto a J-hook arm"
+            alt="Hands clicking a frameless wiper blade onto a car arm without tools"
             width="960"
             height="540"
             loading="lazy"
@@ -88,8 +49,194 @@
           >
         </div>
         <h3 class="cb-feature-card__title">Clicks on in under 2 minutes</h3>
-        <p class="cb-feature-card__text">Matched to your exact car with same-day Australian dispatch and a 12-month streak-free warranty.</p>
+        <p class="cb-feature-card__text">Pre-matched to your car's factory arm. Snap the new blade into place with zero tools.</p>
+      </li>
+      <li class="cb-feature-card">
+        <div class="cb-feature-card__media">
+          <img
+            src="{%- if settings.feature_photo_aero != blank -%}{{ settings.feature_photo_aero | image_url: width: 960 }}{%- else -%}{{ 'cb-info-aero.jpg' | asset_url }}{%- endif -%}"
+            alt="Click Blades wiper blade aerodynamic profile on a studio surface"
+            width="960"
+            height="540"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <h3 class="cb-feature-card__title">Precision aerodynamic profile</h3>
+        <p class="cb-feature-card__text">Channels highway airflow downward for quiet, full-glass contact with zero lift at 110 km/h.</p>
+      </li>
+      <li class="cb-feature-card">
+        <div class="cb-feature-card__media">
+          <img
+            src="{%- if settings.feature_photo_uv != blank -%}{{ settings.feature_photo_uv | image_url: width: 960 }}{%- else -%}{{ 'cb-info-uv.jpg' | asset_url }}{%- endif -%}"
+            alt="Click Blades wiper blade rubber and materials resistant to UV and corrosion"
+            width="960"
+            height="540"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <h3 class="cb-feature-card__title">Corrosion and UV resistant</h3>
+        <p class="cb-feature-card__text">Built to resist scorching Australian UV, coastal salt, and rain without rusting or fading.</p>
+      </li>
+      <li class="cb-feature-card">
+        <div class="cb-feature-card__media">
+          <img
+            src="{%- if settings.feature_photo_australia != blank -%}{{ settings.feature_photo_australia | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-australia.jpg' | asset_url }}{%- endif -%}"
+            alt="Silver vehicle on a sunlit Australian highway ready for any road"
+            width="960"
+            height="540"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <h3 class="cb-feature-card__title">Ready for highway and outback</h3>
+        <p class="cb-feature-card__text">Tested across freeways, city traffic, and dusty country roads in every Australian season.</p>
+      </li>
+      <li class="cb-feature-card">
+        <div class="cb-feature-card__media">
+          <img
+            src="{%- if settings.feature_photo_rain != blank -%}{{ settings.feature_photo_rain | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-rain.jpg' | asset_url }}{%- endif -%}"
+            alt="Driver view through heavy rain on a windscreen cleared by a wiper blade"
+            width="960"
+            height="540"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <h3 class="cb-feature-card__title">Streak-free clarity in heavy rain</h3>
+        <p class="cb-feature-card__text">Graphite-coated wiping edge clears storm downpours cleanly in a single quiet pass.</p>
+      </li>
+      <li class="cb-feature-card">
+        <div class="cb-feature-card__media">
+          <img
+            src="{%- if settings.feature_photo_spine != blank -%}{{ settings.feature_photo_spine | image_url: width: 960 }}{%- else -%}{{ 'cb-info-spine.jpg' | asset_url }}{%- endif -%}"
+            alt="Dual spring-steel rails inside a Click Blades wiper blade cutaway"
+            width="960"
+            height="540"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <h3 class="cb-feature-card__title">Dual spring-steel memory spine</h3>
+        <p class="cb-feature-card__text">Twin tensioned steel rails distribute uniform pressure end-to-end with no chatter.</p>
       </li>
     </ul>
+  </div>
+</section>
+
+<section class="cb-band" data-cb-product-comparison>
+  <div class="cb-container">
+    <h2 class="cb-prod-compare__title">More than just wiper blades</h2>
+    <p class="cb-prod-compare__subtitle">Better fitment, cleaner materials, and direct Australian dispatch.</p>
+    <div class="cb-sizes__scroll cb-prod-compare__scroll">
+      <table class="cb-prod-compare">
+        <caption class="cb-visually-hidden">Click Blades compared with retail multi-fit and dealership OEM wiper blades</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="cb-visually-hidden">Feature</span></th>
+            <th scope="col" class="cb-prod-compare__col--featured">Click Blades</th>
+            <th scope="col">Retail Multi-Fit</th>
+            <th scope="col">Dealership OEM</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Exact length and clip for your car</th>
+            <td class="cb-prod-compare__col--featured">
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--yes" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="Yes"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--no" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="No"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--yes" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="Yes"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Graphite-coated frameless beam</th>
+            <td class="cb-prod-compare__col--featured">
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--yes" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="Yes"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--no" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="No"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--yes" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="Yes"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Installs in under 2 minutes, no tools</th>
+            <td class="cb-prod-compare__col--featured">
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--yes" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="Yes"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--no" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="No"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--yes" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="Yes"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Free express Australian delivery</th>
+            <td class="cb-prod-compare__col--featured">
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--yes" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="Yes"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--no" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="No"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--no" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="No"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">12-month streak-free warranty</th>
+            <td class="cb-prod-compare__col--featured">
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--yes" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="Yes"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--no" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="No"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--no" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="No"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Direct-to-driver price from $59</th>
+            <td class="cb-prod-compare__col--featured">
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--yes" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="Yes"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--yes" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="Yes"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </td>
+            <td>
+              <svg class="cb-prod-compare__icon cb-prod-compare__icon--no" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="No"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="cb-band cb-band--surface" data-cb-product-guarantee>
+  <div class="cb-container">
+    <h2 class="cb-prod-guarantee__title">Try Click Blades risk free</h2>
+    <div class="cb-prod-guarantee__grid">
+      <div class="cb-prod-guarantee__card">
+        <span class="cb-prod-guarantee__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.4-2.9 8.2-7 9.5C7.9 19.2 5 15.4 5 11V6l7-3z"/><path d="M9 12l2.2 2.2L15.2 10"/></svg>
+        </span>
+        <h3 class="cb-prod-guarantee__card-title">Exact Fit Guarantee</h3>
+        <p class="cb-prod-guarantee__card-text">Every kit is matched to your exact make, model, and year. Any fitment issue and we send a replacement free.</p>
+      </div>
+      <div class="cb-prod-guarantee__card">
+        <span class="cb-prod-guarantee__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3.5v3.6h-3.6"/><path d="M20 12a8 8 0 0 1-14 5.3"/><path d="M6 20.5v-3.6h3.6"/><path d="M12 8v4.2l2.8 1.6"/></svg>
+        </span>
+        <h3 class="cb-prod-guarantee__card-title">12-Month Streak-Free Warranty</h3>
+        <p class="cb-prod-guarantee__card-text">If a blade streaks, chatters, or lifts within 12 months, send us a quick photo and we replace it free.</p>
+      </div>
+    </div>
   </div>
 </section>

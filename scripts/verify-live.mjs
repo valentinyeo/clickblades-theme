@@ -120,6 +120,8 @@ const EDGE_SELECTORS = [
   '.cb-spec-box',
   '.cb-anatomy__stage',
   '.cb-feature-card',
+  '.cb-prod-compare__scroll',
+  '.cb-prod-guarantee__card',
   '.cb-footer',
 ];
 
@@ -604,14 +606,18 @@ async function verifyInfographicImages(page, label, rootSelector, minimum, name)
 async function verifyProductInfographics(page, label, vehicleName) {
   const anatomy = page.locator('[data-cb-anatomy-infographic]').first();
   const gallery = page.locator('[data-cb-feature-gallery]').first();
+  const comparison = page.locator('[data-cb-product-comparison]').first();
+  const guarantee = page.locator('[data-cb-product-guarantee]').first();
   const anatomyPresent = (await anatomy.count()) > 0 && (await anatomy.isVisible());
   const galleryPresent = (await gallery.count()) > 0 && (await gallery.isVisible());
+  const comparisonPresent = (await comparison.count()) > 0 && (await comparison.isVisible());
+  const guaranteePresent = (await guarantee.count()) > 0 && (await guarantee.isVisible());
   check(
-    `${label} ${vehicleName}: anatomy infographic and feature gallery render`,
-    anatomyPresent && galleryPresent,
-    `anatomy=${String(anatomyPresent)} gallery=${String(galleryPresent)}`,
+    `${label} ${vehicleName}: anatomy, feature gallery, comparison and guarantee bands render`,
+    anatomyPresent && galleryPresent && comparisonPresent && guaranteePresent,
+    `anatomy=${String(anatomyPresent)} gallery=${String(galleryPresent)} comparison=${String(comparisonPresent)} guarantee=${String(guaranteePresent)}`,
   );
-  if (!anatomyPresent || !galleryPresent) {
+  if (!anatomyPresent || !galleryPresent || !comparisonPresent || !guaranteePresent) {
     return;
   }
 
@@ -627,11 +633,61 @@ async function verifyProductInfographics(page, label, vehicleName) {
     galleryHeading === 'Built for Australian roads',
     galleryHeading,
   );
+  const comparisonHeading = ((await comparison.locator('h2').first().textContent()) ?? '').trim();
+  check(
+    `${label} ${vehicleName}: comparison band names the product advantage`,
+    comparisonHeading === 'More than just wiper blades',
+    comparisonHeading,
+  );
+  const guaranteeHeading = ((await guarantee.locator('h2').first().textContent()) ?? '').trim();
+  check(
+    `${label} ${vehicleName}: guarantee band names the risk-free promise`,
+    guaranteeHeading === 'Try Click Blades risk free',
+    guaranteeHeading,
+  );
+
+  const galleryImageCount = await gallery.locator('img').count();
+  check(
+    `${label} ${vehicleName}: feature gallery shows all six visuals`,
+    galleryImageCount === 6,
+    `${String(galleryImageCount)} image(s)`,
+  );
 
   await anatomy.scrollIntoViewIfNeeded().catch(() => {});
   await verifyInfographicImages(page, label, '[data-cb-anatomy-infographic]', 1, 'anatomy infographic');
   await gallery.scrollIntoViewIfNeeded().catch(() => {});
-  await verifyInfographicImages(page, label, '[data-cb-feature-gallery]', 3, 'feature gallery');
+  await verifyInfographicImages(page, label, '[data-cb-feature-gallery]', 6, 'feature gallery');
+  const boxes = await page.evaluate(() =>
+    [
+      ['[data-cb-product-comparison]', 'comparison band'],
+      ['[data-cb-product-guarantee]', 'guarantee band'],
+    ].map(([selector, name]) => {
+      const element = document.querySelector(selector);
+      if (element === null) {
+        return { name, found: false, left: 0, right: 0, scrollWidth: 0, clientWidth: 0, innerWidth: window.innerWidth };
+      }
+      const rect = element.getBoundingClientRect();
+      return {
+        name,
+        found: true,
+        left: rect.left,
+        right: rect.right,
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+        innerWidth: window.innerWidth,
+      };
+    }),
+  );
+  for (const box of boxes) {
+    check(
+      `${label} ${vehicleName}: ${box.name} fits on screen without horizontal overflow`,
+      box.found &&
+        box.left >= -1 &&
+        box.right <= box.innerWidth + 1 &&
+        box.scrollWidth <= box.clientWidth + 1,
+      `found=${String(box.found)} left=${String(Math.round(box.left))} right=${String(Math.round(box.right))} innerWidth=${String(box.innerWidth)} scrollWidth=${String(box.scrollWidth)} clientWidth=${String(box.clientWidth)}`,
+    );
+  }
   await checkNoOverflow(page, `${label} ${vehicleName} infographics`);
 }
 
