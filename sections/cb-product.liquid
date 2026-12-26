@@ -147,8 +147,9 @@
                   {%- for variant in product.variants -%}
                     {%- assign variant_title_down = variant.title | downcase -%}
                     {%- if variant_title_down contains 'rear only' -%}
-                      {%- assign kit_key = 'rear' -%}
-                    {%- elsif variant_title_down contains 'rear' -%}
+                      {%- continue -%}
+                    {%- endif -%}
+                    {%- if variant_title_down contains 'rear' -%}
                       {%- assign kit_key = 'front-rear' -%}
                     {%- else -%}
                       {%- assign kit_key = 'front' -%}

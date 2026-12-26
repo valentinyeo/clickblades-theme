@@ -148,6 +148,7 @@ test('an unbound Spray Wiper kit refuses a cart payload while Standard still sel
   const sprayView = buildKitView(index, vehicle, 'spray');
   assert.equal(standardView.bound, false);
   assert.equal(sprayView.bound, false);
+  assert.deepEqual(sprayView.kits.map((kit) => kit.key), ['front']);
 
   const standardFronts = standardView.lines.filter((line) => line.role === 'front');
   const sprayFronts = sprayView.lines.filter((line) => line.role === 'front');
@@ -220,6 +221,8 @@ test('the real Hilux is bound in both blade styles and adds exact multi-SKU payl
   const sprayView = buildKitView(index, hilux, 'spray');
   assert.equal(standardView.bound, true);
   assert.equal(sprayView.bound, true);
+  assert.deepEqual(standardView.kits.map((kit) => kit.key), ['front']);
+  assert.deepEqual(sprayView.kits.map((kit) => kit.key), ['front']);
 
   const standardFronts = standardView.lines.filter((line) => line.role === 'front');
   const sprayFronts = sprayView.lines.filter((line) => line.role === 'front');
@@ -267,6 +270,36 @@ test('the real Hilux is bound in both blade styles and adds exact multi-SKU payl
   assert.ok(sprayPayload.items.every((item) => Number.isInteger(item.id) && item.id > 0));
   assert.ok(sprayPayload.items.every((item) => item.id !== STANDARD_VARIANTS[0].id));
   assert.ok(sprayPayload.items.every((item) => item.quantity === 1));
+});
+
+test('the CX-5 offers Front + Rear on Standard Beam, Front Only on Spray Wiper, and spray bound ignores an unbound rear', () => {
+  const index = decodeIndex(JSON.parse(read('assets/cb-fitment-index.json')));
+  const cx5 = index.vehicles.find((vehicle) => vehicle.id === 'mazda-cx-5-2017-2026-kf');
+  assert.ok(cx5 !== undefined, 'the CX-5 with a rear wiper is missing');
+  assert.notEqual(cx5.rear, null);
+  const standardView = buildKitView(index, cx5, 'standard');
+  const sprayView = buildKitView(index, cx5, 'spray');
+  assert.deepEqual(standardView.kits.map((kit) => kit.key), ['front', 'front-rear']);
+  assert.deepEqual(sprayView.kits.map((kit) => kit.key), ['front']);
+  assert.equal(sprayView.bound, true);
+  assert.equal(
+    standardView.kits.some((kit) => kit.key === 'rear') || sprayView.kits.some((kit) => kit.key === 'rear'),
+    false,
+  );
+
+  const rearUnbound = {
+    ...index,
+    skuCatalog: Object.fromEntries(
+      Object.entries(index.skuCatalog).map(([sku, blade]) => [
+        sku,
+        sku.endsWith('-REAR') ? { ...blade, variantId: null } : blade,
+      ]),
+    ),
+  };
+  const standardUnboundRear = buildKitView(rearUnbound, cx5, 'standard');
+  const sprayUnboundRear = buildKitView(rearUnbound, cx5, 'spray');
+  assert.equal(standardUnboundRear.bound, false);
+  assert.equal(sprayUnboundRear.bound, true);
 });
 
 // ---------------------------------------------------------------------------

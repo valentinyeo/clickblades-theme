@@ -141,8 +141,9 @@ function verifyView(index, vehicle, kitKey, where) {
     assert.equal(blade.priceAud, line.priceAud, `${tag}: ${line.sku} price matches the catalogue`);
   }
 
-  // Front is always on offer; the two rear kits exist only with a rear wiper.
-  const expectedKitKeys = vehicle.rear === null ? ['front'] : ['front', 'front-rear', 'rear'];
+  // Front is always on offer; Front + Rear exists only with a rear wiper, and
+  // Rear Only is never offered.
+  const expectedKitKeys = vehicle.rear === null ? ['front'] : ['front', 'front-rear'];
   assert.deepEqual(
     view.kits.map((kit) => kit.key),
     expectedKitKeys,
@@ -159,9 +160,9 @@ function verifyView(index, vehicle, kitKey, where) {
     );
   }
 
-  // The chooser falls back to the front kit when the car has no rear blade.
+  // The chooser falls back to the front kit when the car or style lacks a rear option.
   const chosen = kitFor(view, kitKey);
-  const expectedChosen = kitKey === 'front' || vehicle.rear !== null ? kitKey : 'front';
+  const expectedChosen = kitKey === 'front-rear' && vehicle.rear !== null ? kitKey : 'front';
   assert.equal(chosen.key, expectedChosen, `${tag}: picking ${kitKey} on this car selects ${expectedChosen}`);
 
   // `bound` is the truth about every blade in the box, not a flag set by hand.
