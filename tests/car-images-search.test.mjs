@@ -354,20 +354,20 @@ test('the first warehouse pick slip is the kit the chooser starts on', () => {
   assert.doesNotMatch(PRODUCT_PAGE, /renderPickSlipInto\(view, '\w/);
 });
 
-test('a car with a rear wiper can pick Rear Only and read its own price', () => {
+test('a car with a rear wiper offers Front + Rear and never Rear Only, and Spray Wiper is Front Only', () => {
   const vehicle = INDEX.vehicles.find((entry) => entry.rear !== null);
   assert.ok(vehicle !== undefined, 'no car in the index has a rear wiper');
   const view = buildKitView(INDEX, vehicle);
-  const rear = view.kits.find((kit) => kit.key === 'rear');
-  assert.ok(rear !== undefined, `${vehicle.label} offers no Rear Only kit`);
-  assert.deepEqual(rear.skus, [vehicle.rear.bladeSku]);
-  assert.ok(rear.aud > 0, 'the Rear Only kit quotes no price');
+  assert.deepEqual(view.kits.map((kit) => kit.key), ['front', 'front-rear']);
+  assert.equal(view.kits.find((kit) => kit.key === 'rear'), undefined, `${vehicle.label} offers Rear Only`);
   const frontAndRear = view.kits.find((kit) => kit.key === 'front-rear');
   assert.ok(frontAndRear !== undefined);
-  assert.ok(rear.aud < frontAndRear.aud, 'Rear Only must cost less than Front + Rear');
+  assert.ok(frontAndRear.aud > 0, 'the Front + Rear kit quotes no price');
+  const sprayView = buildKitView(INDEX, vehicle, 'spray');
+  assert.deepEqual(sprayView.kits.map((kit) => kit.key), ['front']);
 });
 
-test('no kit option is greyed out, so the Rear Only preview is reachable', () => {
+test('no kit option is greyed out, so every kit on offer is reachable', () => {
   const chooser = functionBody(PRODUCT_PAGE, 'renderKitChooser');
   assert.doesNotMatch(chooser, /disabled/);
   assert.match(chooser, /'data-cb-kit-key': kit\.key/);

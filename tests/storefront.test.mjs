@@ -107,12 +107,11 @@ test('the kit quote matches the blades and prices in the catalogue', () => {
 
   const frontOnly = view.kits[0];
   const frontAndRear = view.kits.find((kit) => kit.key === 'front-rear');
-  const rearOnly = view.kits.find((kit) => kit.key === 'rear');
   assert.equal(frontOnly.key, 'front');
   assert.equal(frontOnly.aud, aud(priceOf(INDEX, FULL_KIT_CAR.front.driver.sku) + priceOf(INDEX, FULL_KIT_CAR.front.passenger.sku)));
   assert.equal(frontAndRear.aud, aud(view.lines.reduce((total, line) => total + line.priceAud, 0)));
-  assert.equal(rearOnly.aud, priceOf(INDEX, FULL_KIT_CAR.rear.bladeSku));
-  assert.deepEqual(rearOnly.skus, [FULL_KIT_CAR.rear.bladeSku]);
+  assert.deepEqual(view.kits.map((kit) => kit.key), ['front', 'front-rear']);
+  assert.equal(view.kits.find((kit) => kit.key === 'rear'), undefined, 'Rear Only is never offered');
   assert.equal(view.staffCheck, false);
 });
 
@@ -131,11 +130,11 @@ test('Spray Wiper resolves the real WET SKUs and AUD prices on the same car', ()
   assert.equal(rearLine.priceAud, 20);
 
   const frontOnly = view.kits.find((kit) => kit.key === 'front');
-  const frontAndRear = view.kits.find((kit) => kit.key === 'front-rear');
-  assert.ok(frontOnly !== undefined && frontAndRear !== undefined);
+  assert.ok(frontOnly !== undefined);
+  assert.deepEqual(view.kits.map((kit) => kit.key), ['front']);
+  assert.equal(view.kits.find((kit) => kit.key === 'front-rear'), undefined);
   assert.equal(frontOnly.aud, 99);
   assert.deepEqual(frontOnly.skus, frontLines.map((line) => line.sku));
-  assert.equal(frontAndRear.aud, 119);
 });
 
 test('Spray Wiper keeps a rare over-28 in front on its standard fallback SKU', () => {
@@ -174,6 +173,60 @@ test('a kit key that the car does not have falls back to the front kit', () => {
   assert.ok(frontOnlyCar !== undefined);
   const view = buildKitView(INDEX, frontOnlyCar);
   assert.equal(kitFor(view, 'rear').key, 'front');
+});
+
+test('no vehicle offers Rear Only in either blade style and Spray Wiper is Front Only', () => {
+  for (const vehicle of INDEX.vehicles) {
+    const standard = buildKitView(INDEX, vehicle, 'standard');
+    const spray = buildKitView(INDEX, vehicle, 'spray');
+    const expectedStandard = vehicle.rear === null ? ['front'] : ['front', 'front-rear'];
+    assert.deepEqual(
+      standard.kits.map((kit) => kit.key),
+      expectedStandard,
+      `${vehicle.label}: Standard Beam offers the front kit and, with a rear wiper, Front + Rear`,
+    );
+    assert.deepEqual(
+      spray.kits.map((kit) => kit.key),
+      ['front'],
+      `${vehicle.label}: Spray Wiper offers Front Only`,
+    );
+    assert.equal(
+      standard.kits.some((kit) => kit.key === 'rear') || spray.kits.some((kit) => kit.key === 'rear'),
+      false,
+      `${vehicle.label}: Rear Only is never offered`,
+    );
+  }
+});
+
+test('the CX-5 and Hilux offer the right kits in Standard Beam and Spray Wiper', () => {
+  const cx5 = INDEX.vehicles.find((vehicle) => vehicle.id === 'mazda-cx-5-2017-2026-kf');
+  assert.ok(cx5 !== undefined, 'the CX-5 with a rear wiper is missing');
+  assert.deepEqual(
+    buildKitView(INDEX, cx5, 'standard').kits.map((kit) => kit.key),
+    ['front', 'front-rear'],
+  );
+  const cx5Spray = buildKitView(INDEX, cx5, 'spray');
+  assert.deepEqual(cx5Spray.kits.map((kit) => kit.key), ['front']);
+  assert.equal(kitFor(cx5Spray, 'front-rear').key, 'front');
+  assert.equal(kitFor(cx5Spray, 'rear').key, 'front');
+
+  const hilux = INDEX.vehicles.find(
+    (vehicle) =>
+      vehicle.make === 'Toyota' &&
+      vehicle.model === 'Hilux' &&
+      vehicle.yearFrom === 2015 &&
+      vehicle.yearTo === 2026,
+  );
+  assert.ok(hilux !== undefined, 'the Toyota Hilux is missing');
+  assert.equal(hilux.rear, null);
+  assert.deepEqual(
+    buildKitView(INDEX, hilux, 'standard').kits.map((kit) => kit.key),
+    ['front'],
+  );
+  assert.deepEqual(
+    buildKitView(INDEX, hilux, 'spray').kits.map((kit) => kit.key),
+    ['front'],
+  );
 });
 
 test('the car handle matches the product name the importer writes', () => {

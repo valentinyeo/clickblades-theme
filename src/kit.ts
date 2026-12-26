@@ -200,7 +200,7 @@ export function buildKitView(
       lineCount: frontLines.length,
     },
   ];
-  if (rearLines.length > 0) {
+  if (rearLines.length > 0 && style !== 'spray') {
     kits.push({
       key: 'front-rear',
       label: KIT_LABELS['front-rear'],
@@ -208,14 +208,10 @@ export function buildKitView(
       skus: lines.map((entry) => entry.sku),
       lineCount: lines.length,
     });
-    kits.push({
-      key: 'rear',
-      label: KIT_LABELS.rear,
-      aud: sumPrices(rearLines.map((entry) => entry.priceAud)),
-      skus: rearLines.map((entry) => entry.sku),
-      lineCount: rearLines.length,
-    });
   }
+
+  // Spray Wiper sells front blades only, so an unbound rear SKU never blocks it.
+  const buyableLines = style === 'spray' ? frontLines : lines;
 
   return {
     vehicle,
@@ -223,7 +219,7 @@ export function buildKitView(
     frontAdaptor,
     rearAdaptor,
     kits,
-    bound: lines.every((entry) => isBound(index, entry.sku)),
+    bound: buyableLines.every((entry) => isBound(index, entry.sku)),
     staffCheck: lines.some((entry) => entry.needsStaffCheck),
   };
 }

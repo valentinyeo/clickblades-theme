@@ -25,9 +25,10 @@
  *   7. the car photo the shop publishes under its CarImages key really loads,
  *      or the drawn silhouette stands in for it;
  *   8. the Installation Video tile opens the fitting guide and closes it again;
- *   9. a car with a rear wiper (Mazda CX-5) hides the Rear row on Front Only,
- *      reveals it on Front + Rear, hides the front rows on Rear Only, and
- *      offers all three kits;
+ *   9. a car with a rear wiper (Mazda CX-5) offers Front Only and Front + Rear
+ *      on Standard Beam (never Rear Only), and switching to Spray Wiper while
+ *      Front + Rear is selected resets the chooser to Front Only and hides the
+ *      Rear row;
  *  10. clicking Add to cart on the Hilux posts /cart/add.js with HTTP 200,
  *      opens the drawer with the two real blades at $59.00, and clears the
  *      cart again so the next check starts empty;
@@ -1748,7 +1749,8 @@ async function verifyViewport(context, viewportName) {
   await verifyProductInfographics(page, label, 'Hilux');
   await verifyHiluxAddToCart(page, label, viewportName);
 
-  // 9. Rear-wiper car: the Rear row is back and all three kits are pickable.
+  // 9. Rear-wiper car: Standard Beam offers Front Only and Front + Rear, and
+  // Spray Wiper is Front Only.
   await openCarPage(
     page,
     watched,
@@ -1771,17 +1773,13 @@ async function verifyViewport(context, viewportName) {
     ),
   );
   check(
-    `${label}: Front Only, Front + Rear and Rear Only are all offered`,
-    ['front', 'front-rear', 'rear'].every((key) => kitKeys.includes(key)),
+    `${label}: Standard Beam offers Front Only and Front + Rear, never Rear Only`,
+    kitKeys.length === 2 &&
+      kitKeys.includes('front') &&
+      kitKeys.includes('front-rear') &&
+      !kitKeys.includes('rear'),
     kitKeys.join(', '),
   );
-  let everyKitSelectable = true;
-  for (const key of ['front', 'rear', 'front-rear']) {
-    if ((await selectKitKey(page, key)) !== key) {
-      everyKitSelectable = false;
-    }
-  }
-  check(`${label}: every kit option can be selected`, everyKitSelectable);
 
   const frontRearSelected = await selectKitKey(page, 'front-rear');
   const cx5FrontRear = await isRearRowVisible(page);
@@ -1806,17 +1804,53 @@ async function verifyViewport(context, viewportName) {
     `${String(rearInlineSvg)} inline rear blade(s)`,
   );
 
-  const rearSelected = await selectKitKey(page, 'rear');
-  const rearOnly = await isRearRowVisible(page);
-  const rearDriver = await isDiagramRowVisible(page, 'driver');
-  const rearPassenger = await isDiagramRowVisible(page, 'passenger');
+  await page.locator('[data-cb-blade-style="spray"]').click();
+  const sprayKitKeys = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-cb-kit-select] option[data-cb-kit-key]')].map(
+      (option) => option.getAttribute('data-cb-kit-key') ?? '',
+    ),
+  );
+  const spraySelectedKey = await page.evaluate(() => {
+    const select = document.querySelector('[data-cb-kit-select]');
+    return select instanceof HTMLSelectElement
+      ? select.options[select.selectedIndex]?.getAttribute('data-cb-kit-key') ?? ''
+      : '';
+  });
+  const sprayRear = await isRearRowVisible(page);
+  const sprayStageSizes = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-cb-stage-sizes] .cb-stage__size')].map(
+      (node) => node.textContent ?? '',
+    ),
+  );
   check(
-    `${label}: Rear Only keeps Rear visible and hides Driver and Passenger`,
-    rearSelected === 'rear' &&
-      rearOnly.visible === true &&
-      rearDriver.visible === false &&
-      rearPassenger.visible === false,
-    `driver=${rearDriver.display} passenger=${rearPassenger.display} rear=${rearOnly.display}`,
+    `${label}: Spray Wiper on a rear-wiper car offers only Front Only and resets the chooser`,
+    sprayKitKeys.length === 1 && sprayKitKeys[0] === 'front' && spraySelectedKey === 'front',
+    `keys=${sprayKitKeys.join(', ')} selected=${spraySelectedKey}`,
+  );
+  check(
+    `${label}: switching to Spray Wiper hides the Rear row`,
+    sprayRear.visible === false,
+    `display=${sprayRear.display}`,
+  );
+  check(
+    `${label}: switching to Spray Wiper hides the Rear size chip`,
+    sprayStageSizes.length > 0 && sprayStageSizes.every((text) => !/Rear/i.test(text)),
+    sprayStageSizes.join(' | '),
+  );
+
+  await page.locator('[data-cb-blade-style="standard"]').click();
+  const restoredKitKeys = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-cb-kit-select] option[data-cb-kit-key]')].map(
+      (option) => option.getAttribute('data-cb-kit-key') ?? '',
+    ),
+  );
+  check(
+    `${label}: switching back to Standard Beam restores Front Only and Front + Rear`,
+    restoredKitKeys.length === 2 &&
+      restoredKitKeys.includes('front') &&
+      restoredKitKeys.includes('front-rear') &&
+      !restoredKitKeys.includes('rear'),
+    restoredKitKeys.join(', '),
   );
 
   // 10. The buy box stays clean: no warehouse pick slip preview for shoppers.

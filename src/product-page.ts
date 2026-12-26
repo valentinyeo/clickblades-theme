@@ -1228,11 +1228,11 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     if (sizesHost !== null) {
       sizesHost.replaceChildren(renderSizes(view));
     }
+    renderKitChooser(view, payload.variants, keepKey, style);
     renderDiagram(view, selectedKey(), bladeStyle);
     renderStageSizes(view, selectedKey());
     renderSpecs(view);
     renderAdaptorPhoto(view, clipPhotoMap);
-    renderKitChooser(view, payload.variants, keepKey, style);
     renderPickSlipInto(view, selectedKey(), style);
     showPrice();
     deps.blade3d?.select({ style, kitKey: selectedKey() });
