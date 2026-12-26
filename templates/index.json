@@ -7,6 +7,10 @@
         "lede": "Frameless beam blades built for UV, dust and storm rain. Pick your car and we send the exact blades and adaptor, delivered free in Australia."
       }
     },
+    "cb-home-video": {
+      "type": "cb-home-video",
+      "settings": {}
+    },
     "cb-au-conditions": {
       "type": "cb-au-conditions",
       "settings": {}
@@ -54,6 +58,7 @@
   },
   "order": [
     "cb-hero",
+    "cb-home-video",
     "cb-au-conditions",
     "cb-reviews",
     "cb-delivery-safety",

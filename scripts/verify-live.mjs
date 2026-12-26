@@ -108,6 +108,8 @@ const EDGE_SELECTORS = [
   '.cb-header__search',
   '.cb-hero',
   '.cb-hero__pick',
+  '.cb-home-video',
+  '.cb-home-video__frame',
   '.cb-finder-card',
   '.cb-compare',
   '.cb-product',
@@ -781,6 +783,182 @@ async function verifyHeaderAndFold(page, label, viewportName) {
   await page.screenshot({ path: `${OUT_DIR}/home-fold-${viewportName}.png` });
 }
 
+/**
+ * Homepage fit video: the 30-second installation clip sits below the hero car
+ * finder with a real poster frame and a playable MP4 source on both viewports.
+ */
+async function verifyHomeVideo(page, label, viewportName) {
+  const section = page.locator('[data-cb-home-video]').first();
+  const sectionPresent = (await section.count()) > 0 && (await section.isVisible());
+  check(`${label} home video: the section is visible`, sectionPresent);
+  if (!sectionPresent) {
+    return;
+  }
+  await section.scrollIntoViewIfNeeded().catch(() => {});
+  await page.waitForTimeout(300);
+
+  const state = await page.evaluate(() => {
+    const sectionEl = document.querySelector('[data-cb-home-video]');
+    const video = sectionEl?.querySelector('video');
+    if (!(sectionEl instanceof HTMLElement) || !(video instanceof HTMLVideoElement)) {
+      return { found: false };
+    }
+    const rect = video.getBoundingClientRect();
+    const style = getComputedStyle(video);
+    const mp4Source = video.querySelector('source[type="video/mp4"]');
+    const anySource = mp4Source ?? video.querySelector('source');
+    const sourceUrl =
+      anySource?.getAttribute('src') || video.currentSrc || '';
+    return {
+      found: true,
+      visible:
+        style.display !== 'none' &&
+        style.visibility !== 'hidden' &&
+        rect.width > 0 &&
+        rect.height > 0,
+      sourceUrl,
+      canPlayMp4: video.canPlayType('video/mp4') !== '',
+      poster: video.getAttribute('poster') ?? '',
+    };
+  });
+
+  check(
+    `${label} home video: the player is visible with an MP4 source and poster`,
+    state.found &&
+      state.visible &&
+      /\.mp4(?:\?|$)/.test(state.sourceUrl ?? '') &&
+      state.poster !== '',
+    `found=${String(state.found)} visible=${String(state.visible)} source=${state.sourceUrl} poster=${state.poster}`,
+  );
+  if (!state.found) {
+    return;
+  }
+
+  const posterLoaded = await page.evaluate(
+    (posterUrl) =>
+      new Promise((resolve) => {
+        const image = new Image();
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          resolve(ok);
+        };
+        image.onload = () => finish(image.naturalWidth > 0);
+        image.onerror = () => finish(false);
+        setTimeout(() => finish(image.complete && image.naturalWidth > 0), 10000);
+        image.src = posterUrl;
+      }),
+    state.poster,
+  );
+  check(`${label} home video: the poster image loads`, posterLoaded, state.poster);
+
+  if (state.canPlayMp4) {
+    const metadata = await page.evaluate(() => {
+      const sectionEl = document.querySelector('[data-cb-home-video]');
+      const video = sectionEl?.querySelector('video');
+      if (!(video instanceof HTMLVideoElement)) {
+        return Promise.resolve({ readyState: 0, width: 0, height: 0 });
+      }
+      if (video.readyState === 0) {
+        video.load();
+      }
+      return new Promise((resolve) => {
+        const snapshot = () => ({
+          readyState: video.readyState,
+          width: video.videoWidth,
+          height: video.videoHeight,
+        });
+        const ready = () =>
+          video.readyState >= 1 && video.videoWidth > 0 && video.videoHeight > 0;
+        if (ready()) {
+          resolve(snapshot());
+          return;
+        }
+        let settled = false;
+        const finish = () => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          clearTimeout(timer);
+          video.removeEventListener('loadedmetadata', onLoaded);
+          video.removeEventListener('error', finish);
+          for (const source of video.querySelectorAll('source')) {
+            source.removeEventListener('error', finish);
+          }
+          resolve(snapshot());
+        };
+        const timer = setTimeout(finish, 10000);
+        const onLoaded = () => {
+          if (ready()) {
+            finish();
+          }
+        };
+        video.addEventListener('loadedmetadata', onLoaded);
+        video.addEventListener('error', finish);
+        for (const source of video.querySelectorAll('source')) {
+          source.addEventListener('error', finish);
+        }
+      });
+    });
+    check(
+      `${label} home video: the video metadata loads with real dimensions`,
+      metadata.readyState >= 1 && metadata.width > 0 && metadata.height > 0,
+      `readyState=${String(metadata.readyState)} size=${String(metadata.width)}x${String(metadata.height)}`,
+    );
+  } else {
+    let stream = {
+      status: 0,
+      contentType: '',
+      contentLength: 0,
+      contentRange: '',
+      error: '',
+    };
+    try {
+      const head = await fetch(state.sourceUrl, { method: 'HEAD' });
+      let response = head;
+      if (head.status === 405) {
+        response = await fetch(state.sourceUrl, { headers: { Range: 'bytes=0-1' } });
+      }
+      const contentRange = response.headers.get('content-range') ?? '';
+      const rangeMatch = /bytes\s+\d+-\d+\/(\d+)/i.exec(contentRange);
+      const contentLength = Number(response.headers.get('content-length') ?? 0);
+      const rangeSize = rangeMatch === null ? 0 : Number(rangeMatch[1]);
+      stream = {
+        status: response.status,
+        contentType: (response.headers.get('content-type') ?? '').toLowerCase(),
+        contentLength: contentLength > 0 ? contentLength : rangeSize,
+        contentRange,
+        error: '',
+      };
+      await response.body?.cancel().catch(() => {});
+    } catch (error) {
+      stream.error = String(error);
+    }
+    check(
+      `${label} home video: the MP4 stream is reachable and valid`,
+      (stream.status === 200 || stream.status === 206) &&
+        stream.contentType.includes('video/mp4') &&
+        stream.contentLength > 0,
+      `status=${String(stream.status)} contentType=${stream.contentType || 'none'} length=${String(stream.contentLength)}${stream.error === '' ? '' : ` error=${stream.error}`}`,
+    );
+  }
+
+  await section.scrollIntoViewIfNeeded().catch(() => {});
+  await page.evaluate(() => {
+    const element = document.querySelector('[data-cb-home-video]');
+    if (element instanceof HTMLElement) {
+      element.scrollIntoView({ block: 'center' });
+    }
+  });
+  await page.waitForTimeout(200);
+  await checkNoOverflow(page, `${label} home video`);
+  await page.screenshot({ path: `${OUT_DIR}/home-video-${viewportName}.png` });
+}
+
 async function verifyHeroFinder(page, label) {
   const root = page.locator('[data-cb-finder]').first();
   if ((await root.count()) === 0) {
@@ -1313,6 +1491,7 @@ async function verifyViewport(context, viewportName) {
     `${String(makeOptions)} options`,
   );
   await verifyHeaderAndFold(page, label, viewportName);
+  await verifyHomeVideo(page, label, viewportName);
   const oosMeta = await page.evaluate(() => {
     const read = (name) => {
       const meta = document.querySelector(`meta[name="${name}"]`);

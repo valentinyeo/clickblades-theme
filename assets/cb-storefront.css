@@ -864,6 +864,10 @@ canvas {
   border-bottom: 1px solid var(--cb-border);
 }
 
+.cb-band--alt {
+  background: var(--cb-surface-alt);
+}
+
 .cb-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
@@ -4133,3 +4137,100 @@ html[data-cb-car-preview] .cb-faq-section {
   font-size: var(--cb-text-sm);
 }
 
+
+/* ---------------------------------------------------------------------------
+   Homepage fit video
+   --------------------------------------------------------------------------- */
+
+.cb-home-video {
+  background: var(--cb-surface);
+}
+
+.cb-home-video__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cb-space-5);
+  align-items: center;
+}
+
+.cb-home-video__copy,
+.cb-home-video__media {
+  min-width: 0;
+}
+
+.cb-home-video__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cb-space-4);
+}
+
+.cb-home-video__title {
+  margin: 0;
+  color: var(--cb-ink);
+  font-size: var(--cb-text-2xl);
+  line-height: var(--cb-leading-tight);
+  letter-spacing: -0.02em;
+}
+
+.cb-home-video__lede {
+  margin: 0;
+  color: var(--cb-muted);
+  font-size: var(--cb-text-lg);
+  line-height: var(--cb-leading-body);
+}
+
+.cb-home-video__points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-home-video__points li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cb-space-2);
+  color: var(--cb-ink);
+  font-size: var(--cb-text-md);
+  line-height: var(--cb-leading-body);
+}
+
+.cb-home-video__points .cb-icon {
+  margin-top: 2px;
+  color: var(--cb-blue);
+}
+
+.cb-home-video__media {
+  display: flex;
+  justify-content: center;
+}
+
+.cb-home-video__frame {
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 9 / 16;
+  margin-inline: auto;
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-radius-lg);
+  background: var(--cb-ink);
+  box-shadow: var(--cb-shadow-lg);
+  overflow: hidden;
+}
+
+.cb-home-video__player {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (min-width: 820px) {
+  .cb-home-video__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    align-items: center;
+    gap: var(--cb-space-7);
+  }
+}
