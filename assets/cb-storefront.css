@@ -4142,6 +4142,10 @@ html[data-cb-car-preview] .cb-faq-section {
    Homepage fit video
    --------------------------------------------------------------------------- */
 
+.cb-home-video {
+  background: var(--cb-surface);
+}
+
 .cb-home-video__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

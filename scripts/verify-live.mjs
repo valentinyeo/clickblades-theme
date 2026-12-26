@@ -805,7 +805,10 @@ async function verifyHomeVideo(page, label, viewportName) {
     }
     const rect = video.getBoundingClientRect();
     const style = getComputedStyle(video);
-    const sourceEl = video.querySelector('source');
+    const mp4Source = video.querySelector('source[type="video/mp4"]');
+    const anySource = mp4Source ?? video.querySelector('source');
+    const sourceUrl =
+      anySource?.getAttribute('src') || video.currentSrc || '';
     return {
       found: true,
       visible:
@@ -813,7 +816,8 @@ async function verifyHomeVideo(page, label, viewportName) {
         style.visibility !== 'hidden' &&
         rect.width > 0 &&
         rect.height > 0,
-      sourceUrl: video.currentSrc || sourceEl?.getAttribute('src') || '',
+      sourceUrl,
+      canPlayMp4: video.canPlayType('video/mp4') !== '',
       poster: video.getAttribute('poster') ?? '',
     };
   });
@@ -822,7 +826,7 @@ async function verifyHomeVideo(page, label, viewportName) {
     `${label} home video: the player is visible with an MP4 source and poster`,
     state.found &&
       state.visible &&
-      /\.mp4(?:\?|$)/.test(state.sourceUrl) &&
+      /\.mp4(?:\?|$)/.test(state.sourceUrl ?? '') &&
       state.poster !== '',
     `found=${String(state.found)} visible=${String(state.visible)} source=${state.sourceUrl} poster=${state.poster}`,
   );
@@ -851,46 +855,97 @@ async function verifyHomeVideo(page, label, viewportName) {
   );
   check(`${label} home video: the poster image loads`, posterLoaded, state.poster);
 
-  const metadata = await page.evaluate(() => {
-    const sectionEl = document.querySelector('[data-cb-home-video]');
-    const video = sectionEl?.querySelector('video');
-    if (!(video instanceof HTMLVideoElement)) {
-      return Promise.resolve({ readyState: 0, width: 0, height: 0 });
-    }
-    if (video.readyState === 0) {
-      video.load();
-    }
-    return new Promise((resolve) => {
-      const snapshot = () => ({
-        readyState: video.readyState,
-        width: video.videoWidth,
-        height: video.videoHeight,
-      });
-      const ready = () => video.readyState >= 1 && video.videoWidth > 0 && video.videoHeight > 0;
-      if (ready()) {
-        resolve(snapshot());
-        return;
+  if (state.canPlayMp4) {
+    const metadata = await page.evaluate(() => {
+      const sectionEl = document.querySelector('[data-cb-home-video]');
+      const video = sectionEl?.querySelector('video');
+      if (!(video instanceof HTMLVideoElement)) {
+        return Promise.resolve({ readyState: 0, width: 0, height: 0 });
       }
-      const timer = setTimeout(() => {
-        video.removeEventListener('loadedmetadata', onLoaded);
-        resolve(snapshot());
-      }, 10000);
-      const onLoaded = () => {
-        if (!ready()) {
+      if (video.readyState === 0) {
+        video.load();
+      }
+      return new Promise((resolve) => {
+        const snapshot = () => ({
+          readyState: video.readyState,
+          width: video.videoWidth,
+          height: video.videoHeight,
+        });
+        const ready = () =>
+          video.readyState >= 1 && video.videoWidth > 0 && video.videoHeight > 0;
+        if (ready()) {
+          resolve(snapshot());
           return;
         }
-        clearTimeout(timer);
-        video.removeEventListener('loadedmetadata', onLoaded);
-        resolve(snapshot());
-      };
-      video.addEventListener('loadedmetadata', onLoaded);
+        let settled = false;
+        const finish = () => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          clearTimeout(timer);
+          video.removeEventListener('loadedmetadata', onLoaded);
+          video.removeEventListener('error', finish);
+          for (const source of video.querySelectorAll('source')) {
+            source.removeEventListener('error', finish);
+          }
+          resolve(snapshot());
+        };
+        const timer = setTimeout(finish, 10000);
+        const onLoaded = () => {
+          if (ready()) {
+            finish();
+          }
+        };
+        video.addEventListener('loadedmetadata', onLoaded);
+        video.addEventListener('error', finish);
+        for (const source of video.querySelectorAll('source')) {
+          source.addEventListener('error', finish);
+        }
+      });
     });
-  });
-  check(
-    `${label} home video: the video metadata loads with real dimensions`,
-    metadata.readyState >= 1 && metadata.width > 0 && metadata.height > 0,
-    `readyState=${String(metadata.readyState)} size=${String(metadata.width)}x${String(metadata.height)}`,
-  );
+    check(
+      `${label} home video: the video metadata loads with real dimensions`,
+      metadata.readyState >= 1 && metadata.width > 0 && metadata.height > 0,
+      `readyState=${String(metadata.readyState)} size=${String(metadata.width)}x${String(metadata.height)}`,
+    );
+  } else {
+    let stream = {
+      status: 0,
+      contentType: '',
+      contentLength: 0,
+      contentRange: '',
+      error: '',
+    };
+    try {
+      const head = await fetch(state.sourceUrl, { method: 'HEAD' });
+      let response = head;
+      if (head.status === 405) {
+        response = await fetch(state.sourceUrl, { headers: { Range: 'bytes=0-1' } });
+      }
+      const contentRange = response.headers.get('content-range') ?? '';
+      const rangeMatch = /bytes\s+\d+-\d+\/(\d+)/i.exec(contentRange);
+      const contentLength = Number(response.headers.get('content-length') ?? 0);
+      const rangeSize = rangeMatch === null ? 0 : Number(rangeMatch[1]);
+      stream = {
+        status: response.status,
+        contentType: (response.headers.get('content-type') ?? '').toLowerCase(),
+        contentLength: contentLength > 0 ? contentLength : rangeSize,
+        contentRange,
+        error: '',
+      };
+      await response.body?.cancel().catch(() => {});
+    } catch (error) {
+      stream.error = String(error);
+    }
+    check(
+      `${label} home video: the MP4 stream is reachable and valid`,
+      (stream.status === 200 || stream.status === 206) &&
+        stream.contentType.includes('video/mp4') &&
+        stream.contentLength > 0,
+      `status=${String(stream.status)} contentType=${stream.contentType || 'none'} length=${String(stream.contentLength)}${stream.error === '' ? '' : ` error=${stream.error}`}`,
+    );
+  }
 
   await section.scrollIntoViewIfNeeded().catch(() => {});
   await page.evaluate(() => {
