@@ -570,12 +570,19 @@ test('the blade diagram draws curved beam blades with no bar-chart caption', () 
   assert.equal(Object.hasOwn(searchTemplate.sections, 'cb-faq'), false, 'search template drops duplicate FAQ');
 });
 
-test('the mobile product layout places car card and title above the stage with side thumbnails', () => {
+test('the product visual stacks the full-width stage above a horizontal thumbnail row on mobile and desktop', () => {
+  const visual = /\.cb-product__visual \{([^}]*)\}/.exec(CSS);
+  assert.ok(visual !== null, 'the visual column has no style');
+  assert.match(visual[1], /grid-template-columns: minmax\(0, 1fr\);/);
+  const thumbs = /\.cb-stage__thumbs \{([^}]*)\}/.exec(CSS);
+  assert.ok(thumbs !== null, 'the thumbnail row has no style');
+  assert.match(thumbs[1], /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
   const block = /@media \(max-width: 1024px\) \{([\s\S]*?)\n\}/.exec(CSS);
   assert.ok(block !== null, 'there is no 1024px breakpoint');
   assert.match(block[1], /\.cb-product__buy \{\s*display: contents;/);
   assert.match(block[1], /\.cb-product__intro \{[^}]*order: 1;/);
-  assert.match(block[1], /\.cb-product__visual \{[^}]*order: 2;[^}]*grid-template-columns: minmax\(0, 1fr\) 76px;/);
+  assert.match(block[1], /\.cb-product__visual \{[^}]*order: 2;[^}]*grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(block[1], /\.cb-stage__thumbs \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
   assert.match(block[1], /\.cb-product__purchase \{[^}]*order: 3;/);
 });
 
