@@ -1511,6 +1511,57 @@ async function verifyViewport(context, viewportName) {
       `card=${String(Math.round(productFold.card?.top ?? -1))} title=${String(Math.round(productFold.title?.top ?? -1))} visual=${String(Math.round(productFold.visual?.top ?? -1))} purchase=${String(Math.round(productFold.purchase?.top ?? -1))}`,
     );
   }
+  const stageGeometry = await page.evaluate(() => {
+    const rect = (el) => {
+      if (!(el instanceof HTMLElement)) {
+        return null;
+      }
+      const box = el.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom, left: box.left, width: box.width };
+    };
+    const thumbs = [...document.querySelectorAll('.cb-stage__thumb')].map(rect);
+    return {
+      visual: rect(document.querySelector('.cb-product__visual')),
+      stage: rect(document.querySelector('.cb-stage')),
+      thumbs: rect(document.querySelector('.cb-stage__thumbs')),
+      thumbItems: thumbs,
+    };
+  });
+  check(
+    `${label}: the blade stage spans the full width of the visual column`,
+    stageGeometry.stage !== null &&
+      stageGeometry.visual !== null &&
+      stageGeometry.stage.width >= stageGeometry.visual.width - 2,
+    stageGeometry.stage === null || stageGeometry.visual === null
+      ? 'missing'
+      : `stage=${String(Math.round(stageGeometry.stage.width))} visual=${String(Math.round(stageGeometry.visual.width))}`,
+  );
+  check(
+    `${label}: the thumbnail row sits underneath the blade stage`,
+    stageGeometry.stage !== null &&
+      stageGeometry.thumbs !== null &&
+      stageGeometry.thumbs.top >= stageGeometry.stage.bottom - 2,
+    stageGeometry.stage === null || stageGeometry.thumbs === null
+      ? 'missing'
+      : `stageBottom=${String(Math.round(stageGeometry.stage.bottom))} thumbsTop=${String(Math.round(stageGeometry.thumbs.top))}`,
+  );
+  const thumbItems = stageGeometry.thumbItems;
+  const thumbTops = thumbItems.map((item) => item?.top ?? Number.NaN);
+  const horizontalRow =
+    thumbItems.length === 3 &&
+    thumbItems.every((item) => item !== null) &&
+    Math.max(...thumbTops) - Math.min(...thumbTops) <= 4 &&
+    thumbItems[0].left < thumbItems[1].left &&
+    thumbItems[1].left < thumbItems[2].left;
+  check(
+    `${label}: the 3 stage icons sit in one left-to-right horizontal row`,
+    horizontalRow,
+    thumbItems.length === 3
+      ? thumbItems
+          .map((item) => (item === null ? 'missing' : `left=${String(Math.round(item.left))} top=${String(Math.round(item.top))}`))
+          .join(' | ')
+      : `${String(thumbItems.length)} items`,
+  );
   await verifyCarPhoto(page, label);
   await verifyInstallationVideo(page, label);
   await verifyBladePhoto(page, label, 'Hilux');

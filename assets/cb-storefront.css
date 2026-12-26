@@ -1652,10 +1652,10 @@ canvas {
   max-width: 100%;
 }
 
-/* Column 1 of the car page: the stage card with compact side thumbnails. */
+/* Column 1 of the car page: the stage card with a thumbnail row underneath. */
 .cb-product__visual {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 92px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   align-content: start;
   gap: var(--cb-space-3);
@@ -2637,14 +2637,17 @@ html[data-cb-car-preview] .cb-faq-section {
 
 .cb-stage__thumbs {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--cb-space-3);
   margin-top: 0;
   min-width: 0;
+  max-width: 100%;
 }
 
 .cb-stage__thumb {
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: var(--cb-space-1);
   min-width: 0;
 }
@@ -3001,18 +3004,19 @@ html[data-cb-car-preview] .cb-faq-section {
 
   .cb-product__visual {
     order: 2;
-    grid-template-columns: minmax(0, 1fr) 76px;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--cb-space-2);
     align-items: start;
   }
 
   .cb-stage__thumbs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--cb-space-2);
   }
 
   .cb-thumb-tile {
-    width: 56px;
-    height: 56px;
+    width: 52px;
+    height: 52px;
     padding: var(--cb-space-2);
   }
 
