@@ -209,6 +209,7 @@
             {%- endif -%}
           </div>
 
+          {%- if settings.show_warehouse_pick_slip -%}
           <details class="cb-pickslip-details">
             <summary>Warehouse pick slip preview</summary>
             <div data-cb-pick-slip-body>
@@ -220,6 +221,7 @@
               </ul>
             </div>
           </details>
+          {%- endif -%}
           </div>
         </div>
       </div>
