@@ -1080,65 +1080,21 @@ async function verifyInstallationVideo(page, label) {
 }
 
 
-/** Journey 9: the warehouse pick slip opens on a phone without widening the page. */
-async function verifyOpenPickSlip(page, label) {
-  const details = page.locator('.cb-pickslip-details').first();
-  if ((await details.count()) === 0) {
-    check(`${label} CX-5 open pick slip: the warehouse pick slip is on the page`, false, 'missing hook');
-    return;
-  }
-
-  let opened = false;
-  try {
-    await details.locator('summary').first().click({ timeout: 15000 });
-    await page.waitForFunction(
-      () => document.querySelector('.cb-pickslip-details')?.hasAttribute('open') === true,
-      undefined,
-      { timeout: 10000 },
-    );
-    opened = true;
-  } catch (error) {
-    check(`${label} CX-5 open pick slip: the pick slip opens`, false, String(error));
-  }
-  if (!opened) {
-    return;
-  }
-
-  // Select the Front + Rear kit explicitly so the pick slip renders all three
-  // rows (Driver, Passenger, Rear) — the widest state of the buy box.
-  await page.evaluate(() => {
-    const select = document.querySelector('[data-cb-kit-select]');
-    const option = select?.querySelector('option[data-cb-kit-key="front-rear"]');
-    if (select instanceof HTMLSelectElement && option instanceof HTMLOptionElement) {
-      select.selectedIndex = option.index;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  });
-
-  // The rear-wiper car has three pick rows, so the table is at its widest here.
-  const rows = await details.locator('.cb-pickslip tbody tr').count();
+/** Journey 9: the buy box is clean for shoppers, with no warehouse pick slip preview. */
+async function verifyPickSlipHidden(page, label) {
+  const count = await page.locator('.cb-pickslip-details').count();
   check(
-    `${label} CX-5 open pick slip: the pick slip lists every row of the kit`,
-    rows === 3,
-    `${String(rows)} rows`,
+    `${label} CX-5 pick slip hidden: no warehouse pick slip on the customer page`,
+    count === 0,
+    `${String(count)} found`,
   );
-  // Opening it must not stretch the buy box, which is what put the phone page
-  // past 390px before the buy box got a shrinking single column.
-  await checkNoOverflow(page, `${label} CX-5 open pick slip`);
-
-  let closed = false;
-  try {
-    await details.locator('summary').first().click({ timeout: 10000 });
-    await page.waitForFunction(
-      () => document.querySelector('.cb-pickslip-details')?.hasAttribute('open') === false,
-      undefined,
-      { timeout: 10000 },
-    );
-    closed = true;
-  } catch {
-    closed = false;
-  }
-  check(`${label} CX-5 open pick slip: the pick slip closes cleanly`, closed);
+  const bodyText = await page.locator('body').innerText();
+  const hasPreviewText = bodyText.includes('Warehouse pick slip preview');
+  check(
+    `${label} CX-5 pick slip hidden: buy box text has no warehouse pick slip jargon`,
+    !hasPreviewText,
+    hasPreviewText ? 'found "Warehouse pick slip preview"' : 'clean',
+  );
 }
 
 /**
@@ -1633,8 +1589,8 @@ async function verifyViewport(context, viewportName) {
     `driver=${rearDriver.display} passenger=${rearPassenger.display} rear=${rearOnly.display}`,
   );
 
-  // 10. The pick slip, opened, is the widest thing in the buy box.
-  await verifyOpenPickSlip(page, label);
+  // 10. The buy box stays clean: no warehouse pick slip preview for shoppers.
+  await verifyPickSlipHidden(page, label);
 
   if (watched.errors.length > 0) {
     const split = splitErrors(watched);

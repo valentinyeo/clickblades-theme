@@ -38,6 +38,13 @@
         "id": "cart_show_adaptor_note",
         "label": "Show adaptor note on cart lines",
         "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "show_warehouse_pick_slip",
+        "label": "Show warehouse pick slip preview on car pages (staff QA only)",
+        "default": false,
+        "info": "Keep off for shoppers. Orders and packing slips always include the exact blade SKUs and adaptor clip automatically."
       }
     ]
   },

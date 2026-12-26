@@ -75,6 +75,20 @@ test('the pick slip carries the blade style the shopper chose', () => {
   assert.equal(pickSlipStyleLine('standard'), `Blade style: ${BLADE_STYLE_LABELS.standard}`);
 });
 
+test('the warehouse pick slip is off by default and gated in the theme settings', () => {
+  const schema = JSON.parse(read('config/settings_schema.json'));
+  const cartGroup = schema.find((group) => group.name === 'Cart');
+  assert.ok(cartGroup, 'expected a Cart settings group');
+  const toggle = cartGroup.settings.find((setting) => setting.id === 'show_warehouse_pick_slip');
+  assert.ok(toggle, 'expected show_warehouse_pick_slip in the Cart settings group');
+  assert.equal(toggle.type, 'checkbox');
+  assert.equal(toggle.default, false);
+
+  const product = read('sections/cb-product.liquid');
+  const gatePattern = /\{%-?\s*if settings\.show_warehouse_pick_slip\s*-?%\}\s*<details class="cb-pickslip-details">[\s\S]*?<\/details>\s*\{%-?\s*endif\s*-?%\}/;
+  assert.match(product, gatePattern, 'expected .cb-pickslip-details gated behind settings.show_warehouse_pick_slip');
+});
+
 // ---------------------------------------------------------------------------
 // Unbound Spray Wiper cart guard
 // ---------------------------------------------------------------------------
