@@ -9,7 +9,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -683,6 +683,41 @@ test('the contact section is on the contact page and on the search fallback', ()
 test('the request link keeps the contact page path the storefront tests pin', () => {
   const kit = readFileSync(join(ROOT, 'src/kit.ts'), 'utf8');
   assert.match(kit, /\/pages\/contact\?vehicle=/);
+});
+
+test('the home page shows the fit video with Theme Editor controls', () => {
+  const section = read('sections/cb-home-video.liquid');
+  assert.match(section, /data-cb-home-video/);
+  assert.match(
+    section,
+    /https:\/\/cdn\.shopify\.com\/videos\/c\/o\/v\/10d501d9fdd8462e94e96d31a8416eec\.mp4/,
+  );
+  assert.match(section, /'cb-home-video-poster\.jpg' \| asset_url/);
+  assert.doesNotMatch(section, /\/assets\//);
+
+  const schemaMatch = /\{%\s*schema\s*%\}([\s\S]*?)\{%\s*endschema\s*%\}/.exec(section);
+  assert.ok(schemaMatch !== null, 'sections/cb-home-video.liquid has no schema block');
+  const schema = JSON.parse(schemaMatch[1]);
+  const settings = Object.fromEntries(schema.settings.map((setting) => [setting.id, setting]));
+  assert.equal(settings.hosted_video?.type, 'video');
+  assert.equal(settings.video_url?.type, 'url');
+  // Shopify rejects a blank default on a url setting, so a default is a bug.
+  assert.equal(Object.hasOwn(settings.video_url, 'default'), false);
+  assert.equal(settings.poster_image?.type, 'image_picker');
+  assert.equal(settings.heading?.default, 'See how fast Click Blades fit');
+  assert.equal(settings.cta_label?.default, 'Find My Blades');
+  assert.equal(schema.presets?.[0]?.name, 'Homepage fit video');
+
+  const index = JSON.parse(read('templates/index.json'));
+  assert.equal(index.sections['cb-home-video']?.type, 'cb-home-video');
+  const heroAt = index.order.indexOf('cb-hero');
+  assert.equal(heroAt, 0, 'cb-hero must stay first on the home page');
+  assert.equal(index.order[heroAt + 1], 'cb-home-video');
+  assert.equal(index.order[heroAt + 2], 'cb-au-conditions');
+
+  const poster = join(ROOT, 'assets/cb-home-video-poster.jpg');
+  assert.equal(existsSync(poster), true, 'assets/cb-home-video-poster.jpg is missing');
+  assert.ok(statSync(poster).size > 0, 'assets/cb-home-video-poster.jpg is empty');
 });
 
 test('every section stays inside the 300-line cap', () => {
