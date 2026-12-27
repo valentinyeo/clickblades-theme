@@ -159,7 +159,28 @@ test('the feature card marks up the car photo and styles it with tokens', () => 
   assert.match(PRODUCT_WHY, /data-cb-feature-car-img/);
   assert.match(
     PRODUCT_WHY,
-    /settings\.feature_photo_australia != blank -%\} data-cb-feature-car-custom="true"/,
+    /\{% if settings\.feature_photo_australia != blank %\}data-cb-feature-car-custom="true"\{% endif %\}/,
+  );
+  // Whitespace trimmer tags must never touch the img attributes: with a blank
+  // feature_photo_australia, {%- ... -%} glues alt= onto data-cb-feature-car-img
+  // and the live selector returns null.
+  assert.doesNotMatch(PRODUCT_WHY, /data-cb-feature-car-img\{%-/);
+  assert.doesNotMatch(PRODUCT_WHY, /-%}\s*alt=/);
+  const attrs = PRODUCT_WHY.slice(PRODUCT_WHY.indexOf('data-cb-feature-car-img'));
+  const carImgTag = attrs.slice(0, attrs.indexOf('>') + 1);
+  const blankRender = carImgTag.replace(
+    /\{% if settings\.feature_photo_australia != blank %\}[\s\S]*?\{% endif %\}/g,
+    '',
+  );
+  assert.match(blankRender, /data-cb-feature-car-img\s+alt="/, 'blank setting keeps attributes separated');
+  const customRender = carImgTag.replace(
+    /\{% if settings\.feature_photo_australia != blank %\}([\s\S]*?)\{% endif %\}/g,
+    '$1',
+  );
+  assert.match(
+    customRender,
+    /data-cb-feature-car-img\s+data-cb-feature-car-custom="true"\s+alt="/,
+    'custom setting keeps attributes separated',
   );
   const carCss = [...CSS.matchAll(/\.cb-feature-card__media--car[^{]*\{[^}]*\}/g)]
     .map((match) => match[0])
