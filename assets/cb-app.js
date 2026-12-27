@@ -2207,6 +2207,7 @@
   }
 
   // src/product-page.ts
+  var PRODUCT_CAR_IMAGE_WIDTH = 640;
   var KIT_CHOOSER_LABELS = {
     front: "Front Only",
     "front-rear": "Front + Rear",
@@ -2902,12 +2903,47 @@
   function renderVehicleCard(view) {
     const thumb = qs("[data-cb-car-thumb]");
     if (thumb !== null) {
-      thumb.replaceChildren(createCarThumb(view.vehicle, readCarImagesKey(), 320, true));
+      thumb.replaceChildren(
+        createCarThumb(view.vehicle, readCarImagesKey(), PRODUCT_CAR_IMAGE_WIDTH, true)
+      );
     }
     const title = qs("[data-cb-vehicle-card-title]");
     if (title !== null) {
       title.textContent = view.vehicle.label;
     }
+  }
+  function featureCarImageUrl(vehicle, key, hasCustomPhoto) {
+    if (hasCustomPhoto) {
+      return null;
+    }
+    return vehicleImageUrl(vehicle, key, PRODUCT_CAR_IMAGE_WIDTH);
+  }
+  function renderFeatureCarPhoto(view) {
+    const img = qs("[data-cb-feature-car-img]");
+    const media = qs("[data-cb-feature-car-media]");
+    if (img === null || media === null || img.dataset["cbFeatureCarCustom"] === "true") {
+      return;
+    }
+    const url = featureCarImageUrl(view.vehicle, readCarImagesKey(), false);
+    if (url === null) {
+      return;
+    }
+    const fallbackSrc = img.dataset["cbFallbackSrc"] ?? img.getAttribute("src") ?? "";
+    img.dataset["cbFallbackSrc"] = fallbackSrc;
+    img.addEventListener(
+      "error",
+      () => {
+        img.src = fallbackSrc;
+        media.classList.remove("cb-feature-card__media--car");
+        delete img.dataset["cbFeatureCarLive"];
+      },
+      { once: true }
+    );
+    img.src = url;
+    img.alt = `${view.vehicle.label} ready for Australian roads`;
+    img.dataset["cbFeatureCarLive"] = "true";
+    img.loading = "lazy";
+    media.classList.add("cb-feature-card__media--car");
   }
   function kitVariantFor(variants, key, style) {
     if (style === "spray" && key !== "rear") {
@@ -3024,6 +3060,7 @@
     };
     renderVehicleName(view);
     renderVehicleCard(view);
+    renderFeatureCarPhoto(view);
     renderBreadcrumb(view, finderPage);
     renderSpecs(view);
     renderFittingSteps(view);

@@ -20,7 +20,7 @@
 
 import { buildCartAdd, buildKitProductAdd, buildRearAdd, CartError } from './cart.ts';
 import { postCartAdd } from './cart-api.ts';
-import { createCarThumb, readCarImagesKey } from './car-images.ts';
+import { createCarThumb, readCarImagesKey, vehicleImageUrl } from './car-images.ts';
 import { data, make, money, onClick, qs, qsa, show } from './dom.ts';
 import { kitHandle } from './fitment.ts';
 import { buildKitView, kitPillText, parseBladeStyle, pickSlipStyleLine } from './kit.ts';
@@ -67,6 +67,9 @@ interface Resolution {
   /** True when `?car=` itself resolved, so this is a live car page visit. */
   readonly matchedRequest: boolean;
 }
+
+/** One car photo request shared by the vehicle card and the feature card. */
+const PRODUCT_CAR_IMAGE_WIDTH = 640;
 
 /** The customer-facing name of a kit, for the chooser. */
 const KIT_CHOOSER_LABELS: Readonly<Record<KitKey, string>> = {
@@ -904,12 +907,64 @@ function renderVehicleCard(view: KitView): void {
     // The one photo on the page a shopper sees without scrolling, so it loads
     // eagerly. On a 390px phone the card sits above the fold and a lazy photo
     // only starts downloading after the layout settles.
-    thumb.replaceChildren(createCarThumb(view.vehicle, readCarImagesKey(), 320, true));
+    thumb.replaceChildren(
+      createCarThumb(view.vehicle, readCarImagesKey(), PRODUCT_CAR_IMAGE_WIDTH, true),
+    );
   }
   const title = qs<HTMLElement>('[data-cb-vehicle-card-title]');
   if (title !== null) {
     title.textContent = view.vehicle.label;
   }
+}
+
+/**
+ * The feature card photo URL for the selected car, at the same width as the
+ * vehicle card so the browser reuses the one cached CarImages response. Null
+ * keeps the built-in photo when the key is blank or a manual override is set.
+ */
+export function featureCarImageUrl(
+  vehicle: VehicleFitment,
+  key: string,
+  hasCustomPhoto: boolean,
+): string | null {
+  if (hasCustomPhoto) {
+    return null;
+  }
+  return vehicleImageUrl(vehicle, key, PRODUCT_CAR_IMAGE_WIDTH);
+}
+
+/**
+ * Swap the built-in highway photo for the shopper's selected car when CarImages
+ * has a key and the merchant has not uploaded a manual override. A failed load
+ * restores the built-in photo and its plain 16/9 framing, so no broken image
+ * ever shows.
+ */
+function renderFeatureCarPhoto(view: KitView): void {
+  const img = qs<HTMLImageElement>('[data-cb-feature-car-img]');
+  const media = qs<HTMLElement>('[data-cb-feature-car-media]');
+  if (img === null || media === null || img.dataset['cbFeatureCarCustom'] === 'true') {
+    return;
+  }
+  const url = featureCarImageUrl(view.vehicle, readCarImagesKey(), false);
+  if (url === null) {
+    return;
+  }
+  const fallbackSrc = img.dataset['cbFallbackSrc'] ?? img.getAttribute('src') ?? '';
+  img.dataset['cbFallbackSrc'] = fallbackSrc;
+  img.addEventListener(
+    'error',
+    () => {
+      img.src = fallbackSrc;
+      media.classList.remove('cb-feature-card__media--car');
+      delete img.dataset['cbFeatureCarLive'];
+    },
+    { once: true },
+  );
+  img.src = url;
+  img.alt = `${view.vehicle.label} ready for Australian roads`;
+  img.dataset['cbFeatureCarLive'] = 'true';
+  img.loading = 'lazy';
+  media.classList.add('cb-feature-card__media--car');
 }
 
 /**
@@ -1083,6 +1138,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   };
   renderVehicleName(view);
   renderVehicleCard(view);
+  renderFeatureCarPhoto(view);
   renderBreadcrumb(view, finderPage);
   renderSpecs(view);
   renderFittingSteps(view);

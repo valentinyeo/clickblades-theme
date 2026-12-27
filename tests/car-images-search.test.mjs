@@ -22,6 +22,7 @@ import { finderChoice } from '../src/finder.ts';
 import { matchVehicles, MAX_HEADER_RESULTS, normaliseTerm } from '../src/header-search.ts';
 import { buildKitView } from '../src/kit.ts';
 import { previewPageHref } from '../src/preview.ts';
+import { featureCarImageUrl } from '../src/product-page.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SHIPPED = JSON.parse(readFileSync(`${ROOT}assets/cb-fitment-index.json`, 'utf8'));
@@ -32,6 +33,7 @@ const PRODUCT_PAGE = readFileSync(`${ROOT}src/product-page.ts`, 'utf8');
 const HERO = readFileSync(`${ROOT}sections/cb-hero.liquid`, 'utf8');
 const HEADER = readFileSync(`${ROOT}sections/cb-header.liquid`, 'utf8');
 const CSS = readFileSync(`${ROOT}assets/cb-storefront.css`, 'utf8');
+const PRODUCT_WHY = readFileSync(`${ROOT}snippets/cb-product-why.liquid`, 'utf8');
 
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
@@ -125,13 +127,48 @@ test('the vehicle card photo loads eagerly and every list thumbnail stays lazy',
   assert.match(source, /createCarThumb\(\s*vehicle: VehicleFitment,\s*key: string,\s*width = 240,\s*eager = false,\s*\)/);
   assert.match(source, /loading: eager \? 'eager' : 'lazy'/);
   assert.match(source, /fetchpriority: 'high'/);
-  assert.match(PRODUCT_PAGE, /createCarThumb\(view\.vehicle, readCarImagesKey\(\), 320, true\)/);
+  assert.match(PRODUCT_PAGE, /const PRODUCT_CAR_IMAGE_WIDTH = 640;/);
+  assert.match(
+    PRODUCT_PAGE,
+    /createCarThumb\(view\.vehicle, readCarImagesKey\(\), PRODUCT_CAR_IMAGE_WIDTH, true\)/,
+  );
   const eagerCallers = [...PRODUCT_PAGE.matchAll(/createCarThumb\(/g)];
   assert.equal(eagerCallers.length, 1, 'the vehicle card is the only eager photo on a car page');
   const header = readFileSync(`${ROOT}src/header-search.ts`, 'utf8');
   assert.equal(/createCarThumb\([^)]*true\)/.test(header), false, 'search results stay lazy');
   const finder = readFileSync(`${ROOT}src/finder.ts`, 'utf8');
   assert.equal(/createCarThumb\([^)]*true\)/.test(finder), false, 'step 3 thumbnails stay lazy');
+});
+
+test('the feature card car photo reuses the 640px vehicle card URL unless a manual override is set', () => {
+  const vehicle = INDEX.vehicles.find((entry) => entry.model === 'Hilux');
+  assert.ok(vehicle !== undefined);
+  const url = featureCarImageUrl(vehicle, 'free-key', false);
+  assert.equal(url, vehicleImageUrl(vehicle, 'free-key', 640));
+  assert.ok(url !== null);
+  assert.equal(url.includes('width=640'), true);
+  assert.equal(featureCarImageUrl(vehicle, 'free-key', true), null, 'a manual upload wins');
+  assert.equal(featureCarImageUrl(vehicle, '', false), null, 'no key keeps the built-in photo');
+  assert.equal(featureCarImageUrl(vehicle, '   ', false), null, 'a blank key keeps the built-in photo');
+  assert.match(PRODUCT_PAGE, /return vehicleImageUrl\(vehicle, key, PRODUCT_CAR_IMAGE_WIDTH\);/);
+  assert.match(PRODUCT_PAGE, /renderVehicleCard\(view\);\n\s*renderFeatureCarPhoto\(view\);/);
+});
+
+test('the feature card marks up the car photo and styles it with tokens', () => {
+  assert.match(PRODUCT_WHY, /class="cb-feature-card__media" data-cb-feature-car-media/);
+  assert.match(PRODUCT_WHY, /data-cb-feature-car-img/);
+  assert.match(
+    PRODUCT_WHY,
+    /settings\.feature_photo_australia != blank -%\} data-cb-feature-car-custom="true"/,
+  );
+  const carCss = [...CSS.matchAll(/\.cb-feature-card__media--car[^{]*\{[^}]*\}/g)]
+    .map((match) => match[0])
+    .join('\n');
+  assert.match(carCss, /\.cb-feature-card__media--car \{[^}]*background: var\(--cb-surface\)/);
+  assert.match(carCss, /\.cb-feature-card__media--car \{[^}]*border-bottom: 1px solid var\(--cb-border\)/);
+  assert.match(carCss, /\.cb-feature-card__media--car img \{[^}]*object-fit: contain/);
+  assert.match(carCss, /\.cb-feature-card__media--car img \{[^}]*padding: var\(--cb-space-4\)/);
+  assert.equal(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(carCss), false, 'tokens only');
 });
 
 // ---------------------------------------------------------------------------

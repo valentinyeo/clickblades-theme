@@ -80,9 +80,10 @@
         <p class="cb-feature-card__text">Built to resist scorching Australian UV, coastal salt, and rain without rusting or fading.</p>
       </li>
       <li class="cb-feature-card">
-        <div class="cb-feature-card__media">
+        <div class="cb-feature-card__media" data-cb-feature-car-media>
           <img
             src="{%- if settings.feature_photo_australia != blank -%}{{ settings.feature_photo_australia | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-australia.jpg' | asset_url }}{%- endif -%}"
+            data-cb-feature-car-img{%- if settings.feature_photo_australia != blank -%} data-cb-feature-car-custom="true"{%- endif -%}
             alt="Silver vehicle on a sunlit Australian highway ready for any road"
             width="960"
             height="540"

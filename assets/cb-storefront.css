@@ -3990,6 +3990,16 @@ html[data-cb-car-preview] .cb-faq-section {
   object-fit: cover;
 }
 
+.cb-feature-card__media--car {
+  background: var(--cb-surface);
+  border-bottom: 1px solid var(--cb-border);
+}
+
+.cb-feature-card__media--car img {
+  object-fit: contain;
+  padding: var(--cb-space-4);
+}
+
 .cb-feature-card__title {
   margin: var(--cb-space-4) var(--cb-space-5) 0;
   font-size: var(--cb-text-lg);
