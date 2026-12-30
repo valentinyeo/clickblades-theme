@@ -33,6 +33,9 @@ the skeleton still renders the vehicle, the price, the size table and the FAQ.
   and hides behind the open cart. A refused add scrolls back to the reason.
 - Reviews band (`[data-cb-product-reviews]`): a connected review app wins; until then the
   three cards, the band and the link beside the price all say "Sample".
+- Adaptor clip photos (`[data-cb-clip-photos]`): all 13 studio clip photos (`Hook A1`,
+  `Clip B1`–`B5`, `Clip B7`–`B9`, `Clip B12`, `Clip C`, `Clip E`, `Clip H`) map to
+  `cb-clip-1.jpg`..`cb-clip-13.jpg` in `sections/cb-product.liquid`.
 - Related models band (`[data-cb-related-band]`): `[data-cb-related-heading]` reads
   `More <Make> models` and `[data-cb-related]` lists that make's other models; when a
   make has no sibling models, the whole band hides.
