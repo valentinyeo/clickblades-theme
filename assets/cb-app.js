@@ -3313,6 +3313,22 @@
     );
   }
 
+  // src/rain-slider.ts
+  function mountRainSlider() {
+    for (const root of qsa("[data-cb-rain-slider]")) {
+      const range = qs("[data-cb-rain-range]", root);
+      if (range === null || root.dataset["cbMounted"] === "true") {
+        continue;
+      }
+      setData(root, "cbMounted", "true");
+      const sync = () => {
+        root.style.setProperty("--cb-wipe-pos", `${range.value}%`);
+      };
+      range.addEventListener("input", sync);
+      sync();
+    }
+  }
+
   // src/index.ts
   function needsIndex() {
     return document.querySelector(
@@ -3337,6 +3353,7 @@
     const blade3d = mountBlade3d();
     mountContact();
     mountHeaderSearchToggle();
+    mountRainSlider();
     const api = {
       findVehicles,
       listMakes,
