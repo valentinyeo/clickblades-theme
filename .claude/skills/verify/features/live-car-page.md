@@ -28,6 +28,11 @@ the skeleton still renders the vehicle, the price, the size table and the FAQ.
   car hides `[data-cb-diagram-row="rear"]` and shrinks the `viewBox` to
   `0 0 300 105`, so no empty "Rear" label floats under the front blades. A car with a
   rear wiper shows the row again and sets `viewBox="0 0 300 150"`.
+- Sticky Add to cart on phones and tablets (`<= 1024px`): `[data-cb-sticky-atc]` shows the
+  live price and kit once `[data-cb-add]` is above the screen, presses that same button,
+  and hides behind the open cart. A refused add scrolls back to the reason.
+- Reviews band (`[data-cb-product-reviews]`): a connected review app wins; until then the
+  three cards, the band and the link beside the price all say "Sample".
 - Related models band (`[data-cb-related-band]`): `[data-cb-related-heading]` reads
   `More <Make> models` and `[data-cb-related]` lists that make's other models; when a
   make has no sibling models, the whole band hides.

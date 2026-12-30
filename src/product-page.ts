@@ -1180,6 +1180,11 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   const oosNote = qs<HTMLElement>('[data-cb-oos-note]', root);
   const oosLink = qs<HTMLAnchorElement>('[data-cb-oos-notify]', root);
   const addButton = qs<HTMLButtonElement>('[data-cb-add]', root);
+  const inStock = qs<HTMLElement>('[data-cb-in-stock]', root);
+  const stickyBar = qs<HTMLElement>('[data-cb-sticky-atc]', root);
+  const stickyPrice = qs<HTMLElement>('[data-cb-sticky-price]', root);
+  const stickyLabel = qs<HTMLElement>('[data-cb-sticky-label]', root);
+  const stickyAdd = qs<HTMLButtonElement>('[data-cb-sticky-add]', root);
   let currentStock: KitStockResult = { available: true };
   let adding = false;
   let cartRejectedKey: KitKey | null = null;
@@ -1213,6 +1218,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     const out = !nextStock.available;
     show(stockBadge, out);
     show(oosPanel, out);
+    show(inStock, !out);
     if (!nextStock.available) {
       if (oosNote !== null) {
         oosNote.textContent = nextStock.message;
@@ -1231,12 +1237,27 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       }
       addButton.textContent = out ? 'Out of stock' : 'Add to cart';
     }
+    if (stickyAdd !== null) {
+      stickyAdd.disabled = out || adding;
+      if (out) {
+        stickyAdd.dataset['cbOos'] = 'true';
+      } else {
+        delete stickyAdd.dataset['cbOos'];
+      }
+      stickyAdd.textContent = out ? 'Out of stock' : 'Add to cart';
+    }
   };
   const showPrice = (): void => {
     const key = selectedKey();
     const amount = priceFor(view, payload.variants, key, bladeStyle);
     if (price !== null) {
       price.textContent = money(amount);
+    }
+    if (stickyPrice !== null) {
+      stickyPrice.textContent = money(amount);
+    }
+    if (stickyLabel !== null) {
+      stickyLabel.textContent = `${KIT_CHOOSER_LABELS[key]} · Free AU shipping`;
     }
     const variant = kitVariantFor(payload.variants, key, bladeStyle);
     const was = variant?.compareAt ?? 0;
@@ -1337,6 +1358,18 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       selectedVariantId: selectedVariantId(),
     });
 
+  // The buy box is off screen while the sticky bar shows, so an add refused from
+  // the bar scrolls back to the reason instead of looking like a dead button.
+  const reveal = (reason: HTMLElement | null): void => {
+    if (stickyBar !== null && stickyBar.getClientRects().length > 0) {
+      reason?.scrollIntoView({ block: 'center' });
+    }
+  };
+  const refuse = (message: string): void => {
+    say(message);
+    reveal(status);
+  };
+
   const form = qs<HTMLFormElement>('[data-cb-form]', root);
   form?.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -1348,11 +1381,11 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
     try {
       body = payloadFor(key);
     } catch {
-      say('This kit is not open for online ordering yet. Use Find Your Car and we will take you to the right kit.');
+      refuse('This kit is not open for online ordering yet. Use Find Your Car and we will take you to the right kit.');
       return;
     }
     if (body === null) {
-      say(
+      refuse(
         `This exact ${vehicle.label} kit is not open for online ordering yet. Call or email us and our Australian team will confirm and dispatch it today.`,
       );
       return;
@@ -1373,12 +1406,31 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
         if (error instanceof CartError && error.status === 422) {
           cartRejectedKey = key;
           refreshStock();
+          reveal(oosPanel);
           return;
         }
         refreshStock();
-        say('We could not add that kit just now. Please try again or email us and we will sort it today.');
+        refuse('We could not add that kit just now. Please try again or email us and we will sort it today.');
       });
   });
+
+  if (stickyBar !== null && addButton !== null) {
+    onClick(stickyAdd, () => {
+      addButton.click();
+    });
+    // The root reaches far below the screen, so the button only stops
+    // intersecting once it is above the top edge. With the plain viewport, a jump
+    // from above the button to below it would never fire the observer.
+    new IntersectionObserver(
+      (entries) => {
+        const entry = entries.at(-1);
+        if (entry !== undefined) {
+          show(stickyBar, !entry.isIntersecting && entry.boundingClientRect.bottom < 0);
+        }
+      },
+      { rootMargin: '0px 0px 100000px 0px' },
+    ).observe(addButton);
+  }
 
   // The fitting-guide modal: opened from the video tile, closed by its button,
   // the backdrop or Escape (the dialog element handles Escape itself).

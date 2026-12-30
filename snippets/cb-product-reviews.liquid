@@ -1,12 +1,13 @@
 {%- comment -%}
-  Short review block for a car kit page.
+  Reviews band for a car kit page.
 
-  Nothing here invents a rating, a review count or a customer quote. The block
-  renders only when a real review app block is connected to the car kit section
-  in the Theme Editor; with no blocks it stays off the page.
+  With a review app block connected (Judge.me, Loox), only what the app publishes
+  is rendered. With none, the section can show a sample layout. Invented reviews
+  passed off as real break Australian Consumer Law, so the band and every sample
+  card say "Sample", and no review count or average is ever written here.
 {%- endcomment -%}
-{%- if blocks != blank and blocks.size > 0 -%}
-<section class="cb-band cb-band--surface">
+{%- if blocks.size > 0 -%}
+<section class="cb-band cb-band--surface cb-reviews" id="cb-product-reviews" data-cb-product-reviews>
   <div class="cb-container">
     <div class="cb-reviews__head">
       {% render 'cb-section-head', heading: 'What Australian drivers say' %}
@@ -21,6 +22,48 @@
             </div>
         {%- endcase -%}
       {%- endfor -%}
+    </div>
+  </div>
+</section>
+{%- elsif show_sample_reviews -%}
+<section class="cb-band cb-band--surface cb-reviews" id="cb-product-reviews" data-cb-product-reviews>
+  <div class="cb-container">
+    <div class="cb-reviews__head">
+      {% render 'cb-section-head', heading: 'What Australian drivers say' %}
+      <div class="cb-reviews__summary">
+        {% render 'cb-stars', label: 'Sample rating, 5 out of 5 stars' %}
+        <span class="cb-reviews__pill">Sample review layout · connects to Judge.me / Loox</span>
+      </div>
+    </div>
+
+    <div class="cb-reviews__grid">
+      <article class="cb-card cb-card--review">
+        <div class="cb-review__top">
+          {% render 'cb-stars', label: 'Sample rating, 5 out of 5 stars' %}
+          <span class="cb-review__sample">Sample</span>
+        </div>
+        <p class="cb-review__quote">Both blades were the right length and the adaptor clicked straight on. Done in the driveway in minutes.</p>
+        <p class="cb-review__name">Toyota Hilux driver</p>
+        <p class="cb-review__car">Front Only kit</p>
+      </article>
+      <article class="cb-card cb-card--review">
+        <div class="cb-review__top">
+          {% render 'cb-stars', label: 'Sample rating, 5 out of 5 stars' %}
+          <span class="cb-review__sample">Sample</span>
+        </div>
+        <p class="cb-review__quote">Front and rear in one box, all matched to my car. Quiet on the glass and no streaks at night.</p>
+        <p class="cb-review__name">Mazda CX-5 driver</p>
+        <p class="cb-review__car">Front + Rear kit</p>
+      </article>
+      <article class="cb-card cb-card--review">
+        <div class="cb-review__top">
+          {% render 'cb-stars', label: 'Sample rating, 5 out of 5 stars' %}
+          <span class="cb-review__sample">Sample</span>
+        </div>
+        <p class="cb-review__quote">Picked my year, ordered on the phone and fitted them from the video. Clear view in heavy rain.</p>
+        <p class="cb-review__name">Ford Ranger driver</p>
+        <p class="cb-review__car">Front Only kit</p>
+      </article>
     </div>
   </div>
 </section>

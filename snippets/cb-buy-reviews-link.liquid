@@ -1,0 +1,11 @@
+{%- comment -%}
+  Jump link from the price to the reviews band.
+  Stars only appear with the word "Sample": a bare star row beside the price
+  would read as a rating customers gave. With a review app connected the link
+  carries no rating, and with no reviews band there is no link.
+{%- endcomment -%}
+{%- if blocks.size > 0 -%}
+  <a class="cb-buy__reviews-link" href="#cb-product-reviews">Read reviews</a>
+{%- elsif show_sample_reviews -%}
+  <a class="cb-buy__reviews-link" href="#cb-product-reviews">{% render 'cb-stars', label: 'Sample rating, 5 out of 5 stars' %} Sample reviews</a>
+{%- endif -%}

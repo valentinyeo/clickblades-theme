@@ -1,0 +1,15 @@
+{%- comment -%}
+  Sticky Add to cart bar for phones and tablets.
+  src/product-page.ts keeps the price, kit and stock state in step with the buy
+  box and unhides the bar once the main Add to cart button has scrolled above
+  the screen. The stylesheet hides it on desktop and behind the open cart.
+{%- endcomment -%}
+<div class="cb-sticky-atc" data-cb-sticky-atc hidden>
+  <div class="cb-sticky-atc__inner">
+    <div class="cb-sticky-atc__meta">
+      <span class="cb-sticky-atc__price" data-cb-sticky-price></span>
+      <span class="cb-sticky-atc__label" data-cb-sticky-label>Front Only · Free AU shipping</span>
+    </div>
+    <button class="cb-btn cb-btn--primary cb-sticky-atc__btn" type="button" data-cb-sticky-add>Add to cart</button>
+  </div>
+</div>

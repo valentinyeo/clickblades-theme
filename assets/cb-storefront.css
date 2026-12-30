@@ -3811,6 +3811,7 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-price__was,
 .cb-price-row__now,
 .cb-price-row__was,
+.cb-sticky-atc__price,
 .cb-product__price,
 .cb-save-pill,
 .cb-stats__value,
@@ -4543,5 +4544,129 @@ html[data-cb-car-preview] .cb-faq-section {
   .cb-reviews__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--cb-space-5);
+  }
+}
+
+/* Product page: reviews jump link, payment pills and the sticky Add to cart. */
+
+.cb-buy__reviews-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: var(--cb-space-2);
+  margin-left: auto;
+  padding: var(--cb-space-1) 0;
+  color: var(--cb-blue);
+  font-size: var(--cb-text-xs);
+  font-weight: 600;
+}
+
+.cb-buy__reviews-link .cb-stars__star {
+  width: 14px;
+  height: 14px;
+}
+
+.cb-price-row__stock {
+  color: var(--cb-success);
+  font-weight: 600;
+}
+
+.cb-buy__trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-buy__trust-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cb-space-1);
+  padding: var(--cb-space-1) var(--cb-space-2);
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  background: var(--cb-surface);
+  color: var(--cb-muted);
+  font-size: var(--cb-text-xs);
+  font-weight: 600;
+  line-height: var(--cb-leading-tight);
+  white-space: nowrap;
+}
+
+.cb-buy__trust-pill--warranty {
+  color: var(--cb-blue);
+}
+
+.cb-buy__trust-pill .cb-icon {
+  width: 14px;
+  height: 14px;
+}
+
+#cb-product-reviews {
+  scroll-margin-top: var(--cb-space-8);
+}
+
+.cb-sticky-atc {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  padding: var(--cb-space-3) var(--cb-space-4) calc(var(--cb-space-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--cb-border);
+  background: var(--cb-surface);
+  box-shadow: var(--cb-shadow-lg);
+}
+
+.cb-sticky-atc[hidden],
+.cb-drawer-open .cb-sticky-atc {
+  display: none;
+}
+
+.cb-sticky-atc__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cb-space-4);
+}
+
+.cb-sticky-atc__meta {
+  display: grid;
+  min-width: 0;
+}
+
+.cb-sticky-atc__price {
+  color: var(--cb-ink);
+  font-size: var(--cb-text-lg);
+  font-weight: 700;
+  line-height: var(--cb-leading-tight);
+}
+
+.cb-sticky-atc__label {
+  overflow: hidden;
+  color: var(--cb-muted);
+  font-size: var(--cb-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cb-sticky-atc__btn {
+  flex-shrink: 0;
+  padding: var(--cb-space-3) var(--cb-space-5);
+  white-space: nowrap;
+}
+
+/* Room under the footer, so the bar never covers its last links. */
+@media (max-width: 1024px) {
+  .cb-body:has(.cb-sticky-atc:not([hidden])) {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (min-width: 1025px) {
+  .cb-sticky-atc {
+    display: none;
   }
 }

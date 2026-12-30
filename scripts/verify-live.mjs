@@ -126,6 +126,8 @@ const EDGE_SELECTORS = [
   '.cb-stage',
   '.cb-stage__thumbs',
   '.cb-spec-box',
+  '.cb-buy__trust',
+  '.cb-sticky-atc',
   '.cb-anatomy__stage',
   '.cb-feature-card',
   '.cb-prod-compare__scroll',
@@ -1428,6 +1430,52 @@ async function verifyPickSlipHidden(page, label) {
   );
 }
 
+/** The product page reviews band shows on both sizes and never widens the page. */
+async function verifyProductReviews(page, label) {
+  const reviews = page.locator('[data-cb-product-reviews]').first();
+  check(
+    `${label} Hilux reviews: the reviews band is visible`,
+    (await reviews.count()) > 0 && (await reviews.isVisible()),
+  );
+  await reviews.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+  await checkNoOverflow(page, `${label} Hilux reviews`);
+}
+
+/**
+ * The sticky Add to cart bar: hidden while the main button is on screen, shown
+ * with the live price once that button is above it, and never on a desktop.
+ */
+async function verifyStickyAddToCart(page, label, viewportName) {
+  const bar = page.locator('[data-cb-sticky-atc]').first();
+  const addButton = page.locator('[data-cb-add]').first();
+  const reaches = (state) =>
+    bar.waitFor({ state, timeout: 5000 }).then(
+      () => true,
+      () => false,
+    );
+
+  check(`${label} Hilux sticky bar: the page carries one bar`, (await bar.count()) === 1);
+  await addButton.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+  check(`${label} Hilux sticky bar: hidden while Add to cart is on screen`, await reaches('hidden'));
+
+  await addButton.evaluate((button) => {
+    window.scrollBy(0, button.getBoundingClientRect().bottom + 200);
+  });
+  if (viewportName.startsWith('mobile')) {
+    check(`${label} Hilux sticky bar: shows once Add to cart is above the screen`, await reaches('visible'));
+    const price = ((await bar.locator('[data-cb-sticky-price]').textContent()) ?? '').trim();
+    check(`${label} Hilux sticky bar: the price reads $59.00`, price === '$59.00', `price=${price}`);
+    await checkNoOverflow(page, `${label} Hilux sticky bar`);
+    await page.screenshot({ path: `${OUT_DIR}/hilux-sticky-${viewportName}.png` });
+  } else {
+    await page.waitForTimeout(400);
+    check(`${label} Hilux sticky bar: never shows on a desktop`, !(await bar.isVisible()));
+  }
+
+  await addButton.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+  check(`${label} Hilux sticky bar: hides again back at Add to cart`, await reaches('hidden'));
+}
+
 /**
  * Live Add to cart proof on the Hilux: a bound car must POST /cart/add.js with
  * HTTP 200, open the drawer with the two real blades at $59.00, then clear the
@@ -1901,6 +1949,8 @@ async function verifyViewport(context, viewportName) {
   await verifyBladePhoto(page, label, 'Hilux');
   await verifyAdaptorPhoto(page, label, 'Hilux');
   await verifyProductInfographics(page, label, 'Hilux');
+  await verifyProductReviews(page, label);
+  await verifyStickyAddToCart(page, label, viewportName);
   await verifyHiluxAddToCart(page, label, viewportName);
 
   // 9. Rear-wiper car: Standard Beam offers Front Only and Front + Rear, and
