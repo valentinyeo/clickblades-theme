@@ -3100,6 +3100,11 @@
     const oosNote = qs("[data-cb-oos-note]", root);
     const oosLink = qs("[data-cb-oos-notify]", root);
     const addButton = qs("[data-cb-add]", root);
+    const inStock = qs("[data-cb-in-stock]", root);
+    const stickyBar = qs("[data-cb-sticky-atc]", root);
+    const stickyPrice = qs("[data-cb-sticky-price]", root);
+    const stickyLabel = qs("[data-cb-sticky-label]", root);
+    const stickyAdd = qs("[data-cb-sticky-add]", root);
     let currentStock = { available: true };
     let adding = false;
     let cartRejectedKey = null;
@@ -3126,6 +3131,7 @@
       const out = !nextStock.available;
       show(stockBadge, out);
       show(oosPanel, out);
+      show(inStock, !out);
       if (!nextStock.available) {
         if (oosNote !== null) {
           oosNote.textContent = nextStock.message;
@@ -3144,12 +3150,27 @@
         }
         addButton.textContent = out ? "Out of stock" : "Add to cart";
       }
+      if (stickyAdd !== null) {
+        stickyAdd.disabled = out || adding;
+        if (out) {
+          stickyAdd.dataset["cbOos"] = "true";
+        } else {
+          delete stickyAdd.dataset["cbOos"];
+        }
+        stickyAdd.textContent = out ? "Out of stock" : "Add to cart";
+      }
     };
     const showPrice = () => {
       const key = selectedKey();
       const amount = priceFor(view, payload.variants, key, bladeStyle);
       if (price !== null) {
         price.textContent = money(amount);
+      }
+      if (stickyPrice !== null) {
+        stickyPrice.textContent = money(amount);
+      }
+      if (stickyLabel !== null) {
+        stickyLabel.textContent = `${KIT_CHOOSER_LABELS[key]} \xB7 Free AU shipping`;
       }
       const variant = kitVariantFor(payload.variants, key, bladeStyle);
       const was = variant?.compareAt ?? 0;
@@ -3238,6 +3259,15 @@
       isPageVehicle: payload.fitmentId === vehicle.id || payload.handle === kitHandle(vehicle),
       selectedVariantId: selectedVariantId()
     });
+    const reveal = (reason) => {
+      if (stickyBar !== null && stickyBar.getClientRects().length > 0) {
+        reason?.scrollIntoView({ block: "center" });
+      }
+    };
+    const refuse = (message) => {
+      say(message);
+      reveal(status);
+    };
     const form = qs("[data-cb-form]", root);
     form?.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -3249,11 +3279,11 @@
       try {
         body = payloadFor(key);
       } catch {
-        say("This kit is not open for online ordering yet. Use Find Your Car and we will take you to the right kit.");
+        refuse("This kit is not open for online ordering yet. Use Find Your Car and we will take you to the right kit.");
         return;
       }
       if (body === null) {
-        say(
+        refuse(
           `This exact ${vehicle.label} kit is not open for online ordering yet. Call or email us and our Australian team will confirm and dispatch it today.`
         );
         return;
@@ -3272,12 +3302,27 @@
         if (error instanceof CartError && error.status === 422) {
           cartRejectedKey = key;
           refreshStock();
+          reveal(oosPanel);
           return;
         }
         refreshStock();
-        say("We could not add that kit just now. Please try again or email us and we will sort it today.");
+        refuse("We could not add that kit just now. Please try again or email us and we will sort it today.");
       });
     });
+    if (stickyBar !== null && addButton !== null) {
+      onClick(stickyAdd, () => {
+        addButton.click();
+      });
+      new IntersectionObserver(
+        (entries) => {
+          const entry = entries.at(-1);
+          if (entry !== void 0) {
+            show(stickyBar, !entry.isIntersecting && entry.boundingClientRect.bottom < 0);
+          }
+        },
+        { rootMargin: "0px 0px 100000px 0px" }
+      ).observe(addButton);
+    }
     const modal = qs("[data-cb-video-modal]");
     const openVideo = qs("[data-cb-video-open]");
     if (modal !== null && openVideo !== null && typeof modal.showModal === "function") {
