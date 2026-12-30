@@ -234,3 +234,67 @@ test('editorial split styles stay scoped under .cb-editorial and never touch del
     }
   }
 });
+
+test('the car page reviews band is labelled as a sample and gives way to a review app', () => {
+  const section = read(join(ROOT, 'sections', 'cb-product.liquid'));
+  assert.ok(section.split('\n').length <= 300, 'sections/cb-product.liquid is over the 300-line cap');
+  assert.match(
+    section,
+    /render 'cb-product-reviews', blocks: section\.blocks, show_sample_reviews: section\.settings\.show_sample_reviews/,
+  );
+  const setting = schemaOf('cb-product.liquid').settings.find((entry) => entry.id === 'show_sample_reviews');
+  assert.equal(setting?.type, 'checkbox');
+  assert.equal(setting?.default, true);
+
+  const snippet = read(join(ROOT, 'snippets', 'cb-product-reviews.liquid'));
+  const appAt = snippet.indexOf('{%- if blocks.size > 0 -%}');
+  const sampleAt = snippet.indexOf('{%- elsif show_sample_reviews -%}');
+  assert.ok(appAt >= 0 && sampleAt > appAt, 'app reviews must win over the sample layout');
+  const app = snippet.slice(appAt, sampleAt);
+  const sample = snippet.slice(sampleAt);
+  assert.match(app, /render block/);
+  assert.doesNotMatch(app, /cb-stars|Sample/);
+  for (const branch of [app, sample]) {
+    assert.match(branch, /id="cb-product-reviews" data-cb-product-reviews/);
+  }
+  assert.match(sample, /Sample review layout · connects to Judge\.me \/ Loox/);
+  const cards = sample.split('<article').slice(1);
+  assert.equal(cards.length, 3);
+  for (const card of cards) {
+    assert.match(card, />Sample</, 'a sample card reads as a real customer review');
+  }
+});
+
+test('the rating link beside the price never shows stars without the word Sample', () => {
+  const link = read(join(ROOT, 'snippets', 'cb-buy-reviews-link.liquid'));
+  const anchors = link.match(/<a\b[\s\S]*?<\/a>/g) ?? [];
+  assert.equal(anchors.length, 2);
+  for (const anchor of anchors) {
+    assert.match(anchor, /href="#cb-product-reviews"/);
+    if (anchor.includes('cb-stars')) {
+      assert.match(anchor, /Sample reviews<\/a>/);
+    }
+  }
+});
+
+test('the sticky Add to cart bar is rendered hidden, wired by the script and behind the open cart', () => {
+  const section = read(join(ROOT, 'sections', 'cb-product.liquid'));
+  assert.match(section, /render 'cb-sticky-atc'/);
+  assert.match(section, /render 'cb-buy-trust'/);
+  const bar = read(join(ROOT, 'snippets', 'cb-sticky-atc.liquid'));
+  assert.match(bar, /data-cb-sticky-atc hidden>/);
+  const source = read(join(ROOT, 'src', 'product-page.ts'));
+  const bundle = read(join(ROOT, 'assets', 'cb-app.js'));
+  for (const hook of ['data-cb-sticky-atc', 'data-cb-sticky-price', 'data-cb-sticky-label', 'data-cb-sticky-add']) {
+    assert.ok(bar.includes(hook), `the bar does not render ${hook}`);
+    assert.ok(source.includes(`[${hook}]`), `src/product-page.ts never reads ${hook}`);
+    assert.ok(bundle.includes(`[${hook}]`), `assets/cb-app.js never reads ${hook}`);
+  }
+  // Keep the sticky bar below the header (20) and cart drawer (30), and remove
+  // it while the cart drawer is open so it cannot steal focus or flash on close.
+  const css = read(join(ROOT, 'assets', 'cb-storefront.css'));
+  assert.match(css, /\.cb-sticky-atc \{[\s\S]*?z-index: 18;/);
+  assert.match(css, /\.cb-drawer-open \.cb-sticky-atc \{\s*display: none;/);
+  assert.match(source, /addButtonAbove && currentStock\.available/);
+  assert.match(source, /BLADE_STYLE_LABELS\.spray/);
+});

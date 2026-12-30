@@ -119,8 +119,9 @@
               <span class="cb-price-row__now" data-cb-price>{% if is_product_page %}{{ product.price | money }}{% endif %}</span>
               <s class="cb-price-row__was" data-cb-compare hidden></s>
               <span class="cb-save-pill" data-cb-save hidden></span>
+              {% render 'cb-buy-reviews-link', blocks: section.blocks, show_sample_reviews: section.settings.show_sample_reviews %}
             </p>
-            <p class="cb-price-row__note">Free delivery and GST included · Same-day AU dispatch · 12-month warranty</p>
+            <p class="cb-price-row__note"><span class="cb-price-row__stock" data-cb-in-stock{% if is_product_page and product.available == false %} hidden{% endif %}>In Stock · </span>Free Express AU Shipping · GST included</p>
 
             <form class="cb-buy" action="{{ routes.cart_add_url }}" method="post" data-cb-form>
             <input type="hidden" name="form_type" value="product">
@@ -167,6 +168,7 @@
             </div>
             <p class="cb-buy__status cb-note" data-cb-status hidden></p>
           </form>
+          {% render 'cb-buy-trust' %}
 
           <div class="cb-oos-panel" data-cb-oos-panel hidden>
             <p class="cb-oos-panel__note" data-cb-oos-note></p>
@@ -261,9 +263,7 @@
     </div>
 
     {% render 'cb-product-why' %}
-    {%- if section.blocks.size > 0 -%}
-      {% render 'cb-product-reviews', blocks: section.blocks %}
-    {%- endif -%}
+    {% render 'cb-product-reviews', blocks: section.blocks, show_sample_reviews: section.settings.show_sample_reviews %}
     {% render 'cb-product-faq', vehicle_name: vehicle_name %}
 
     <div class="cb-band" data-cb-related-band>
@@ -272,6 +272,7 @@
         <ul class="cb-related" data-cb-related role="list" hidden></ul>
       </div>
     </div>
+    {% render 'cb-sticky-atc' %}
   </section>
 </div>
 
@@ -282,16 +283,16 @@
   "name": "Car kit product",
   "tag": "div",
   "class": "cb-product-section",
-  "settings": [],
-  "blocks": [
+  "settings": [
     {
-      "type": "@app"
+      "type": "checkbox",
+      "id": "show_sample_reviews",
+      "label": "Show sample review layout until review app connects",
+      "info": "Automatically hides once you add a Judge.me or Loox app block.",
+      "default": true
     }
   ],
-  "presets": [
-    {
-      "name": "Car kit product"
-    }
-  ]
+  "blocks": [{ "type": "@app" }],
+  "presets": [{ "name": "Car kit product" }]
 }
 {% endschema %}

@@ -139,6 +139,9 @@ a scaffold that is not on the page.
 | `[data-cb-car-preview-host]` | `sections/cb-product.liquid` | the car page, hidden until `?car=` resolves |
 | `[data-cb-product]`, `[data-cb-kit-title]`, `[data-cb-vehicle-card-title]` | `sections/cb-product.liquid`, `src/product-page.ts` | the page a car opens, its H1 and its vehicle card |
 | `[data-cb-kit-select]`, `[data-cb-kit-key]`, `[data-cb-add]`, `[data-cb-status]` | `sections/cb-product.liquid`, `src/product-page.ts` | the kit chooser, Add to cart and the message it prints |
+| `[data-cb-sticky-atc]`, `[data-cb-sticky-price]`, `[data-cb-sticky-label]`, `[data-cb-sticky-add]` | `snippets/cb-sticky-atc.liquid`, `src/product-page.ts` | the phone Add to cart bar, shown only once `[data-cb-add]` is above the screen and hidden behind the open cart |
+| `[data-cb-in-stock]` | `sections/cb-product.liquid`, `src/product-page.ts` | the In Stock words beside the price, hidden when the chosen kit is out of stock |
+| `[data-cb-product-reviews]` | `snippets/cb-product-reviews.liquid` | the car page reviews band, app reviews or the labelled sample layout |
 | `[data-cb-diagram-row="driver\|passenger\|rear"]` | `snippets/cb-car-preview-stage.liquid` | the blade drawing; the rear row must be hidden on a front-only car |
 | `[data-cb-video-open]`, `[data-cb-fitting-steps]` | `snippets/cb-car-preview-stage.liquid`, `src/product-page.ts` | the Installation Video tile and the fitting steps the modal fills |
 | `[data-cb-video-modal]`, `[data-cb-video-close]` | `snippets/cb-car-video-modal.liquid`, `src/product-page.ts` | the fitting guide dialog and its close button |
