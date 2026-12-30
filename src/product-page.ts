@@ -23,7 +23,7 @@ import { postCartAdd } from './cart-api.ts';
 import { createCarThumb, readCarImagesKey, vehicleImageUrl } from './car-images.ts';
 import { data, make, money, onClick, qs, qsa, show } from './dom.ts';
 import { kitHandle } from './fitment.ts';
-import { buildKitView, kitPillText, parseBladeStyle, pickSlipStyleLine } from './kit.ts';
+import { BLADE_STYLE_LABELS, buildKitView, kitPillText, parseBladeStyle, pickSlipStyleLine } from './kit.ts';
 import { checkKitStock, outOfStockMessage, readStockConfig } from './stock.ts';
 import type { BladeStyle, KitKey, KitLine, KitPosition, KitPrice, KitView } from './kit.ts';
 import type { Blade3dController } from './blade-3d.ts';
@@ -1186,8 +1186,12 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
   const stickyLabel = qs<HTMLElement>('[data-cb-sticky-label]', root);
   const stickyAdd = qs<HTMLButtonElement>('[data-cb-sticky-add]', root);
   let currentStock: KitStockResult = { available: true };
+  let addButtonAbove = false;
   let adding = false;
   let cartRejectedKey: KitKey | null = null;
+  const syncStickyBar = (): void => {
+    show(stickyBar, addButtonAbove && currentStock.available);
+  };
   const linesForKit = (key: KitKey): readonly KitLine[] => {
     if (key === 'front') {
       return view.lines.filter((line) => line.role === 'front');
@@ -1246,6 +1250,7 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       }
       stickyAdd.textContent = out ? 'Out of stock' : 'Add to cart';
     }
+    syncStickyBar();
   };
   const showPrice = (): void => {
     const key = selectedKey();
@@ -1257,7 +1262,11 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       stickyPrice.textContent = money(amount);
     }
     if (stickyLabel !== null) {
-      stickyLabel.textContent = `${KIT_CHOOSER_LABELS[key]} · Free AU shipping`;
+      const kitText =
+        bladeStyle === 'spray'
+          ? `${BLADE_STYLE_LABELS.spray} · ${KIT_CHOOSER_LABELS[key]}`
+          : KIT_CHOOSER_LABELS[key];
+      stickyLabel.textContent = `${kitText} · Free AU shipping`;
     }
     const variant = kitVariantFor(payload.variants, key, bladeStyle);
     const was = variant?.compareAt ?? 0;
@@ -1425,7 +1434,8 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       (entries) => {
         const entry = entries.at(-1);
         if (entry !== undefined) {
-          show(stickyBar, !entry.isIntersecting && entry.boundingClientRect.bottom < 0);
+          addButtonAbove = !entry.isIntersecting && entry.boundingClientRect.bottom < 0;
+          syncStickyBar();
         }
       },
       { rootMargin: '0px 0px 100000px 0px' },

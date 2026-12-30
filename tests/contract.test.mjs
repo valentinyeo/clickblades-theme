@@ -290,7 +290,11 @@ test('the sticky Add to cart bar is rendered hidden, wired by the script and beh
     assert.ok(source.includes(`[${hook}]`), `src/product-page.ts never reads ${hook}`);
     assert.ok(bundle.includes(`[${hook}]`), `assets/cb-app.js never reads ${hook}`);
   }
-  // The bar sits above the drawer's layer, so the open cart has to remove it.
+  // Keep the sticky bar below the header (20) and cart drawer (30), and remove
+  // it while the cart drawer is open so it cannot steal focus or flash on close.
   const css = read(join(ROOT, 'assets', 'cb-storefront.css'));
+  assert.match(css, /\.cb-sticky-atc \{[\s\S]*?z-index: 18;/);
   assert.match(css, /\.cb-drawer-open \.cb-sticky-atc \{\s*display: none;/);
+  assert.match(source, /addButtonAbove && currentStock\.available/);
+  assert.match(source, /BLADE_STYLE_LABELS\.spray/);
 });
