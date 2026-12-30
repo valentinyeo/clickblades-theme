@@ -298,3 +298,21 @@ test('the sticky Add to cart bar is rendered hidden, wired by the script and beh
   assert.match(source, /addButtonAbove && currentStock\.available/);
   assert.match(source, /BLADE_STYLE_LABELS\.spray/);
 });
+
+test('storefront markup and templates never copy competitor brand names or slogans', () => {
+  const banned = [
+    /\bwipertech\b/i,
+    /put it off for so long/i,
+    /eliminate streaks,\s*smears,\s*and chatter/i,
+    /see the road clearly in torrential rain/i,
+  ];
+  const targets = [
+    ...LIQUID,
+    ...filesIn('templates', '.json').map((file) => ({ path: file, text: read(file) })),
+  ];
+  for (const { path, text } of targets) {
+    for (const pattern of banned) {
+      assert.doesNotMatch(text, pattern, `${path} reuses competitor brand or copy (${pattern})`);
+    }
+  }
+});
