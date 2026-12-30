@@ -26,7 +26,7 @@ can never disagree.
   `src/header-search.ts`, capped at 8 rows, navigating to the live car page.
 - Live search on the Shop by Make page: `[data-cb-search]` with suggestions in
   `[data-cb-suggestions]`. The home hero carries no search box of its own.
-- Phone first screen: no eyebrow, lede or proof list, one headline, one proof line, the
+- Phone first screen: no eyebrow, lede or proof list, one original Click Blades headline, one proof line, the
   three dropdowns with their labels visually hidden, `Find My Blades`, then the
   guarantee line, all over the `.cb-hero__bg` photo with `[data-cb-trust-strip]` under
   the hero. Make, model, year and the button all end above 660px on 390x844.
