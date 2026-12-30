@@ -133,8 +133,8 @@ canvas {
    --------------------------------------------------------------------------- */
 
 .cb-announce {
-  background: var(--cb-blue);
-  color: var(--cb-surface);
+  background: var(--cb-navy-deep);
+  color: var(--cb-on-dark);
   font-size: var(--cb-text-xs);
   letter-spacing: 0.02em;
   line-height: 1.5;
@@ -167,7 +167,7 @@ canvas {
 
 .cb-announce__item + .cb-announce__item {
   padding-left: var(--cb-space-3);
-  border-left: 1px solid var(--cb-blue-dark);
+  border-left: 1px solid var(--cb-on-dark-border);
 }
 
 @media (max-width: 639px) {
@@ -195,45 +195,22 @@ canvas {
 .cb-header__brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--cb-space-2);
   text-decoration: none;
-  color: var(--cb-blue);
 }
 
-.cb-header__mark {
-  width: 34px;
-  height: 34px;
+.cb-header__logo {
   display: block;
+  height: 30px;
+  width: auto;
+  max-width: 148px;
+  object-fit: contain;
 }
 
-.cb-wordmark {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.24em;
-  font-size: var(--cb-text-lg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
-.cb-wordmark__first {
-  color: var(--cb-blue);
-}
-
-.cb-wordmark__last {
-  color: var(--cb-blue);
-  position: relative;
-}
-
-.cb-wordmark__last::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -3px;
-  height: 3px;
-  border-radius: var(--cb-radius-pill);
-  background: var(--cb-yellow);
+@media (min-width: 750px) {
+  .cb-header__logo {
+    height: 36px;
+    max-width: 180px;
+  }
 }
 
 .cb-header__desktop {
@@ -595,13 +572,43 @@ canvas {
    Hero and finder
    --------------------------------------------------------------------------- */
 
+/* Back to front: navy fallback, photo, scrim, then the copy and the picker. */
 .cb-hero {
-  background: var(--cb-surface);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--cb-navy);
+  color: var(--cb-on-dark);
   padding: var(--cb-space-8) 0 var(--cb-space-7);
-  border-bottom: 1px solid var(--cb-border);
+}
+
+.cb-hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cb-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cb-hero-scrim-mobile);
+}
+
+/* The two-column layout starts at 1025px, and so does its left-to-right scrim. */
+@media (min-width: 1025px) {
+  .cb-hero::before {
+    background: var(--cb-hero-scrim-floor), var(--cb-hero-scrim-desktop);
+  }
 }
 
 .cb-hero__inner {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
   gap: var(--cb-space-7);
@@ -618,7 +625,7 @@ canvas {
 
 .cb-hero__lede {
   margin: 0 0 var(--cb-space-5);
-  color: var(--cb-muted);
+  color: var(--cb-on-dark-muted);
   font-size: var(--cb-text-lg);
   max-width: 52ch;
 }
@@ -626,7 +633,6 @@ canvas {
 .cb-hero__proof {
   display: grid;
   gap: var(--cb-space-2);
-  color: var(--cb-ink);
   font-size: var(--cb-text-sm);
   font-weight: 500;
 }
@@ -638,7 +644,7 @@ canvas {
 }
 
 .cb-hero__proof .cb-icon {
-  color: var(--cb-blue);
+  color: var(--cb-yellow);
 }
 
 /* The one proof line a phone shows in place of the lede and the list. */
@@ -650,7 +656,7 @@ canvas {
   display: inline-flex;
   align-items: center;
   gap: var(--cb-space-1);
-  color: var(--cb-blue);
+  color: var(--cb-on-dark);
   font-weight: 600;
   text-decoration: none;
 }
@@ -658,6 +664,13 @@ canvas {
 .cb-hero__how .cb-icon {
   width: 16px;
   height: 16px;
+  color: var(--cb-yellow);
+}
+
+/* The brand-blue focus ring disappears on navy. */
+.cb-hero__how:focus-visible,
+.cb-chip:focus-visible {
+  outline-color: var(--cb-on-dark);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -667,7 +680,7 @@ canvas {
 }
 
 .cb-hero__count {
-  color: var(--cb-ink);
+  color: var(--cb-on-dark-muted);
   font-weight: 500;
 }
 
@@ -685,7 +698,6 @@ canvas {
   justify-content: center;
   gap: var(--cb-space-2);
   margin: 0;
-  color: var(--cb-ink);
   font-size: var(--cb-text-sm);
   font-weight: 600;
   text-align: center;
@@ -694,27 +706,23 @@ canvas {
 .cb-hero__guarantee .cb-icon {
   width: 22px;
   height: 22px;
-  color: var(--cb-blue);
+  color: var(--cb-yellow);
 }
 
 .cb-hero__pick .cb-finder__chips {
   margin-top: 0;
 }
 
-/* Hero dropdowns: 48px tall with the step name inside, no label above.
-   The make box carries the brand outline because it is the first tap. */
+/* Hero dropdowns: one soft fill, the step name inside, no label above. */
 .cb-finder-card--hero .cb-field select {
-  height: 48px;
+  height: 46px;
   padding: 0 var(--cb-space-4);
   background-color: var(--cb-surface-alt);
   font-weight: 500;
 }
 
-.cb-finder-card--hero .cb-field select[data-cb-make] {
-  border: 2px solid var(--cb-blue);
-  background-color: var(--cb-surface);
-  color: var(--cb-blue);
-  font-weight: 600;
+.cb-finder-card--hero .cb-field select:focus {
+  border-color: var(--cb-blue);
 }
 
 .cb-finder-card--hero .cb-finder__submit {
@@ -728,6 +736,12 @@ canvas {
   box-shadow: var(--cb-shadow-lg);
   padding: var(--cb-space-5);
   scroll-margin-top: var(--cb-space-7);
+}
+
+/* The white card floats on the photo and keeps dark ink inside the white-text hero. */
+.cb-finder-card--hero {
+  color: var(--cb-ink);
+  box-shadow: var(--cb-shadow-hero-card);
 }
 
 .cb-finder-card--wide {
@@ -813,7 +827,7 @@ canvas {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--cb-muted);
+  color: var(--cb-on-dark-muted);
 }
 
 .cb-finder__chips ul {
@@ -824,20 +838,59 @@ canvas {
 
 .cb-chip {
   padding: var(--cb-space-1) var(--cb-space-3);
-  border: 1px solid var(--cb-border);
+  border: 1px solid var(--cb-on-dark-border);
   border-radius: var(--cb-radius-pill);
-  background: var(--cb-surface-alt);
+  background: var(--cb-on-dark-surface);
   font-family: inherit;
   font-size: var(--cb-text-xs);
   font-weight: 500;
-  color: var(--cb-blue);
+  color: var(--cb-on-dark);
   cursor: pointer;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .cb-chip:hover {
-    border-color: var(--cb-blue);
-    background: var(--cb-blue-soft);
+    border-color: var(--cb-on-dark);
+    background: var(--cb-on-dark);
+    color: var(--cb-navy);
+  }
+}
+
+/* Trust strip under the hero: two by two on a phone, one row from 768px. */
+.cb-trust-strip {
+  background: var(--cb-navy-deep);
+  color: var(--cb-on-dark);
+  padding: var(--cb-space-4) 0;
+}
+
+.cb-trust-strip__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cb-space-3);
+}
+
+.cb-trust-strip__item {
+  display: flex;
+  align-items: center;
+  gap: var(--cb-space-2);
+  min-width: 0;
+  font-size: var(--cb-text-xs);
+  font-weight: 600;
+  line-height: var(--cb-leading-tight);
+}
+
+.cb-trust-strip__item .cb-icon {
+  color: var(--cb-yellow);
+}
+
+@media (min-width: 768px) {
+  .cb-trust-strip__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .cb-trust-strip__item {
+    justify-content: center;
+    font-size: var(--cb-text-sm);
   }
 }
 
@@ -3061,7 +3114,7 @@ html[data-cb-car-preview] .cb-faq-section {
     padding: 0 var(--cb-space-4);
   }
 
-  /* One row: menu on the left, the wordmark centred, search and cart right. */
+  /* One row: menu on the left, the logo centred, search and cart right. */
   .cb-header__inner {
     display: grid;
     grid-template-columns: minmax(44px, 1fr) auto minmax(max-content, 1fr);
@@ -3093,15 +3146,6 @@ html[data-cb-car-preview] .cb-faq-section {
     padding: 0 var(--cb-space-2);
   }
 
-  .cb-header__mark {
-    width: 26px;
-    height: 26px;
-  }
-
-  .cb-wordmark {
-    font-size: var(--cb-text-md);
-  }
-
   .cb-announce__list {
     gap: var(--cb-space-1) var(--cb-space-3);
     text-align: center;
@@ -3127,8 +3171,8 @@ html[data-cb-car-preview] .cb-faq-section {
   }
 
   .cb-hero__title {
-    font-size: var(--cb-text-xl);
-    line-height: 1.15;
+    font-size: 1.55rem;
+    line-height: 1.12;
     letter-spacing: -0.02em;
   }
 
@@ -3192,16 +3236,6 @@ html[data-cb-car-preview] .cb-faq-section {
   /* The open menu lines up with the brand on the 1rem phone container edge. */
   .cb-header__mobile-panel {
     padding: var(--cb-space-4);
-  }
-}
-
-/*
- * 375-390px phones: dropping the mark beside the wordmark leaves room for
- * two- and three-digit cart counts beside search without clipping the row.
- */
-@media (max-width: 390px) {
-  .cb-header__mark {
-    display: none;
   }
 }
 

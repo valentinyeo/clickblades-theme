@@ -1,5 +1,6 @@
 {%- comment -%}
-  Homepage hero and vehicle finder.
+  Homepage hero and vehicle finder over a wet-windscreen photo, with the
+  four-point trust strip under it.
   On a phone the hero is one short headline, one proof line and the white
   picker card, so make, model, year and Find My Blades all sit above the fold.
   The lede, the proof list and the card title come back beside the card on a
@@ -10,6 +11,16 @@
   dropdowns without pushing the button down.
 {%- endcomment -%}
 <section class="cb-hero" id="find-your-car">
+  <img
+    class="cb-hero__bg"
+    src="{% if section.settings.hero_image != blank %}{{ section.settings.hero_image | image_url: width: 1600 }}{% else %}{{ 'cb-hero-bg.jpg' | asset_url }}{% endif %}"
+    alt=""
+    aria-hidden="true"
+    width="1440"
+    height="810"
+    fetchpriority="high"
+    decoding="async"
+  >
   <div class="cb-container cb-hero__inner">
     <div class="cb-hero__copy">
       <h1 class="cb-hero__title">{{ section.settings.heading }}</h1>
@@ -74,6 +85,17 @@
   </div>
 </section>
 
+<section class="cb-trust-strip" aria-label="Click Blades guarantees" data-cb-trust-strip>
+  <div class="cb-container">
+    <ul class="cb-trust-strip__list" role="list">
+      <li class="cb-trust-strip__item">{% render 'cb-icon', name: 'truck' %}<span>Free Express AU Delivery</span></li>
+      <li class="cb-trust-strip__item">{% render 'cb-icon', name: 'check' %}<span>2,505 Australian Cars</span></li>
+      <li class="cb-trust-strip__item">{% render 'cb-icon', name: 'clock' %}<span>2-Minute Click Install</span></li>
+      <li class="cb-trust-strip__item">{% render 'cb-icon', name: 'shield' %}<span>12-Month Warranty</span></li>
+    </ul>
+  </div>
+</section>
+
 {% schema %}
 {
   "name": "Hero and finder",
@@ -84,13 +106,19 @@
       "type": "text",
       "id": "heading",
       "label": "Heading",
-      "default": "Exact-Fit Wiper Blades for Australian Cars"
+      "default": "I can't believe I put it off for so long"
     },
     {
       "type": "textarea",
       "id": "lede",
       "label": "Lede",
-      "default": "Frameless beam blades built for UV, dust and storm rain. Pick your car and we send the exact blades and adaptor, delivered free in Australia."
+      "default": "Exact-fit frameless wiper blades for 2,505 Australian cars. Delivered free from Australia."
+    },
+    {
+      "type": "image_picker",
+      "id": "hero_image",
+      "label": "Hero background photo (optional)",
+      "info": "Replaces the built-in wet-windscreen Click Blades hero photo."
     }
   ],
   "presets": [

@@ -12,7 +12,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
@@ -496,7 +496,7 @@ test('no auto-fit grid asks for a column wider than 200px without a phone guard'
   assert.deepEqual(tooWide, [], 'wrap the track in min(Npx, 100%) so a 320px screen fits');
 });
 
-test('the phone header keeps menu, wordmark, search and 99-item cart on one row', () => {
+test('the phone header keeps menu, logo, search and 99-item cart on one row', () => {
   const block = /@media \(max-width: 749px\) \{([\s\S]*?)\n\}/.exec(CSS);
   assert.ok(block !== null, 'there is no phone breakpoint');
   assert.match(block[1], /\.cb-container \{\s*padding: 0 var\(--cb-space-4\);/);
@@ -506,7 +506,33 @@ test('the phone header keeps menu, wordmark, search and 99-item cart on one row'
   );
   assert.match(block[1], /\.cb-header__inner \{[^}]*gap: var\(--cb-space-2\);/);
   assert.match(block[1], /\.cb-announce__list \{[^}]*gap: var\(--cb-space-1\) var\(--cb-space-3\);/);
-  assert.match(CSS, /@media \(max-width: 390px\) \{\s*\.cb-header__mark \{\s*display: none;/);
+});
+
+test('the header shows the real logo and a merchant can replace it', () => {
+  const logo = /<img\s[^>]*class="cb-header__logo"[\s\S]*?\n\s*>/.exec(HEADER)?.[0];
+  assert.ok(logo !== undefined, 'the header has no logo image');
+  assert.match(logo, /'cb-logo\.png' \| asset_url/);
+  assert.match(logo, /section\.settings\.logo_image \| image_url/);
+  assert.match(logo, /alt="\{\{ shop\.name/);
+  assert.ok(existsSync(`${ROOT}assets/cb-logo.png`), 'the logo file is not in assets');
+  assert.match(CSS, /\.cb-header__logo \{[^}]*height: 30px;[^}]*max-width: 148px;/);
+});
+
+test('the hero photo sits behind a scrim, with the trust strip under the hero', () => {
+  const photo = /<img\s[^>]*class="cb-hero__bg"[\s\S]*?\n\s*>/.exec(HERO)?.[0];
+  assert.ok(photo !== undefined, 'the hero has no background photo');
+  assert.match(photo, /'cb-hero-bg\.jpg' \| asset_url/);
+  assert.match(photo, /section\.settings\.hero_image \| image_url/);
+  assert.ok(existsSync(`${ROOT}assets/cb-hero-bg.jpg`), 'the hero photo is not in assets');
+  assert.match(CSS, /\.cb-hero__bg \{[^}]*z-index: -2;/);
+  assert.match(CSS, /\.cb-hero::before \{[^}]*z-index: -1;[^}]*var\(--cb-hero-scrim-mobile\)/);
+
+  const strip = HERO.slice(HERO.indexOf('data-cb-trust-strip'), HERO.indexOf('{% schema %}'));
+  assert.ok(HERO.indexOf('data-cb-trust-strip') > HERO.indexOf('</section>'), 'the strip sits below the hero');
+  for (const pillar of ['Free Express AU Delivery', '2,505 Australian Cars', '2-Minute Click Install', '12-Month Warranty']) {
+    assert.ok(strip.includes(pillar), pillar);
+  }
+  assert.match(CSS, /\.cb-trust-strip__list \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
 });
 
 test('the announcement bar stays one line and a phone drops the third item', () => {

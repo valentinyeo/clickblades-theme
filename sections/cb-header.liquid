@@ -1,6 +1,6 @@
 {%- comment -%}
   Click Blades header: a one-line announcement bar, then one row with the menu
-  on the left, the wordmark in the middle and the search icon plus the cart
+  on the left, the brand logo in the middle and the search icon plus the cart
   pill on the right. The search icon opens the car search row under the
   header; it starts hidden in the markup so the page never shifts. The row and
   its dropdown are hydrated from assets/cb-fitment-index.json by
@@ -30,15 +30,15 @@
     </details>
 
     <a class="cb-header__brand" href="{{ routes.root_url }}" aria-label="{{ shop.name | escape }} home">
-      <svg class="cb-header__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-        <path d="M5.5 25.5c5.5-13.5 23.5-13.5 29 0" fill="none" stroke="var(--cb-blue)" stroke-width="3.4" stroke-linecap="round"/>
-        <path d="M5.5 31.6h29" fill="none" stroke="var(--cb-yellow-bottom)" stroke-width="3.4" stroke-linecap="round"/>
-        <path d="M12.5 20.6c2.4-5.6 12.6-5.6 15 0" fill="none" stroke="var(--cb-blue-focus)" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
-      </svg>
-      <span class="cb-wordmark">
-        <span class="cb-wordmark__first">{{ section.settings.brand_first | default: 'Click' }}</span>
-        <span class="cb-wordmark__last">{{ section.settings.brand_last | default: 'Blades' }}</span>
-      </span>
+      <img
+        class="cb-header__logo"
+        src="{% if section.settings.logo_image != blank %}{{ section.settings.logo_image | image_url: width: 400 }}{% else %}{{ 'cb-logo.png' | asset_url }}{% endif %}"
+        alt="{{ shop.name | default: 'Click Blades' | escape }}"
+        width="617"
+        height="172"
+        loading="eager"
+        decoding="async"
+      >
     </a>
 
     <nav class="cb-header__desktop" aria-label="Main">
@@ -105,16 +105,10 @@
       "info": "Leave on main-menu to use the Click Blades navigation."
     },
     {
-      "type": "text",
-      "id": "brand_first",
-      "label": "Wordmark first word",
-      "default": "Click"
-    },
-    {
-      "type": "text",
-      "id": "brand_last",
-      "label": "Wordmark second word",
-      "default": "Blades"
+      "type": "image_picker",
+      "id": "logo_image",
+      "label": "Brand logo (optional)",
+      "info": "Overrides the built-in CLICK blades transparent logo."
     }
   ]
 }
