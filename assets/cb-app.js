@@ -3106,8 +3106,12 @@
     const stickyLabel = qs("[data-cb-sticky-label]", root);
     const stickyAdd = qs("[data-cb-sticky-add]", root);
     let currentStock = { available: true };
+    let addButtonAbove = false;
     let adding = false;
     let cartRejectedKey = null;
+    const syncStickyBar = () => {
+      show(stickyBar, addButtonAbove && currentStock.available);
+    };
     const linesForKit = (key) => {
       if (key === "front") {
         return view.lines.filter((line) => line.role === "front");
@@ -3159,6 +3163,7 @@
         }
         stickyAdd.textContent = out ? "Out of stock" : "Add to cart";
       }
+      syncStickyBar();
     };
     const showPrice = () => {
       const key = selectedKey();
@@ -3170,7 +3175,8 @@
         stickyPrice.textContent = money(amount);
       }
       if (stickyLabel !== null) {
-        stickyLabel.textContent = `${KIT_CHOOSER_LABELS[key]} \xB7 Free AU shipping`;
+        const kitText = bladeStyle === "spray" ? `${BLADE_STYLE_LABELS.spray} \xB7 ${KIT_CHOOSER_LABELS[key]}` : KIT_CHOOSER_LABELS[key];
+        stickyLabel.textContent = `${kitText} \xB7 Free AU shipping`;
       }
       const variant = kitVariantFor(payload.variants, key, bladeStyle);
       const was = variant?.compareAt ?? 0;
@@ -3317,7 +3323,8 @@
         (entries) => {
           const entry = entries.at(-1);
           if (entry !== void 0) {
-            show(stickyBar, !entry.isIntersecting && entry.boundingClientRect.bottom < 0);
+            addButtonAbove = !entry.isIntersecting && entry.boundingClientRect.bottom < 0;
+            syncStickyBar();
           }
         },
         { rootMargin: "0px 0px 100000px 0px" }
