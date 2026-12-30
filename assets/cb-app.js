@@ -3265,8 +3265,9 @@
       isPageVehicle: payload.fitmentId === vehicle.id || payload.handle === kitHandle(vehicle),
       selectedVariantId: selectedVariantId()
     });
-    const reveal = (reason) => {
-      if (stickyBar !== null && stickyBar.getClientRects().length > 0) {
+    const isStickyVisible = () => stickyBar !== null && stickyBar.getClientRects().length > 0;
+    const reveal = (reason, wasStickyVisible = isStickyVisible()) => {
+      if (wasStickyVisible) {
         reason?.scrollIntoView({ block: "center" });
       }
     };
@@ -3306,9 +3307,10 @@
       }).catch((error) => {
         adding = false;
         if (error instanceof CartError && error.status === 422) {
+          const fromSticky = isStickyVisible();
           cartRejectedKey = key;
           refreshStock();
-          reveal(oosPanel);
+          reveal(oosPanel, fromSticky);
           return;
         }
         refreshStock();

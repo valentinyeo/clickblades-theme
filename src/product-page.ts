@@ -1369,8 +1369,9 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
 
   // The buy box is off screen while the sticky bar shows, so an add refused from
   // the bar scrolls back to the reason instead of looking like a dead button.
-  const reveal = (reason: HTMLElement | null): void => {
-    if (stickyBar !== null && stickyBar.getClientRects().length > 0) {
+  const isStickyVisible = (): boolean => stickyBar !== null && stickyBar.getClientRects().length > 0;
+  const reveal = (reason: HTMLElement | null, wasStickyVisible = isStickyVisible()): void => {
+    if (wasStickyVisible) {
       reason?.scrollIntoView({ block: 'center' });
     }
   };
@@ -1413,9 +1414,10 @@ export function mountProductPage(index: FitmentIndex, deps: ProductDeps): void {
       .catch((error: unknown) => {
         adding = false;
         if (error instanceof CartError && error.status === 422) {
+          const fromSticky = isStickyVisible();
           cartRejectedKey = key;
           refreshStock();
-          reveal(oosPanel);
+          reveal(oosPanel, fromSticky);
           return;
         }
         refreshStock();
