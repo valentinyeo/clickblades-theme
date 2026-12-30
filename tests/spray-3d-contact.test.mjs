@@ -581,8 +581,14 @@ test('the product section carries the confirmed clip photo map and adaptor photo
     ['Clip B2', 'cb-clip-3.jpg'],
     ['Clip B3', 'cb-clip-4.jpg'],
     ['Clip B4', 'cb-clip-5.jpg'],
+    ['Clip B5', 'cb-clip-6.jpg'],
     ['Clip B7', 'cb-clip-7.jpg'],
+    ['Clip B8', 'cb-clip-8.jpg'],
     ['Clip B9', 'cb-clip-9.jpg'],
+    ['Clip B12', 'cb-clip-10.jpg'],
+    ['Clip C', 'cb-clip-11.jpg'],
+    ['Clip E', 'cb-clip-12.jpg'],
+    ['Clip H', 'cb-clip-13.jpg'],
   ]) {
     const entry = `"${label}": "{{ '${file}' | asset_url }}"`;
     assert.ok(body.includes(entry), `clip photo mapping for ${label} is missing`);
