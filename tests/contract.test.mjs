@@ -211,3 +211,26 @@ test('sample reviews are labelled as samples and give way to a review app', () =
     assert.match(card, />Sample</, 'a sample card reads as a real customer review');
   }
 });
+
+test('editorial split styles stay scoped under .cb-editorial and never touch delivery safety', () => {
+  const css = read(join(ROOT, 'assets', 'cb-storefront.css'));
+  const start = css.indexOf('/* Homepage editorial photo splits */');
+  assert.ok(start >= 0, 'editorial split styles are missing');
+  const end = css.indexOf('/* Rain wiper before/after slider', start);
+  assert.ok(end > start, 'editorial split section is not closed');
+  const editorial = css.slice(start, end);
+  for (const match of editorial.matchAll(/([^{}]+)\{/g)) {
+    const selectors = match[1]
+      .split(',')
+      .map((selector) => selector.trim())
+      .filter(Boolean);
+    for (const selector of selectors) {
+      if (selector.startsWith('/*') || selector.startsWith('@')) continue;
+      assert.match(
+        selector,
+        /^\.cb-editorial\b|^\.cb-editorial-stack\b/,
+        `unscoped editorial selector: ${selector}`,
+      );
+    }
+  }
+});
