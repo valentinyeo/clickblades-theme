@@ -8,7 +8,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -156,4 +156,81 @@ test('every vehicle count the shop shows is the count the index actually holds',
   const expected = EXPECTED.vehicles.toLocaleString('en-AU');
   const wrong = claims.filter((claim) => claim.number !== expected);
   assert.deepEqual(wrong, [], `a section claims a vehicle count other than ${expected}`);
+});
+
+function schemaOf(name) {
+  const text = read(join(ROOT, 'sections', name));
+  const match = /\{%\s*schema\s*%\}([\s\S]*?)\{%\s*endschema\s*%\}/.exec(text);
+  assert.ok(match !== null, `sections/${name} has no schema block`);
+  return JSON.parse(match[1]);
+}
+
+test('the home story ships three real photos, each replaceable in the Theme Editor', () => {
+  const section = read(join(ROOT, 'sections', 'cb-au-conditions.liquid'));
+  for (const photo of ['cb-story-rain.jpg', 'cb-story-blades.jpg', 'cb-story-kit.jpg']) {
+    assert.ok(section.includes(`'${photo}' | asset_url`), `${photo} is not served through asset_url`);
+    assert.ok(statSync(join(ROOT, 'assets', photo)).size > 0, `assets/${photo} is empty`);
+  }
+  const settings = schemaOf('cb-au-conditions.liquid').settings;
+  for (const id of ['photo_1', 'photo_2', 'photo_3']) {
+    assert.equal(settings.find((setting) => setting.id === id)?.type, 'image_picker', id);
+    assert.ok(section.includes(`section.settings.${id} | image_url`), `${id} is never drawn`);
+  }
+});
+
+test('the rain slider is a labelled range input that the storefront script mounts', () => {
+  const section = read(join(ROOT, 'sections', 'cb-au-conditions.liquid'));
+  assert.match(section, /data-cb-rain-slider/);
+  const range = /<input\b[^>]*data-cb-rain-range[^>]*>/.exec(section)?.[0] ?? '';
+  assert.match(range, /type="range"/);
+  assert.match(range, /min="10" max="90" value="54"/);
+  assert.match(range, /aria-label="[^"]+"/);
+
+  const entry = read(join(ROOT, 'src', 'index.ts'));
+  assert.match(entry, /import \{ mountRainSlider \} from '\.\/rain-slider\.ts';/);
+  assert.match(entry, /^\s*mountRainSlider\(\);/m);
+  const bundle = read(join(ROOT, 'assets', 'cb-app.js'));
+  assert.ok(bundle.includes('--cb-wipe-pos'), 'the bundle does not move the wipe');
+});
+
+test('sample reviews are labelled as samples and give way to a review app', () => {
+  const section = read(join(ROOT, 'sections', 'cb-reviews.liquid'));
+  const setting = schemaOf('cb-reviews.liquid').settings.find((entry) => entry.id === 'show_sample_reviews');
+  assert.equal(setting?.type, 'checkbox');
+  assert.equal(setting?.default, true);
+
+  const appAt = section.indexOf('{%- if section.blocks.size > 0 -%}');
+  const sampleAt = section.indexOf('{%- elsif section.settings.show_sample_reviews -%}');
+  assert.ok(appAt >= 0 && sampleAt > appAt, 'app reviews must win over the sample layout');
+  const sample = section.slice(sampleAt, section.indexOf('{%- endif -%}', sampleAt));
+  assert.match(sample, /data-cb-home-reviews/);
+  assert.match(sample, /Sample review layout/);
+  const cards = sample.split('<article').slice(1);
+  assert.equal(cards.length, 3);
+  for (const card of cards) {
+    assert.match(card, />Sample</, 'a sample card reads as a real customer review');
+  }
+});
+
+test('editorial split styles stay scoped under .cb-editorial and never touch delivery safety', () => {
+  const css = read(join(ROOT, 'assets', 'cb-storefront.css'));
+  const start = css.indexOf('/* Homepage editorial photo splits */');
+  assert.ok(start >= 0, 'editorial split styles are missing');
+  const end = css.indexOf('/* Rain wiper before/after slider', start);
+  assert.ok(end > start, 'editorial split section is not closed');
+  const editorial = css.slice(start, end);
+  for (const match of editorial.matchAll(/([^{}]+)\{/g)) {
+    const selectors = match[1]
+      .split(',')
+      .map((selector) => selector.trim())
+      .filter(Boolean);
+    for (const selector of selectors) {
+      if (selector.startsWith('/*') || selector.startsWith('@')) continue;
+      assert.match(
+        selector,
+        /^\.cb-editorial\b|^\.cb-editorial-stack\b/,
+        `unscoped editorial selector: ${selector}`,
+      );
+    }
+  }
 });
