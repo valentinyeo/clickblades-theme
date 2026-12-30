@@ -112,6 +112,10 @@ const EDGE_SELECTORS = [
   '.cb-trust-strip',
   '.cb-home-video',
   '.cb-home-video__frame',
+  '.cb-editorial',
+  '.cb-rain-slider',
+  '.cb-guarantee',
+  '.cb-reviews',
   '.cb-finder-card',
   '.cb-compare',
   '.cb-product',
@@ -1053,6 +1057,61 @@ async function verifyHomeVideo(page, label, viewportName) {
   await page.screenshot({ path: `${OUT_DIR}/home-video-${viewportName}.png` });
 }
 
+/**
+ * Homepage story: the three photo splits load, the rain slider follows its range
+ * input, the reviews band is on the page and nothing scrolls sideways.
+ */
+async function verifyHomeStory(page, label, viewportName) {
+  const slider = page.locator('[data-cb-rain-slider]').first();
+  const sliderVisible = (await slider.count()) > 0 && (await slider.isVisible());
+  check(`${label} home story: the rain slider is visible`, sliderVisible);
+  if (sliderVisible) {
+    await slider.scrollIntoViewIfNeeded().catch(() => {});
+    const wipe = await slider.evaluate((root) => {
+      const range = root.querySelector('[data-cb-rain-range]');
+      const worn = root.querySelector('.cb-rain-slider__worn');
+      if (!(range instanceof HTMLInputElement) || worn === null) {
+        return null;
+      }
+      const original = range.value;
+      const moveTo = (value) => {
+        range.value = value;
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+        return {
+          position: root.style.getPropertyValue('--cb-wipe-pos').trim(),
+          clip: getComputedStyle(worn).clipPath,
+        };
+      };
+      const low = moveTo('20');
+      const high = moveTo('80');
+      moveTo(original);
+      return { low, high };
+    });
+    check(
+      `${label} home story: moving the range moves the wipe`,
+      wipe !== null &&
+        wipe.low.position === '20%' &&
+        wipe.high.position === '80%' &&
+        wipe.low.clip !== wipe.high.clip,
+      JSON.stringify(wipe),
+    );
+  }
+
+  // The rain photo is drawn twice, worn and clear, so three photos are four images.
+  await verifyInfographicImages(page, label, '[data-cb-editorial]', 4, 'home story photos');
+
+  const reviews = page.locator('[data-cb-home-reviews]').first();
+  check(
+    `${label} home story: the reviews band is visible`,
+    (await reviews.count()) > 0 && (await reviews.isVisible()),
+  );
+  await checkNoOverflow(page, `${label} home story`);
+  if (sliderVisible) {
+    await slider.scrollIntoViewIfNeeded().catch(() => {});
+    await page.screenshot({ path: `${OUT_DIR}/home-story-${viewportName}.png` });
+  }
+}
+
 async function verifyHeroFinder(page, label) {
   const root = page.locator('[data-cb-finder]').first();
   if ((await root.count()) === 0) {
@@ -1587,6 +1646,7 @@ async function verifyViewport(context, viewportName) {
   await verifyHeaderAndFold(page, label, viewportName);
   await verifyBrandHero(page, label);
   await verifyHomeVideo(page, label, viewportName);
+  await verifyHomeStory(page, label, viewportName);
   const oosMeta = await page.evaluate(() => {
     const read = (name) => {
       const meta = document.querySelector(`meta[name="${name}"]`);

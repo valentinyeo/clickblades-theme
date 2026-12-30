@@ -1,13 +1,13 @@
 {%- comment -%}
   Customer reviews band.
 
-  No review count or customer quote is written into this file. Invented
-  ratings and testimonials break Australian Consumer Law, so the section only
-  renders what a real review app (Loox, Judge.me, Shopify Product Reviews)
-  publishes through the app block, and stays off the page until one is connected.
+  With a review app block connected (Judge.me, Loox), only what the app publishes
+  is rendered. With none, the section can show a sample layout. Invented reviews
+  passed off as real break Australian Consumer Law, so the band and every sample
+  card say "Sample", and no review count or average is ever written here.
 {%- endcomment -%}
 {%- if section.blocks.size > 0 -%}
-<section class="cb-band cb-band--surface">
+<section class="cb-band cb-band--surface cb-reviews" data-cb-home-reviews>
   <div class="cb-container">
     <div class="cb-reviews__head">
       {% render 'cb-section-head', heading: section.settings.heading %}
@@ -25,6 +25,45 @@
     </div>
   </div>
 </section>
+{%- elsif section.settings.show_sample_reviews -%}
+<section class="cb-band cb-band--surface cb-reviews" data-cb-home-reviews>
+  <div class="cb-container">
+    <div class="cb-reviews__head">
+      {% render 'cb-section-head', heading: section.settings.heading %}
+      <div class="cb-reviews__summary">
+        {% render 'cb-stars', label: 'Sample rating, 5 out of 5 stars' %}
+        <span class="cb-reviews__pill">Sample review layout · connects to Judge.me / Loox</span>
+      </div>
+    </div>
+
+    <div class="cb-reviews__grid">
+      <article class="cb-card cb-card--review">
+        <div class="cb-review__top">
+          {% render 'cb-stars', label: 'Sample rating, 5 out of 5 stars' %}
+          <span class="cb-review__sample">Sample</span>
+        </div>
+        <p class="cb-review__quote">Clicked straight onto the ute in the driveway. First storm on the highway and the glass stayed clear.</p>
+        <p class="cb-review__name">Toyota Hilux driver</p>
+      </article>
+      <article class="cb-card cb-card--review">
+        <div class="cb-review__top">
+          {% render 'cb-stars', label: 'Sample rating, 5 out of 5 stars' %}
+          <span class="cb-review__sample">Sample</span>
+        </div>
+        <p class="cb-review__quote">The adaptor was already the right one for my car. No chatter, no streaks, and nothing to work out.</p>
+        <p class="cb-review__name">Mazda CX-5 driver</p>
+      </article>
+      <article class="cb-card cb-card--review">
+        <div class="cb-review__top">
+          {% render 'cb-stars', label: 'Sample rating, 5 out of 5 stars' %}
+          <span class="cb-review__sample">Sample</span>
+        </div>
+        <p class="cb-review__quote">The old blades had baked in the sun and smeared everything. These clear it in one wipe.</p>
+        <p class="cb-review__name">Ford Ranger driver</p>
+      </article>
+    </div>
+  </div>
+</section>
 {%- endif -%}
 
 {% schema %}
@@ -38,6 +77,13 @@
       "id": "heading",
       "label": "Heading",
       "default": "What Australian drivers say"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sample_reviews",
+      "label": "Show sample review layout until review app connects",
+      "info": "Automatically hides once you add a Judge.me or Loox app block.",
+      "default": true
     }
   ],
   "blocks": [

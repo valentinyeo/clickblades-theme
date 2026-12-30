@@ -1,24 +1,76 @@
 {%- comment -%}
-  Australian conditions: the three things that destroy wiper blades here.
+  Australian conditions: three editorial photo splits. The first is an
+  interactive before/after wipe that src/rain-slider.ts drives through
+  --cb-wipe-pos. Each photo can be swapped in the Theme Editor.
 {%- endcomment -%}
-<section class="cb-band">
+{%- liquid
+  if section.settings.photo_1 != blank
+    assign photo_1_url = section.settings.photo_1 | image_url: width: 1200
+  else
+    assign photo_1_url = 'cb-story-rain.jpg' | asset_url
+  endif
+  if section.settings.photo_2 != blank
+    assign photo_2_url = section.settings.photo_2 | image_url: width: 1200
+  else
+    assign photo_2_url = 'cb-story-blades.jpg' | asset_url
+  endif
+  if section.settings.photo_3 != blank
+    assign photo_3_url = section.settings.photo_3 | image_url: width: 1200
+  else
+    assign photo_3_url = 'cb-story-kit.jpg' | asset_url
+  endif
+-%}
+<section class="cb-band cb-editorial" data-cb-editorial>
   <div class="cb-container">
-    {% render 'cb-section-head', heading: 'Built for Australian weather', centre: true %}
+    {% render 'cb-section-head', heading: 'Eliminate streaks, smears, and chatter in one wipe', centre: true %}
 
-    <ul class="cb-cards" role="list">
-      <li class="cb-card">
-        <h3 class="cb-card__title">Harsh Australian UV</h3>
-        <p class="cb-card__text">Summer UV bakes the rubber on a parked car. Our graphite-coated rubber holds its edge instead of cracking and smearing across the glass.</p>
-      </li>
-      <li class="cb-card">
-        <h3 class="cb-card__title">Outback Dust &amp; Bugs</h3>
-        <p class="cb-card__text">Grit and bug splatter chew cheap blades. A tight frameless beam keeps even pressure along the whole blade, so it clears the mess instead of skipping over it.</p>
-      </li>
-      <li class="cb-card">
-        <h3 class="cb-card__title">Heavy Storm Downpours</h3>
-        <p class="cb-card__text">When a summer storm dumps a month of rain in an hour, the beam stays flat on the glass at speed and clears the windscreen in one pass.</p>
-      </li>
-    </ul>
+    <div class="cb-editorial-stack">
+      <article class="cb-split">
+        <div class="cb-split__media">
+          <div class="cb-rain-slider" data-cb-rain-slider>
+            <img class="cb-rain-slider__photo" src="{{ photo_1_url }}" alt="Click Blades wiper clearing rain from a wet windscreen" width="960" height="600" loading="lazy">
+            <div class="cb-rain-slider__worn" aria-hidden="true">
+              <img class="cb-rain-slider__photo" src="{{ photo_1_url }}" alt="" width="960" height="600" loading="lazy">
+            </div>
+            <span class="cb-rain-slider__label cb-rain-slider__label--worn" aria-hidden="true">Worn</span>
+            <span class="cb-rain-slider__label cb-rain-slider__label--clear" aria-hidden="true">Click Blades</span>
+            <input class="cb-rain-slider__range" type="range" min="10" max="90" value="54" aria-label="Compare worn blade streaks with Click Blades clear wipe" data-cb-rain-range>
+            <span class="cb-rain-slider__handle" aria-hidden="true">
+              <span class="cb-rain-slider__grip">
+                <svg viewBox="0 0 24 24" width="20" height="20" focusable="false">
+                  <path d="M9 7l-5 5 5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </span>
+          </div>
+        </div>
+        <div class="cb-split__copy">
+          <h3 class="cb-split__title">See the road clearly in torrential rain</h3>
+          <p class="cb-split__text">When a summer storm dumps a month of rain in an hour, worn rubber smears it around. A frameless beam stays flat on the glass at speed and clears the windscreen in one pass.</p>
+          <p class="cb-split__hint">Drag the slider to compare. The worn side is a simulated effect.</p>
+        </div>
+      </article>
+
+      <article class="cb-split cb-split--reverse">
+        <div class="cb-split__media">
+          <img class="cb-split__photo" src="{{ photo_2_url }}" alt="Close-up of a Click Blades frameless beam blade on a windscreen" width="960" height="600" loading="lazy">
+        </div>
+        <div class="cb-split__copy">
+          <h3 class="cb-split__title">Factory-grade beam blades built for Australian UV</h3>
+          <p class="cb-split__text">Sun bakes the rubber on a parked car until it cracks and chatters. Our graphite-coated rubber holds its edge, and a dual spring-steel spine keeps even pressure along the whole blade.</p>
+        </div>
+      </article>
+
+      <article class="cb-split">
+        <div class="cb-split__media">
+          <img class="cb-split__photo" src="{{ photo_3_url }}" alt="Two Click Blades wiper blades with their boxes and adaptor clips" width="960" height="600" loading="lazy">
+        </div>
+        <div class="cb-split__copy">
+          <h3 class="cb-split__title">Exact-fit kit and adaptor for 2,505 Australian cars</h3>
+          <p class="cb-split__text">Pick your car and we match the blade lengths and the adaptor clip before we post them. Click both blades on at home with no tools.</p>
+        </div>
+      </article>
+    </div>
   </div>
 </section>
 
@@ -27,7 +79,26 @@
   "name": "Australian conditions",
   "tag": "div",
   "class": "cb-au-conditions-section",
-  "settings": [],
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "photo_1",
+      "label": "Rain slider photo (optional)",
+      "info": "Replaces the built-in wet windscreen photo. Use a landscape photo, 16:10."
+    },
+    {
+      "type": "image_picker",
+      "id": "photo_2",
+      "label": "Blade close-up photo (optional)",
+      "info": "Replaces the built-in beam blade photo. Use a landscape photo, 16:10."
+    },
+    {
+      "type": "image_picker",
+      "id": "photo_3",
+      "label": "Kit photo (optional)",
+      "info": "Replaces the built-in boxes, blades and clips photo. Use a landscape photo, 16:10."
+    }
+  ],
   "presets": [
     {
       "name": "Australian conditions"

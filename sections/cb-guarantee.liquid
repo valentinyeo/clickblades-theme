@@ -1,16 +1,32 @@
 {%- comment -%}
-  Fit guarantee and warranty band, in brand blue.
+  Fit guarantee and warranty band on dark navy, with one card per promise.
 {%- endcomment -%}
 <section class="cb-guarantee">
   <div class="cb-container cb-guarantee__inner">
-    <div>
+    <div class="cb-guarantee__copy">
       <h2 class="cb-guarantee__title">Exact fit, or your money back.</h2>
-      <p class="cb-guarantee__text">If the blades we send do not fit your car, tell us within 30 days and we refund you in full and pay the return post. Every kit also carries a 12-month streak-free warranty.</p>
+      <p class="cb-guarantee__text">Every kit is matched to your car before it ships, and both promises below come with it.</p>
+      <div class="cb-guarantee__actions">
+        <a class="cb-btn cb-btn--primary" href="{{ routes.root_url }}#find-your-car">Find my blades</a>
+        <a class="cb-btn cb-btn--ghost" href="{{ routes.root_url }}pages/warranty">Warranty details</a>
+      </div>
     </div>
-    <div class="cb-guarantee__actions">
-      <a class="cb-btn cb-btn--primary" href="{{ routes.root_url }}#find-your-car">Find my blades</a>
-      <a class="cb-btn cb-btn--ghost" href="{{ routes.root_url }}pages/warranty">Warranty details</a>
-    </div>
+    <ul class="cb-guarantee__cards" role="list">
+      <li class="cb-guarantee__card">
+        {% render 'cb-icon', name: 'shield' %}
+        <div>
+          <h3 class="cb-guarantee__card-title">Exact Fit Guarantee</h3>
+          <p class="cb-guarantee__card-text">If the blades do not fit your car, tell us within 30 days. We refund you in full and pay the return post.</p>
+        </div>
+      </li>
+      <li class="cb-guarantee__card">
+        {% render 'cb-icon', name: 'check' %}
+        <div>
+          <h3 class="cb-guarantee__card-title">12-Month Streak-Free Warranty</h3>
+          <p class="cb-guarantee__card-text">If a blade streaks, chatters or lifts within 12 months, send us a photo and we replace it free.</p>
+        </div>
+      </li>
+    </ul>
   </div>
 </section>
 
