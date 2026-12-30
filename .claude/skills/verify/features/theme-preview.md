@@ -22,8 +22,8 @@ skill never touches it.
 - Compare what the browser boots: `assets/cb-app.js` deferred, the token sheet
   `assets/clickblades-tokens.css` first, `assets/cb-storefront.css` second, Poppins once,
   and the header hooks in `sections/cb-header.liquid` on every template.
-- The header is one row: the menu icon, the wordmark (hiding `.cb-header__mark` at
-  `<= 390px` so two- and three-digit cart counts fit down to 375px), the search icon
+- The header is one row: the menu icon, the brand logo (`.cb-header__logo`,
+  `assets/cb-logo.png` unless the merchant picks another image), the search icon
   (`[data-cb-header-search-toggle]`) that opens the absolute zero-jump overlay
   (`[data-cb-header-search-panel]`) with results aligned to `.cb-header__search`, the
   cart count (`[data-cb-cart-count]`) and the cart drawer trigger

@@ -28,7 +28,8 @@ can never disagree.
   `[data-cb-suggestions]`. The home hero carries no search box of its own.
 - Phone first screen: no eyebrow, lede or proof list, one headline, one proof line, the
   three dropdowns with their labels visually hidden, `Find My Blades`, then the
-  guarantee line. Make, model, year and the button all end above 660px on 390x844.
+  guarantee line, all over the `.cb-hero__bg` photo with `[data-cb-trust-strip]` under
+  the hero. Make, model, year and the button all end above 660px on 390x844.
 - 2,505 fitments across 82 makes, with single-wiper vehicles kept as one front blade.
 
 ## How to get to it (user POV)

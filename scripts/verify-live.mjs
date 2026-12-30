@@ -109,6 +109,7 @@ const EDGE_SELECTORS = [
   '.cb-header__search',
   '.cb-hero',
   '.cb-hero__pick',
+  '.cb-trust-strip',
   '.cb-home-video',
   '.cb-home-video__frame',
   '.cb-finder-card',
@@ -837,6 +838,46 @@ async function verifyHeaderAndFold(page, label, viewportName) {
 }
 
 /**
+ * The brand logo and the hero photo really load, and the four-point trust strip
+ * under the hero is on the page and fits the screen.
+ */
+async function verifyBrandHero(page, label) {
+  for (const [name, selector] of [
+    ['header logo', '.cb-header__logo'],
+    ['hero photo', '.cb-hero__bg'],
+  ]) {
+    const image = await imageLoadState(page, selector);
+    check(
+      `${label}: the ${name} is visible and loaded`,
+      image.visible && image.complete && image.naturalWidth > 0,
+      `found=${String(image.found)} visible=${String(image.visible)} complete=${String(image.complete)} naturalWidth=${String(image.naturalWidth)}`,
+    );
+  }
+
+  const strip = page.locator('[data-cb-trust-strip]').first();
+  const stripVisible = (await strip.count()) > 0 && (await strip.isVisible());
+  check(`${label}: the trust strip is visible`, stripVisible);
+  if (!stripVisible) {
+    return;
+  }
+  const box = await strip.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      left: rect.left,
+      right: rect.right,
+      innerWidth: window.innerWidth,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    };
+  });
+  check(
+    `${label}: the trust strip has 0px overflow`,
+    box.left >= 0 && box.right <= box.innerWidth && box.scrollWidth <= box.clientWidth,
+    `left=${String(box.left)} right=${String(box.right)} innerWidth=${String(box.innerWidth)} scrollWidth=${String(box.scrollWidth)} clientWidth=${String(box.clientWidth)}`,
+  );
+}
+
+/**
  * Homepage fit video: the 30-second installation clip sits below the hero car
  * finder with a real poster frame and a playable MP4 source on both viewports.
  */
@@ -1544,6 +1585,7 @@ async function verifyViewport(context, viewportName) {
     `${String(makeOptions)} options`,
   );
   await verifyHeaderAndFold(page, label, viewportName);
+  await verifyBrandHero(page, label);
   await verifyHomeVideo(page, label, viewportName);
   const oosMeta = await page.evaluate(() => {
     const read = (name) => {
