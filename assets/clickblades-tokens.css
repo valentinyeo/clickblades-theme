@@ -23,9 +23,8 @@
   --cb-blue-focus: #1e52d4;
   --cb-blue-soft: #eef4fc;
 
-  /* Primary call to action: yellow gradient with dark ink */
+  /* Primary call to action: flat yellow with dark ink */
   --cb-yellow: #ffd600;
-  --cb-yellow-top: #ffd814;
   --cb-yellow-bottom: #f7ca00;
   --cb-yellow-hover: #e6c100;
   --cb-ink: #1a1a1a;
@@ -52,39 +51,71 @@
 
   /* Type */
   --cb-font: 'Poppins', 'Poppins Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --cb-text-xs: 0.75rem;
-  --cb-text-sm: 0.875rem;
+  /* Four text styles, two weights (400 and 600). */
+  --cb-type-title: clamp(1.75rem, 4vw, 2.5rem);
+  --cb-type-headline: clamp(1.25rem, 2.4vw, 1.5rem);
+  --cb-type-body: 1rem;
+  --cb-type-caption: 0.8125rem;
+  --cb-leading-title: 1.2;
+  --cb-leading-headline: 1.25;
+  --cb-leading-body: 1.5;
+  --cb-leading-caption: 1.35;
+  --cb-tracking-title: -0.02em;
+  --cb-tracking-headline: -0.015em;
+  /* The older size names, each pointing at one of the four styles. */
+  --cb-text-xs: var(--cb-type-caption);
+  --cb-text-sm: var(--cb-type-caption);
   --cb-text-md: 1rem;
-  --cb-text-lg: 1.125rem;
-  --cb-text-xl: 1.5rem;
-  --cb-text-2xl: 2rem;
-  --cb-text-3xl: 2.75rem;
-  --cb-leading-tight: 1.2;
-  --cb-leading-body: 1.6;
+  --cb-text-lg: var(--cb-type-body);
+  --cb-text-xl: var(--cb-type-headline);
+  --cb-text-2xl: var(--cb-type-title);
+  --cb-text-3xl: var(--cb-type-title);
+  --cb-leading-tight: var(--cb-leading-title);
 
   /* Radii */
   --cb-radius-sm: 6px;
   --cb-radius-md: 8px;
   --cb-radius-lg: 12px;
+  /* A floating sheet with 16px padding around 8px controls: 8 + 16 = 24. */
+  --cb-radius-sheet: 24px;
   --cb-radius-pill: 999px;
 
-  /* Spacing */
+  /* Spacing: 8-point grid. 8-16px inside a group, 24px between siblings,
+     32-48px between sections. */
+  --cb-grid-8: 0.5rem;
+  --cb-grid-16: 1rem;
+  --cb-grid-24: 1.5rem;
+  --cb-grid-32: 2rem;
+  --cb-grid-48: 3rem;
+  /* The older step names on that grid. Step 1 is the 4px half step for text
+     that sits against its own label. */
   --cb-space-1: 0.25rem;
-  --cb-space-2: 0.5rem;
-  --cb-space-3: 0.75rem;
-  --cb-space-4: 1rem;
-  --cb-space-5: 1.5rem;
-  --cb-space-6: 2rem;
-  --cb-space-7: 3rem;
-  --cb-space-8: 4rem;
+  --cb-space-2: var(--cb-grid-8);
+  --cb-space-3: var(--cb-grid-16);
+  --cb-space-4: var(--cb-grid-16);
+  --cb-space-5: var(--cb-grid-24);
+  --cb-space-6: var(--cb-grid-32);
+  --cb-space-7: var(--cb-grid-48);
+  --cb-space-8: var(--cb-grid-48);
+  --cb-tap: 44px;
 
   /* Elevation */
   --cb-shadow-sm: 0 1px 2px rgba(26, 26, 26, 0.06);
   --cb-shadow-md: 0 4px 12px rgba(26, 26, 26, 0.08);
   --cb-shadow-lg: 0 12px 32px rgba(26, 26, 26, 0.12);
   --cb-shadow-hero-card: 0 14px 36px rgba(10, 26, 49, 0.28);
-  --cb-shadow-cta: 0 2px 6px rgba(26, 26, 26, 0.18);
   --cb-scrim: rgba(26, 26, 26, 0.55);
+
+  /* Liquid Glass, for floating layers only. 0.86 white keeps brand-blue text at
+     4.5:1 with navy behind the glass; 0.68 navy keeps white text at 4.5:1 over
+     a white photo. */
+  --cb-glass-bg: rgba(255, 255, 255, 0.86);
+  --cb-glass-bg-dark: rgba(10, 26, 49, 0.68);
+  --cb-glass-blur: blur(18px) saturate(160%);
+  --cb-glass-border: rgba(15, 37, 68, 0.12);
+  --cb-glass-border-dark: rgba(255, 255, 255, 0.24);
+  --cb-glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --cb-glass-specular-dark: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 
   /* Motion. Enter with ease-out, exit faster than enter, never ease-in. */
   --cb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -100,4 +131,12 @@
   /* Layout */
   --cb-container: 1180px;
   --cb-focus-ring: 0 0 0 3px rgba(30, 82, 212, 0.35);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --cb-glass-bg: var(--cb-surface);
+    --cb-glass-bg-dark: var(--cb-navy-deep);
+    --cb-glass-blur: none;
+  }
 }

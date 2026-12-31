@@ -24,9 +24,10 @@ Store handle: `click-blades-v0qnjz9h.myshopify.com`.
 
 1. **Tokens only.** Never write a hex colour outside `assets/clickblades-tokens.css`. Use
    `var(--cb-blue)` and friends, including inside inline SVG (`fill="currentColor"` preferred).
-2. **Blue and yellow only.** Brand blue `--cb-blue` for ink and links, the yellow CTA gradient
-   for the primary buy button, white cards on soft light surfaces. No third accent colour.
-3. **Poppins only.** One font family, loaded once in `layout/theme.liquid`. No second webfont.
+2. **Blue and yellow only.** Brand blue `--cb-blue` for links and active states, flat yellow
+   `--cb-yellow` for the one primary button on a screen, white cards on soft light surfaces. No third accent colour.
+3. **Poppins only.** One font family in two weights, 400 and 600, loaded once in
+   `layout/theme.liquid`. No second webfont.
 4. **No JavaScript in Liquid.** All behaviour lives in `src/` and ships as `assets/cb-app.js`.
    A `<script>` tag is allowed only with `type="application/json"` or
    `type="application/ld+json"`.
@@ -81,7 +82,7 @@ same change that adds the rule.
 | --- | --- |
 | 1. Tokens only | `npm run lint` (rule `token-colour`) |
 | 2. Blue and yellow only | No automated check. Any new colour must be a token in `assets/clickblades-tokens.css`, and adding one is a design review |
-| 3. Poppins only | No automated check. `--cb-font` in the token sheet is the only family, loaded once in `layout/theme.liquid` |
+| 3. Poppins only | `tests/contract.test.mjs` holds the two weights. `--cb-font` in the token sheet is the only family, loaded once in `layout/theme.liquid` |
 | 4. No JavaScript in Liquid | `npm run lint` (rule `inline-script`) |
 | 5. No foreign brands | `npm run lint` (rule `foreign-brand`) |
 | 6. Never trust an unbound variant | `npm run typecheck`, `tests/fitment-cart.test.mjs` |
