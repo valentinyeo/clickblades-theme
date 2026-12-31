@@ -1244,6 +1244,10 @@ canvas {
   color: var(--cb-muted);
 }
 
+.cb-makes__summary--centre {
+  text-align: center;
+}
+
 .cb-makes__summary strong {
   color: var(--cb-blue);
 }
@@ -3131,6 +3135,10 @@ html[data-cb-car-preview] .cb-faq-section {
     gap: var(--cb-space-4);
   }
 
+  .cb-header__desktop .cb-nav__link {
+    font-size: var(--cb-text-sm);
+  }
+
   .cb-hero__inner {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--cb-space-4);
@@ -3758,6 +3766,7 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-header__mobile-summary,
 .cb-generation,
 .cb-makes__button,
+.cb-makes__toggle,
 .cb-kit-card__body,
 .cb-line__step,
 .cb-drawer__close,
@@ -3808,6 +3817,7 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-generation:active,
 .cb-suggestion:active,
 .cb-makes__button:active,
+.cb-makes__toggle:active,
 .cb-kit-card:not(.cb-kit-card--locked) .cb-kit-card__body:active {
   transform: scale(var(--cb-press-scale-row));
 }
@@ -3923,6 +3933,10 @@ html[data-cb-car-preview] .cb-faq-section {
 
 /* Reduced motion keeps the fades and drops every move, scale and spin. */
 @media (prefers-reduced-motion: reduce) {
+  .cb-makes__toggle .cb-icon {
+    transition: none;
+  }
+
   .cb-blade3d__rig {
     transition: none;
   }
@@ -3971,6 +3985,7 @@ html[data-cb-car-preview] .cb-faq-section {
   .cb-generation:active,
   .cb-suggestion:active,
   .cb-makes__button:active,
+  .cb-makes__toggle:active,
   .cb-kit-card:not(.cb-kit-card--locked) .cb-kit-card__body:active {
     transform: none;
   }
