@@ -316,3 +316,57 @@ test('storefront markup and templates never copy competitor brand names or sloga
     }
   }
 });
+
+function cssRule(css, selector) {
+  const at = css.search(new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:,[^{]*)? \\{`));
+  assert.ok(at >= 0, `${selector} has no style`);
+  return css.slice(at, css.indexOf('}', at));
+}
+
+test('the theme loads Poppins in two weights and the stylesheet uses no third', () => {
+  const layout = read(join(ROOT, 'layout', 'theme.liquid'));
+  const families = [...layout.matchAll(/family=([^&"]+)/g)].map((match) => match[1]);
+  assert.deepEqual(families, ['Poppins:wght@400;600']);
+  const css = read(join(ROOT, 'assets', 'cb-storefront.css'));
+  const weights = new Set([...css.matchAll(/font-weight:\s*([^;]+);/g)].map((match) => match[1]));
+  assert.deepEqual([...weights].sort(), ['400', '600']);
+});
+
+test('every icon in the shared set is a 24px outline with one 1.5 stroke', () => {
+  const icons = read(join(ROOT, 'snippets', 'cb-icon.liquid'));
+  assert.ok(icons.includes('viewBox="0 0 24 24"'));
+  const strokes = [...icons.matchAll(/stroke-width="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(strokes.length > 0);
+  assert.ok(strokes.every((width) => width === '1.5'), `mixed strokes: ${strokes.join(', ')}`);
+  assert.doesNotMatch(icons, /fill="(?!none")/, 'an icon is filled instead of outlined');
+});
+
+test('floating bars are glass without a drop shadow and the buy button is solid yellow', () => {
+  const css = read(join(ROOT, 'assets', 'cb-storefront.css'));
+  // The header glass sits on ::before, so the search results inside the header
+  // can still blur the page behind them.
+  for (const selector of [
+    '.cb-header::before',
+    '.cb-header__results',
+    '.cb-sticky-atc',
+    '.cb-drawer__panel',
+    '.cb-modal',
+  ]) {
+    const rule = cssRule(css, selector);
+    assert.match(rule, /\n  backdrop-filter: var\(--cb-glass-blur\);/, selector);
+    assert.match(rule, /background: var\(--cb-glass-bg\);/, selector);
+    assert.match(rule, /box-shadow: var\(--cb-glass-specular\);/, selector);
+  }
+  assert.doesNotMatch(cssRule(css, '.cb-header'), /box-shadow/);
+  const primary = cssRule(css, '.cb-btn--primary');
+  assert.match(primary, /background: var\(--cb-yellow\);/);
+  assert.doesNotMatch(css, /gradient\(/, 'only the hero scrim tokens may draw a gradient');
+});
+
+test('the home page folds the 82 makes away behind a native disclosure', () => {
+  const section = read(join(ROOT, 'sections', 'cb-makes-grid.liquid'));
+  const disclosure = /<details class="cb-makes__disclosure">([\s\S]*?)<\/details>/.exec(section);
+  assert.ok(disclosure !== null, 'the makes grid is not inside a closed details element');
+  assert.match(disclosure[1], /<summary class="cb-makes__toggle">\s*Browse all 82 Australian makes/);
+  assert.match(disclosure[1], /data-cb-makes-list/);
+});

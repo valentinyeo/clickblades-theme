@@ -134,7 +134,7 @@ a scaffold that is not on the page.
 | `[data-cb-make]`, `[data-cb-model]`, `[data-cb-year]`, `[data-cb-status]`, `[data-cb-year-visual]` | `sections/cb-hero.liquid`, `src/finder.ts` | the make, model and year picker |
 | `[data-cb-editorial]`, `[data-cb-rain-slider]`, `[data-cb-rain-range]` | `sections/cb-au-conditions.liquid`, `src/rain-slider.ts` | the home page photo splits and the worn against clear wipe |
 | `[data-cb-home-reviews]` | `sections/cb-reviews.liquid` | the home page reviews band, app reviews or the labelled sample layout |
-| `[data-cb-makes]`, `[data-cb-makes-list]` | `sections/cb-makes-grid.liquid`, `src/makes.ts` | all 82 makes on the home page |
+| `[data-cb-makes]`, `[data-cb-makes-list]` | `sections/cb-makes-grid.liquid`, `src/makes.ts` | all 82 makes on the home page, inside the closed `details.cb-makes__disclosure` |
 | `[data-cb-search]`, `[data-cb-suggestions]` | `sections/cb-shop-by-make.liquid` | the Shop by Make page search and its suggestions; the home hero has none, the header icon is its search |
 | `[data-cb-car-preview-host]` | `sections/cb-product.liquid` | the car page, hidden until `?car=` resolves |
 | `[data-cb-product]`, `[data-cb-kit-title]`, `[data-cb-vehicle-card-title]` | `sections/cb-product.liquid`, `src/product-page.ts` | the page a car opens, its H1 and its vehicle card |

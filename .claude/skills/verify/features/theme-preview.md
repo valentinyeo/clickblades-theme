@@ -38,6 +38,11 @@ skill never touches it.
   declares a metric-matched `Poppins Fallback` font face, and no phone field is under
   16px. The rules live in `assets/cb-storefront.css` and `tests/emil-craft.test.mjs`
   holds them.
+- Look and layers: Poppins loads in two weights (400 and 600), `.cb-btn--primary` is flat
+  `--cb-yellow`, icons share one 1.5 stroke, and only floating layers are glass
+  (`--cb-glass-*`): the header, its search panel and results, the sticky Add to cart bar,
+  the cart drawer, the fitting modal and the rain slider controls. None of them casts a
+  drop shadow. `tests/contract.test.mjs` holds these.
 
 ## How to get to it (user POV)
 

@@ -1,6 +1,6 @@
 {%- comment -%}
   Makes grid. Every Australian make in the fitment index, hydrated by
-  assets/cb-app.js. Choosing one hands the make to the finder on this page.
+  assets/cb-app.js and folded away until asked for. Choosing one hands the make to the finder on this page.
 {%- endcomment -%}
 <section class="cb-band cb-band--surface" id="makes">
   <div class="cb-container">
@@ -18,7 +18,13 @@
         <strong data-cb-makes-count>82</strong> makes covered across
         <strong>2,505</strong> Australian vehicles.
       </p>
-      <ul class="cb-makes__grid" data-cb-makes-list role="list" hidden></ul>
+      <details class="cb-makes__disclosure">
+        <summary class="cb-makes__toggle">
+          Browse all 82 Australian makes
+          {% render 'cb-icon', name: 'chevron' %}
+        </summary>
+        <ul class="cb-makes__grid" data-cb-makes-list role="list" hidden></ul>
+      </details>
       <noscript>
         <p class="cb-note">
           Turn on JavaScript to browse all 82 makes, or
