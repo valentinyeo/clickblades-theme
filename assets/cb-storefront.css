@@ -4955,22 +4955,58 @@ html[data-cb-car-preview] .cb-faq-section {
 
 /* Wraps on its own width: the buy column is narrow on a tablet too. */
 .cb-spray-preview {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--cb-grid-8) var(--cb-grid-16);
+  display: grid;
+  gap: var(--cb-grid-16);
+}
+
+.cb-spray-preview__strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: var(--cb-grid-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-spray-preview__item {
+  display: grid;
+  align-content: start;
+  gap: var(--cb-space-1);
+  min-width: 0;
+}
+
+.cb-spray-preview__tile {
+  aspect-ratio: 8 / 5;
+  border-radius: var(--cb-radius-sm);
+  background: var(--cb-surface);
 }
 
 .cb-spray-preview__photo {
-  flex: 0 1 104px;
-  width: 104px;
-  min-width: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The holes are a few pixels wide, so the tile shows a close crop around one.
+   The lightbox shows the whole photo. */
+.cb-spray-preview__tile--macro .cb-spray-preview__photo {
+  position: absolute;
+  top: -279%;
+  left: -92%;
+  width: 250%;
+  max-width: none;
   height: auto;
-  border-radius: var(--cb-radius-sm);
+}
+
+.cb-spray-preview__label {
+  color: var(--cb-muted);
+  font-size: var(--cb-text-xs);
+  font-weight: 600;
+  line-height: var(--cb-leading-caption);
 }
 
 .cb-spray-preview__copy {
-  flex: 1 1 200px;
   min-width: 0;
   margin: 0;
 }
@@ -5157,4 +5193,116 @@ html[data-cb-car-preview] .cb-faq-section {
   .cb-vehicle-banner__copy {
     flex: 1 1 0;
   }
+}
+
+/* Photo zoom. assets/cb-zoom.js drives every [data-cb-zoom] photo. */
+[data-cb-zoom] {
+  position: relative;
+  overflow: hidden;
+}
+
+[data-cb-zoom] img {
+  cursor: zoom-in;
+  touch-action: manipulation;
+}
+
+[data-cb-zoom] img:focus-visible {
+  outline: 2px solid var(--cb-blue-focus);
+  outline-offset: -2px;
+}
+
+/* A drawing or silhouette has nothing to zoom, so only a photo gets the badge. */
+[data-cb-zoom]:has(img)::after {
+  content: "+";
+  position: absolute;
+  right: var(--cb-space-1);
+  bottom: var(--cb-space-1);
+  min-width: 20px;
+  padding: 0 var(--cb-space-1);
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-radius-pill);
+  background: var(--cb-surface);
+  color: var(--cb-blue);
+  font-size: var(--cb-text-xs);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+
+[data-cb-zoom="blade"]:has(img)::after {
+  content: "+ Zoom";
+  padding: 0 var(--cb-space-2);
+}
+
+/* Scale around the pointer, and clip back to the photo's own box so the
+   enlarged photo never covers the length labels beside it. */
+[data-cb-zoom] img.cb-zoom-live {
+  --cb-zoom-cut: calc(1 - 1 / 2.5);
+  transform: scale(2.5);
+  transform-origin: var(--cb-zoom-x) var(--cb-zoom-y);
+  clip-path: inset(
+    calc(var(--cb-zoom-y) * var(--cb-zoom-cut))
+    calc((100% - var(--cb-zoom-x)) * var(--cb-zoom-cut))
+    calc((100% - var(--cb-zoom-y)) * var(--cb-zoom-cut))
+    calc(var(--cb-zoom-x) * var(--cb-zoom-cut))
+  );
+}
+
+.cb-lightbox {
+  width: calc(100% - var(--cb-space-4));
+  max-width: 1100px;
+  background: var(--cb-surface);
+}
+
+.cb-lightbox .cb-modal__panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cb-lightbox__title {
+  margin: 0;
+  min-width: 0;
+  color: var(--cb-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cb-lightbox__view {
+  max-height: calc(100dvh - 10rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.cb-lightbox__toggle {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.cb-lightbox__toggle[aria-pressed="true"] {
+  width: max-content;
+  min-width: 100%;
+  cursor: zoom-out;
+}
+
+.cb-lightbox__toggle:focus-visible {
+  outline: 2px solid var(--cb-blue-focus);
+  outline-offset: -2px;
+}
+
+.cb-lightbox__photo {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: calc(100dvh - 10rem);
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+.cb-lightbox__toggle[aria-pressed="true"] .cb-lightbox__photo {
+  max-height: none;
 }

@@ -425,3 +425,20 @@ test('the shop opts out of dark mode and keeps the header white behind the logo'
   const css = read(join(ROOT, 'assets', 'cb-storefront.css'));
   assert.match(cssRule(css, '.cb-header'), /\n  background-color: var\(--cb-surface\);/);
 });
+
+test('the blade and both car photos open in the photo zoom', () => {
+  const layout = read(join(ROOT, 'layout', 'theme.liquid'));
+  assert.match(layout, /<script src="\{\{ 'cb-zoom\.js' \| asset_url \}\}" defer><\/script>/);
+  const script = read(join(ROOT, 'assets', 'cb-zoom.js'));
+  assert.ok(script.includes("querySelectorAll('[data-cb-zoom]')"), 'cb-zoom.js never reads data-cb-zoom');
+  assert.match(script, /showModal\(\)/);
+
+  const hosts = [
+    ['snippets/cb-car-preview-stage.liquid', /data-cb-kit-image data-cb-zoom="blade"/],
+    ['sections/cb-product.liquid', /data-cb-car-thumb data-cb-zoom="car"/],
+    ['snippets/cb-product-showcase.liquid', /cb-vehicle-banner__car" data-cb-feature-car-media data-cb-zoom="car"/],
+  ];
+  for (const [file, host] of hosts) {
+    assert.match(read(join(ROOT, file)), host, `${file} has no zoom host`);
+  }
+});

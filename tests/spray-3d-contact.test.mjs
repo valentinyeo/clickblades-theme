@@ -680,6 +680,21 @@ test('the product buy box carries the blade style toggle and the spray callout',
   }
 });
 
+test('the spray callout shows the spray hole macro as a labelled, zoomable photo', () => {
+  const toggle = read('snippets/cb-blade-style.liquid');
+  const tiles = toggle.match(/<li class="cb-spray-preview__item">[\s\S]*?<\/li>/g) ?? [];
+  const macro = tiles.find((tile) => tile.includes("'cb-spray-holes.jpg' | asset_url"));
+  assert.ok(macro !== undefined, 'the spray callout does not show the spray holes');
+  assert.match(macro, /Built-in spray nozzles/);
+  for (const tile of tiles) {
+    assert.match(tile, /data-cb-zoom="spray"/);
+  }
+  for (const photo of ['cb-spray-holes.jpg', 'cb-spray-demo.jpg']) {
+    const { size } = statSync(new URL(`../assets/${photo}`, import.meta.url));
+    assert.ok(size > 0 && size <= 180 * 1024, `${photo} is ${size} bytes`);
+  }
+});
+
 test('the fitting modal keeps the spray media hook without a placeholder', () => {
   const modal = read('snippets/cb-car-video-modal.liquid');
   assert.match(modal, /data-cb-spray-media hidden/);

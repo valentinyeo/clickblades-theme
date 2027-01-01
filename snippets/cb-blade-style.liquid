@@ -2,7 +2,8 @@
   The blade style toggle above the kit chooser.
   Standard Beam is what every kit ships today. Spray Wiper is Matt's blade with
   the washer jets built into the blade, so choosing it shows the callout with
-  the blade and hose kit photos, and links to the prefilled contact form.
+  the blade, spray hole, hose kit and windscreen photos, and links to the
+  prefilled contact form. assets/cb-zoom.js makes each data-cb-zoom photo zoomable.
   assets/cb-app.js (src/product-page.ts) reads the data attributes and never
   changes which Shopify variant the cart posts.
 {%- endcomment -%}
@@ -25,8 +26,32 @@
   </div>
   <div class="cb-callout" data-cb-spray-callout hidden>
     <div class="cb-spray-preview">
-      <img class="cb-spray-preview__photo" src="{{ 'cb-blade-spray.png' | asset_url }}" alt="Spray Wiper blade with its washer hose attached" width="160" height="51" loading="lazy" decoding="async">
-      <img class="cb-spray-preview__photo" src="{{ 'cb-spray-kit.jpg' | asset_url }}" alt="Spray Wiper hose kit: tubing, T-fittings and arm clips" width="144" height="90" loading="lazy" decoding="async">
+      <ul class="cb-spray-preview__strip" role="list">
+        <li class="cb-spray-preview__item">
+          <div class="cb-spray-preview__tile" data-cb-zoom="spray">
+            <img class="cb-spray-preview__photo" src="{{ 'cb-blade-spray.png' | asset_url }}" alt="Spray Wiper blade with its washer hose attached" width="1000" height="316" loading="lazy" decoding="async">
+          </div>
+          <span class="cb-spray-preview__label">Spray blade</span>
+        </li>
+        <li class="cb-spray-preview__item">
+          <div class="cb-spray-preview__tile cb-spray-preview__tile--macro" data-cb-zoom="spray">
+            <img class="cb-spray-preview__photo" src="{{ 'cb-spray-holes.jpg' | asset_url }}" alt="Close-up of the spray holes along the Spray Wiper blade" width="600" height="880" loading="lazy" decoding="async">
+          </div>
+          <span class="cb-spray-preview__label">Built-in spray nozzles</span>
+        </li>
+        <li class="cb-spray-preview__item">
+          <div class="cb-spray-preview__tile" data-cb-zoom="spray">
+            <img class="cb-spray-preview__photo" src="{{ 'cb-spray-kit.jpg' | asset_url }}" alt="Spray Wiper hose kit: tubing, T-fittings and arm clips" width="960" height="600" loading="lazy" decoding="async">
+          </div>
+          <span class="cb-spray-preview__label">Hose kit</span>
+        </li>
+        <li class="cb-spray-preview__item">
+          <div class="cb-spray-preview__tile" data-cb-zoom="spray">
+            <img class="cb-spray-preview__photo" src="{{ 'cb-spray-demo.jpg' | asset_url }}" alt="Washer fluid on the windscreen in front of a moving Spray Wiper, seen from the driver seat" width="752" height="423" loading="lazy" decoding="async">
+          </div>
+          <span class="cb-spray-preview__label">Spray in action</span>
+        </li>
+      </ul>
       <p class="cb-spray-preview__copy"><strong>Spray wiper option:</strong> built-in washer nozzles deliver fluid directly along the blade edge. Includes tubing, T-fittings, and arm clips.</p>
     </div>
     <a class="cb-callout__link" href="{{ routes.root_url }}pages/contact?vehicle={{ vehicle_name | default: '' | url_encode }}&amp;style=spray">Request a spray fit</a>
