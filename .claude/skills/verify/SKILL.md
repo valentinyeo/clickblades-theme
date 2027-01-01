@@ -60,7 +60,7 @@ ten journeys on both sizes.
 | Front-only car `/search?car=toyota-hilux-2015-2026-ute` | `[data-cb-kit-title]` names the car, `.cb-vehicle-card` is visible, on the phone both `.cb-vehicle-card` and `[data-cb-kit-title]` sit above the fold in order Car Card -> H1 -> Stage -> Purchase, `[data-cb-diagram-beam="driver"]` draws the curved beam blade, `[data-cb-diagram-row="rear"]` is **not** visible, exactly one `.cb-faq` section is visible, no horizontal overflow, and `.cb-product__grid` has one column on the phone and two on the desktop |
 | Car photo | with a non-empty `<meta name="cb-car-images-key">`, `.cb-vehicle-card .cb-car-thumb img` finishes loading with `complete === true` and `naturalWidth > 0` before the car page screenshot is taken; with no key the run reports `SKIP` because the theme draws the silhouette instead |
 | Installation Video | pressing `[data-cb-video-open]` shows `[data-cb-video-modal]` with its three fitting steps, and `[data-cb-video-close]` hides it again |
-| Rear-wiper car `/search?car=mazda-cx-5-2017-2026-kf` | `[data-cb-diagram-row="rear"]` **is** visible, and `[data-cb-kit-select]` offers and accepts `front`, `front-rear` and `rear` |
+| Rear-wiper car `/search?car=mazda-cx-5-2017-2026-kf` | on Standard Beam `[data-cb-kit-select]` offers exactly `front` and `front-rear`, and choosing `front-rear` shows `[data-cb-diagram-photo-row="rear"]` with the `cb-blade-rear.png` studio photo loaded (`complete === true` and `naturalWidth > 0`) |
 
 Run it against the published theme:
 
