@@ -130,6 +130,10 @@ const EDGE_SELECTORS = [
   '.cb-sticky-atc',
   '.cb-anatomy__stage',
   '.cb-feature-card',
+  '.cb-product-ugc',
+  '.cb-vehicle-banner',
+  '.cb-trust-seal',
+  '.cb-app-reviews',
   '.cb-prod-compare__scroll',
   '.cb-prod-guarantee__card',
   '.cb-footer',
@@ -668,50 +672,19 @@ async function verifyProductInfographics(page, label, vehicleName) {
   await gallery.scrollIntoViewIfNeeded().catch(() => {});
   await verifyInfographicImages(page, label, '[data-cb-feature-gallery]', 6, 'feature gallery');
 
-  const imagesKey = await carImagesKey(page);
-  if (imagesKey !== '') {
-    const featureCar = page.locator('[data-cb-feature-car-img]').first();
-    await featureCar.scrollIntoViewIfNeeded().catch(() => {});
-    try {
-      await featureCar.evaluate(
-        (element) =>
-          new Promise((resolve) => {
-            if (element.complete) {
-              resolve();
-              return;
-            }
-            const finish = () => resolve();
-            element.addEventListener('load', finish, { once: true });
-            element.addEventListener('error', finish, { once: true });
-            setTimeout(finish, 10000);
-          }),
-      );
-    } catch {
-      // Read the real element state below so the failure names what happened.
-    }
-    const featureCarState = await page.evaluate(() => {
-      const img = document.querySelector('[data-cb-feature-car-img]');
-      const media = document.querySelector('[data-cb-feature-car-media]');
-      const image = img instanceof HTMLImageElement ? img : null;
-      return {
-        found: image !== null,
-        src: image?.getAttribute('src') ?? '',
-        complete: image?.complete ?? false,
-        naturalWidth: image?.naturalWidth ?? 0,
-        carClass: media?.classList.contains('cb-feature-card__media--car') ?? false,
-      };
-    });
-    check(
-      `${label} ${vehicleName}: feature card shows the selected car photo at 640px`,
-      featureCarState.found &&
-        featureCarState.src.startsWith('https://carimagesapi.com/image') &&
-        featureCarState.src.includes('width=640') &&
-        featureCarState.complete &&
-        featureCarState.naturalWidth > 0 &&
-        featureCarState.carClass,
-      `found=${String(featureCarState.found)} src=${featureCarState.src} complete=${String(featureCarState.complete)} naturalWidth=${String(featureCarState.naturalWidth)} class=${String(featureCarState.carClass)}`,
-    );
-  }
+  // The fourth card sells the boxed kit, so no stock car photo may replace it.
+  const kitPhoto = await page.evaluate(() => ({
+    src: document.querySelector('[data-cb-feature-car-img]')?.getAttribute('src') ?? '',
+    carClass:
+      document
+        .querySelector('[data-cb-feature-car-media]')
+        ?.classList.contains('cb-feature-card__media--car') ?? false,
+  }));
+  check(
+    `${label} ${vehicleName}: the kit card keeps the real kit photo`,
+    kitPhoto.src !== '' && !kitPhoto.src.includes('carimagesapi.com') && !kitPhoto.carClass,
+    `src=${kitPhoto.src} class=${String(kitPhoto.carClass)}`,
+  );
   if (vehicleName === 'Hilux' && page.viewportSize()?.width === 390) {
     const featureCarMedia = page.locator('[data-cb-feature-car-media]').first();
     await featureCarMedia.scrollIntoViewIfNeeded().catch(() => {});

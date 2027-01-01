@@ -1,6 +1,8 @@
 {%- comment -%}
-  Product infographics, Australian road feature gallery, comparison table and
-  guarantee band, used on every car kit page.
+  Product infographics, Australian road feature gallery, trust seals, comparison
+  table and guarantee band, used on every car kit page.
+  The kit photo card always carries data-cb-feature-car-custom, so the script
+  never swaps the real kit photo for a stock photo of the car.
 {%- endcomment -%}
 <section class="cb-band" data-cb-anatomy-infographic>
   <div class="cb-container">
@@ -40,10 +42,10 @@
       <li class="cb-feature-card">
         <div class="cb-feature-card__media">
           <img
-            src="{%- if settings.feature_photo_install != blank -%}{{ settings.feature_photo_install | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-install.jpg' | asset_url }}{%- endif -%}"
-            alt="Hands clicking a frameless wiper blade onto a car arm without tools"
+            src="{%- if settings.feature_photo_install != blank -%}{{ settings.feature_photo_install | image_url: width: 960 }}{%- else -%}{{ 'cb-shoot-click-fit.jpg' | asset_url }}{%- endif -%}"
+            alt="Hand clicking a Click Blades wiper blade onto a car wiper arm"
             width="960"
-            height="540"
+            height="600"
             loading="lazy"
             decoding="async"
           >
@@ -54,24 +56,24 @@
       <li class="cb-feature-card">
         <div class="cb-feature-card__media">
           <img
-            src="{%- if settings.feature_photo_aero != blank -%}{{ settings.feature_photo_aero | image_url: width: 960 }}{%- else -%}{{ 'cb-info-aero.jpg' | asset_url }}{%- endif -%}"
-            alt="Click Blades wiper blade aerodynamic profile on a studio surface"
+            src="{%- if settings.feature_photo_aero != blank -%}{{ settings.feature_photo_aero | image_url: width: 960 }}{%- else -%}{{ 'cb-shoot-boxes-bonnet.jpg' | asset_url }}{%- endif -%}"
+            alt="Two Click Blades boxes standing on a car bonnet"
             width="960"
-            height="540"
+            height="600"
             loading="lazy"
             decoding="async"
           >
         </div>
-        <h3 class="cb-feature-card__title">Precision aerodynamic profile</h3>
-        <p class="cb-feature-card__text">Channels highway airflow downward for quiet, full-glass contact with zero lift at 110 km/h.</p>
+        <h3 class="cb-feature-card__title">Direct online pricing, no shelf markup</h3>
+        <p class="cb-feature-card__text">You buy straight from Click Blades, so there is no retail shelf margin in the price.</p>
       </li>
       <li class="cb-feature-card">
         <div class="cb-feature-card__media">
           <img
-            src="{%- if settings.feature_photo_uv != blank -%}{{ settings.feature_photo_uv | image_url: width: 960 }}{%- else -%}{{ 'cb-info-uv.jpg' | asset_url }}{%- endif -%}"
-            alt="Click Blades wiper blade rubber and materials resistant to UV and corrosion"
+            src="{%- if settings.feature_photo_uv != blank -%}{{ settings.feature_photo_uv | image_url: width: 960 }}{%- else -%}{{ 'cb-shoot-beam-macro.jpg' | asset_url }}{%- endif -%}"
+            alt="Close-up of a wiper beam with water beading on the car around it"
             width="960"
-            height="540"
+            height="600"
             loading="lazy"
             decoding="async"
           >
@@ -82,26 +84,26 @@
       <li class="cb-feature-card">
         <div class="cb-feature-card__media" data-cb-feature-car-media>
           <img
-            src="{%- if settings.feature_photo_australia != blank -%}{{ settings.feature_photo_australia | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-australia.jpg' | asset_url }}{%- endif -%}"
+            src="{%- if settings.feature_photo_australia != blank -%}{{ settings.feature_photo_australia | image_url: width: 960 }}{%- else -%}{{ 'cb-shoot-kit-flatlay.jpg' | asset_url }}{%- endif -%}"
             data-cb-feature-car-img
-            {% if settings.feature_photo_australia != blank %}data-cb-feature-car-custom="true"{% endif %}
-            alt="Silver vehicle on a sunlit Australian highway ready for any road"
+            data-cb-feature-car-custom="true"
+            alt="Two Click Blades wiper blades, adaptor clips and their boxes laid out on concrete"
             width="960"
-            height="540"
+            height="600"
             loading="lazy"
             decoding="async"
           >
         </div>
-        <h3 class="cb-feature-card__title">Ready for highway and outback</h3>
-        <p class="cb-feature-card__text">Tested across freeways, city traffic, and dusty country roads in every Australian season.</p>
+        <h3 class="cb-feature-card__title">Complete exact-fit kit in one box</h3>
+        <p class="cb-feature-card__text">Blades cut to your car's lengths and the matching adaptor clips, packed together and ready to fit.</p>
       </li>
       <li class="cb-feature-card">
         <div class="cb-feature-card__media">
           <img
-            src="{%- if settings.feature_photo_rain != blank -%}{{ settings.feature_photo_rain | image_url: width: 960 }}{%- else -%}{{ 'cb-feature-rain.jpg' | asset_url }}{%- endif -%}"
-            alt="Driver view through heavy rain on a windscreen cleared by a wiper blade"
+            src="{%- if settings.feature_photo_rain != blank -%}{{ settings.feature_photo_rain | image_url: width: 960 }}{%- else -%}{{ 'cb-shoot-rain-clear.jpg' | asset_url }}{%- endif -%}"
+            alt="Click Blades wipers on a wet windscreen with the swept glass clear"
             width="960"
-            height="540"
+            height="600"
             loading="lazy"
             decoding="async"
           >
@@ -112,16 +114,16 @@
       <li class="cb-feature-card">
         <div class="cb-feature-card__media">
           <img
-            src="{%- if settings.feature_photo_spine != blank -%}{{ settings.feature_photo_spine | image_url: width: 960 }}{%- else -%}{{ 'cb-info-spine.jpg' | asset_url }}{%- endif -%}"
-            alt="Dual spring-steel rails inside a Click Blades wiper blade cutaway"
+            src="{%- if settings.feature_photo_spine != blank -%}{{ settings.feature_photo_spine | image_url: width: 960 }}{%- else -%}{{ 'cb-shoot-wet-front.jpg' | asset_url }}{%- endif -%}"
+            alt="Front of a dark car covered in rain with Click Blades wipers mid-sweep"
             width="960"
-            height="540"
+            height="600"
             loading="lazy"
             decoding="async"
           >
         </div>
-        <h3 class="cb-feature-card__title">Dual spring-steel memory spine</h3>
-        <p class="cb-feature-card__text">Twin tensioned steel rails distribute uniform pressure end-to-end with no chatter.</p>
+        <h3 class="cb-feature-card__title">Built for heavy storms and harsh sun</h3>
+        <p class="cb-feature-card__text">Made for Australian weather, from summer downpours to long days parked in full sun.</p>
       </li>
     </ul>
   </div>
@@ -131,6 +133,22 @@
   <div class="cb-container">
     <h2 class="cb-prod-compare__title">More than just wiper blades</h2>
     <p class="cb-prod-compare__subtitle">Better fitment, cleaner materials, and direct Australian dispatch.</p>
+    <ul class="cb-trust-seals" role="list" data-cb-trust-seals>
+      <li class="cb-trust-seal">
+        <span class="cb-trust-seal__icon">{% render 'cb-icon', name: 'check' %}</span>
+        <div class="cb-trust-seal__copy">
+          <h3 class="cb-trust-seal__title">100% Exact Fit Guarantee</h3>
+          <p class="cb-trust-seal__text">Matched to your make, model and year. If it does not fit, we send a replacement free.</p>
+        </div>
+      </li>
+      <li class="cb-trust-seal">
+        <span class="cb-trust-seal__icon">{% render 'cb-icon', name: 'shield' %}</span>
+        <div class="cb-trust-seal__copy">
+          <h3 class="cb-trust-seal__title">12-Month Clear-Wipe Warranty</h3>
+          <p class="cb-trust-seal__text">If a blade streaks, chatters or lifts within 12 months, we replace it free.</p>
+        </div>
+      </li>
+    </ul>
     <div class="cb-sizes__scroll cb-prod-compare__scroll">
       <table class="cb-prod-compare">
         <caption class="cb-visually-hidden">Click Blades compared with retail multi-fit and dealership OEM wiper blades</caption>

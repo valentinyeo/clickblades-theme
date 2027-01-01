@@ -13,11 +13,11 @@
       {% render 'cb-section-head', heading: 'What Australian drivers say' %}
     </div>
 
-    <div class="cb-cards cb-cards--four">
+    <div class="cb-app-reviews">
       {%- for block in blocks -%}
         {%- case block.type -%}
           {%- when '@app' -%}
-            <div class="cb-card" {{ block.shopify_attributes }}>
+            <div class="cb-app-reviews__block" {{ block.shopify_attributes }}>
               {% render block %}
             </div>
         {%- endcase -%}
