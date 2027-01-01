@@ -127,6 +127,9 @@ loads and the fitting guide opens and closes.
   row) so Add to cart does not move under a thumb. Two chip rows on a phone still grow
   the stage by one row.
 
+- Photos inside `[data-cb-zoom]` (blade stage, vehicle card, navy banner, spray callout)
+  open `dialog.cb-lightbox` from `assets/cb-zoom.js`. A silhouette or blade drawing has
+  no photo, so it shows no zoom badge and opens nothing.
 - A car page with no Shopify product behind it cannot add to cart. That is rule 6: the
   page refuses in plain words instead of posting a fake variant id.
 - Rear Only has no Shopify variant on any imported kit product today. It stays
