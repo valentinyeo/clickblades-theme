@@ -28,6 +28,11 @@ the skeleton still renders the vehicle, the price, the size table and the FAQ.
   car hides `[data-cb-diagram-row="rear"]` and shrinks the `viewBox` to
   `0 0 300 105`, so no empty "Rear" label floats under the front blades. A car with a
   rear wiper shows the row again and sets `viewBox="0 0 300 150"`.
+- Studio photos replace that drawing row by row (`[data-cb-diagram-photo-row]`). The
+  theme ships `cb-blade-standard.png`, `cb-blade-spray.png` and `cb-blade-rear.png`, and
+  a Theme Settings upload overrides each one. A row with no photo URL draws the inline
+  blade instead. The live run expects `cb-blade-rear.png` on the CX-5 Front + Rear kit,
+  so a rear upload in Theme Settings fails that check until the check is updated.
 - Sticky Add to cart on phones and tablets (`<= 1024px`): `[data-cb-sticky-atc]` shows the
   live price and kit once `[data-cb-add]` is above the screen, presses that same button,
   and hides behind the open cart. A refused add scrolls back to the reason.
