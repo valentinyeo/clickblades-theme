@@ -8,7 +8,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -167,7 +167,7 @@ function schemaOf(name) {
 
 test('the home story ships three real photos, each replaceable in the Theme Editor', () => {
   const section = read(join(ROOT, 'sections', 'cb-au-conditions.liquid'));
-  for (const photo of ['cb-story-rain.jpg', 'cb-story-blades.jpg', 'cb-story-kit.jpg']) {
+  for (const photo of ['cb-shoot-rain-clear.jpg', 'cb-shoot-beam-macro.jpg', 'cb-shoot-kit-flatlay.jpg']) {
     assert.ok(section.includes(`'${photo}' | asset_url`), `${photo} is not served through asset_url`);
     assert.ok(statSync(join(ROOT, 'assets', photo)).size > 0, `assets/${photo} is empty`);
   }
@@ -176,6 +176,18 @@ test('the home story ships three real photos, each replaceable in the Theme Edit
     assert.equal(settings.find((setting) => setting.id === id)?.type, 'image_picker', id);
     assert.ok(section.includes(`section.settings.${id} | image_url`), `${id} is never drawn`);
   }
+});
+
+test('every theme asset a section or snippet names through asset_url is in assets/', () => {
+  const missing = [];
+  for (const file of LIQUID) {
+    for (const match of file.text.matchAll(/'([\w-]+\.(?:png|jpe?g))'/g)) {
+      if (!existsSync(join(ROOT, 'assets', match[1]))) {
+        missing.push(`${file.path.slice(ROOT.length)}: ${match[1]}`);
+      }
+    }
+  }
+  assert.deepEqual(missing, []);
 });
 
 test('the rain slider is a labelled range input that the storefront script mounts', () => {

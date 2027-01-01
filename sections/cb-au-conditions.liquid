@@ -1,5 +1,5 @@
 {%- comment -%}
-  Australian conditions: three editorial photo splits. The first is an
+  Australian conditions: a four-photo strip, then three editorial photo splits. The first split is an
   interactive before/after wipe that src/rain-slider.ts drives through
   --cb-wipe-pos. Each photo can be swapped in the Theme Editor.
 {%- endcomment -%}
@@ -7,22 +7,29 @@
   if section.settings.photo_1 != blank
     assign photo_1_url = section.settings.photo_1 | image_url: width: 1200
   else
-    assign photo_1_url = 'cb-story-rain.jpg' | asset_url
+    assign photo_1_url = 'cb-shoot-rain-clear.jpg' | asset_url
   endif
   if section.settings.photo_2 != blank
     assign photo_2_url = section.settings.photo_2 | image_url: width: 1200
   else
-    assign photo_2_url = 'cb-story-blades.jpg' | asset_url
+    assign photo_2_url = 'cb-shoot-beam-macro.jpg' | asset_url
   endif
   if section.settings.photo_3 != blank
     assign photo_3_url = section.settings.photo_3 | image_url: width: 1200
   else
-    assign photo_3_url = 'cb-story-kit.jpg' | asset_url
+    assign photo_3_url = 'cb-shoot-kit-flatlay.jpg' | asset_url
   endif
 -%}
 <section class="cb-band cb-editorial" data-cb-editorial>
   <div class="cb-container">
     {% render 'cb-section-head', heading: 'Quiet, streak-free glass in heavy Australian rain', centre: true %}
+
+    <ul class="cb-extremes-strip" role="list">
+      <li><img class="cb-extremes-strip__photo" src="{{ 'cb-shoot-rain-clear.jpg' | asset_url }}" alt="Two Click Blades wipers resting on a wet windscreen" width="960" height="600" loading="lazy"></li>
+      <li><img class="cb-extremes-strip__photo" src="{{ 'cb-shoot-beam-macro.jpg' | asset_url }}" alt="Water beading on a frameless beam blade" width="960" height="600" loading="lazy"></li>
+      <li><img class="cb-extremes-strip__photo" src="{{ 'cb-shoot-click-fit.jpg' | asset_url }}" alt="Hand fitting a Click Blades wiper onto its arm" width="960" height="600" loading="lazy"></li>
+      <li><img class="cb-extremes-strip__photo" src="{{ 'cb-shoot-wet-front.jpg' | asset_url }}" alt="Front of a car covered in water drops with both wipers fitted" width="960" height="600" loading="lazy"></li>
+    </ul>
 
     <div class="cb-editorial-stack">
       <article class="cb-split">

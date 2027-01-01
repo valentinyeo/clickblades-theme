@@ -423,18 +423,15 @@ test('blade photos scale proportionally by inch length and stay bounded', () => 
   assert.equal(bladePhotoWidthPercent(40), 100);
 });
 
-test('the theme publishes the three blade photo URLs with a built-in Standard Beam default', () => {
+test('the theme publishes the three blade photo URLs with built-in Standard Beam and Spray Wiper defaults', () => {
   const layout = read('layout/theme.liquid');
   const standard = `<meta name="cb-blade-photo-standard" content="{% if settings.blade_photo_standard != blank %}{{ settings.blade_photo_standard | image_url: width: 900 | escape }}{% else %}{{ 'cb-blade-standard.png' | asset_url | escape }}{% endif %}">`;
   assert.ok(layout.includes(standard), 'the Standard Beam meta tag or default asset fallback changed');
   assert.ok(layout.includes("{{ 'cb-blade-standard.png' | asset_url | escape }}"), 'the Standard Beam default asset URL is missing');
-  for (const [name, id] of [
-    ['cb-blade-photo-spray', 'blade_photo_spray'],
-    ['cb-blade-photo-rear', 'blade_photo_rear'],
-  ]) {
-    const tag = `<meta name="${name}" content="{% if settings.${id} != blank %}{{ settings.${id} | image_url: width: 900 | escape }}{% endif %}">`;
-    assert.ok(layout.includes(tag), `${name} meta tag is missing or changed`);
-  }
+  const spray = `<meta name="cb-blade-photo-spray" content="{% if settings.blade_photo_spray != blank %}{{ settings.blade_photo_spray | image_url: width: 900 | escape }}{% else %}{{ 'cb-blade-spray.png' | asset_url | escape }}{% endif %}">`;
+  assert.ok(layout.includes(spray), 'the Spray Wiper meta tag or default asset fallback changed');
+  const rear = `<meta name="cb-blade-photo-rear" content="{% if settings.blade_photo_rear != blank %}{{ settings.blade_photo_rear | image_url: width: 900 | escape }}{% endif %}">`;
+  assert.ok(layout.includes(rear), 'the rear blade meta tag is missing or changed');
   const schema = JSON.parse(read('config/settings_schema.json'));
   const group = schema.find((entry) => entry.name === 'Blade Photos');
   assert.ok(group !== undefined, 'the Blade Photos settings group is missing');
@@ -682,8 +679,7 @@ test('the home page section offers the three 3D blades and one viewer host', () 
   assert.match(showcase, /<div class="cb-showcase3d__view" data-cb-blade-3d><\/div>/);
   const index = JSON.parse(read('templates/index.json'));
   assert.equal(index.sections['cb-3d-showcase'].type, 'cb-3d-showcase');
-  const bladeTypes = index.order.indexOf('cb-blade-types');
-  assert.equal(index.order[bladeTypes + 1], 'cb-3d-showcase');
+  assert.ok(index.order.includes('cb-3d-showcase'));
 });
 
 test('the theme publishes the three optional 3D model URLs', () => {
@@ -743,16 +739,32 @@ test('the home page shows the fit video with Theme Editor controls', () => {
   // Shopify rejects a blank default on a url setting, so a default is a bug.
   assert.equal(Object.hasOwn(settings.video_url, 'default'), false);
   assert.equal(settings.poster_image?.type, 'image_picker');
-  assert.equal(settings.heading?.default, 'See how fast Click Blades fit');
+  for (const card of [2, 3, 4]) {
+    assert.equal(settings[`video_${String(card)}`]?.type, 'video');
+    assert.equal(settings[`video_${String(card)}_url`]?.type, 'url');
+    assert.equal(Object.hasOwn(settings[`video_${String(card)}_url`], 'default'), false);
+  }
+  assert.equal(settings.heading?.default, 'Watch Click Blades in action');
   assert.equal(settings.cta_label?.default, 'Find My Blades');
   assert.equal(schema.presets?.[0]?.name, 'Homepage fit video');
 
   const index = JSON.parse(read('templates/index.json'));
   assert.equal(index.sections['cb-home-video']?.type, 'cb-home-video');
-  const heroAt = index.order.indexOf('cb-hero');
-  assert.equal(heroAt, 0, 'cb-hero must stay first on the home page');
-  assert.equal(index.order[heroAt + 1], 'cb-home-video');
-  assert.equal(index.order[heroAt + 2], 'cb-au-conditions');
+  assert.deepEqual(index.order, [
+    'cb-hero',
+    'cb-stats-bar',
+    'cb-au-conditions',
+    'cb-reviews',
+    'cb-delivery-safety',
+    'cb-home-video',
+    'cb-blade-types',
+    'cb-direct-value',
+    'cb-3d-showcase',
+    'cb-makes-grid',
+    'cb-install-steps',
+    'cb-guarantee',
+    'cb-faq',
+  ]);
 
   const poster = join(ROOT, 'assets/cb-home-video-poster.jpg');
   assert.equal(existsSync(poster), true, 'assets/cb-home-video-poster.jpg is missing');
