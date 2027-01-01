@@ -191,7 +191,9 @@ canvas {
   }
 }
 
+/* The solid fill keeps the dark-blue logo on white, even in dark mode. */
 .cb-header {
+  background-color: var(--cb-surface);
   border-bottom: 1px solid var(--cb-glass-border);
   position: sticky;
   top: 0;

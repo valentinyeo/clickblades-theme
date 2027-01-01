@@ -40,9 +40,13 @@ skill never touches it.
   holds them.
 - Look and layers: Poppins loads in two weights (400 and 600), `.cb-btn--primary` is flat
   `--cb-yellow`, icons share one 1.5 stroke, and only floating layers are glass
-  (`--cb-glass-*`): the header, its search panel and results, the sticky Add to cart bar,
+  (`--cb-glass-*`): the header's search panel and results, the sticky Add to cart bar,
   the cart drawer, the fitting modal and the rain slider controls. None of them casts a
   drop shadow. `tests/contract.test.mjs` holds these.
+- Light only: `layout/theme.liquid` and `assets/clickblades-tokens.css` both declare a
+  light-only `color-scheme`, and `.cb-header` has a solid `--cb-surface` fill behind its
+  glass layer, so the dark-blue logo always sits on white. `tests/contract.test.mjs`
+  holds the declarations.
 
 ## How to get to it (user POV)
 
@@ -106,6 +110,9 @@ token stylesheet is a broken push.
 - Sticky hover, the tap flash, input zoom and reduced motion do not reproduce in
   Chromium's phone emulation. The live run proves layout and overflow only; feel is
   checked on a real phone.
+- The live run does not emulate dark mode, so a dark-mode report needs a real iPhone. A
+  Safari dark-mode extension can recolour the page whatever the theme declares; turn
+  extensions off before blaming the theme.
 - The cart drawer's exit (`--cb-duration-exit`) must stay under the 220ms timer in
   `src/cart-drawer.ts` that sets `[hidden]`, or the slide is cut off mid-way.
 - The preview theme is shared with other work. Do not publish it, do not delete it, and

@@ -413,3 +413,15 @@ test('the car page shows four real photo cards and names the vehicle in the navy
   assert.match(showcase, /routes\.root_url \}\}#watch-fit-video/);
   assert.match(video, /id="watch-fit-video"/);
 });
+
+test('the shop opts out of dark mode and keeps the header white behind the logo', () => {
+  const layout = read(join(ROOT, 'layout', 'theme.liquid'));
+  // Browsers obey the first color-scheme tag, so a second one could undo it.
+  const schemes = [...layout.matchAll(/<meta name="color-scheme" content="([^"]*)">/g)].map((match) => match[1]);
+  assert.deepEqual(schemes, ['light only']);
+  const tokens = read(join(ROOT, 'assets', 'clickblades-tokens.css'));
+  assert.match(cssRule(tokens, ':root'), /\n  color-scheme: only light;/);
+  assert.match(tokens, /--cb-surface: #ffffff;/);
+  const css = read(join(ROOT, 'assets', 'cb-storefront.css'));
+  assert.match(cssRule(css, '.cb-header'), /\n  background-color: var\(--cb-surface\);/);
+});
