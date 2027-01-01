@@ -46,7 +46,7 @@
 <section class="cb-band cb-band--navy cb-vehicle-banner" data-cb-vehicle-banner>
   <div class="cb-container cb-vehicle-banner__inner">
     <div class="cb-vehicle-banner__copy">
-      <h2 class="cb-vehicle-banner__title">Built to fit your {{ vehicle_name | default: 'selected vehicle' | escape }}</h2>
+      <h2 class="cb-vehicle-banner__title">Built to fit your <span data-cb-vehicle-name>{{ vehicle_name | default: 'selected vehicle' | escape }}</span></h2>
       <p class="cb-vehicle-banner__text">Every kit ships with your exact blade lengths and pre-matched factory adaptor clip.</p>
     </div>
     <a class="cb-vehicle-banner__change" href="{{ routes.root_url }}#find-your-car">Not your car? Change vehicle</a>

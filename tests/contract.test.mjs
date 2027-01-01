@@ -406,7 +406,7 @@ test('the car page shows four real photo cards and names the vehicle in the navy
     'cb-ugc-before-after.jpg',
     'cb-ugc-unboxing.jpg',
   ]);
-  assert.match(showcase, /vehicle_name \| default: 'selected vehicle' \| escape/);
+  assert.match(showcase, /<span data-cb-vehicle-name>\{\{\s*vehicle_name \| default: 'selected vehicle' \| escape\s*\}\}<\/span>/);
   // The script wires only the first data-cb-video-open, so a second one is dead.
   assert.doesNotMatch(showcase, /<[^>]*data-cb-video-open/);
   const video = read(join(ROOT, 'sections', 'cb-home-video.liquid'));

@@ -4860,8 +4860,8 @@ html[data-cb-car-preview] .cb-faq-section {
 }
 
 .cb-spray-preview__photo {
-  flex: 0 1 120px;
-  width: 120px;
+  flex: 0 1 104px;
+  width: 104px;
   min-width: 0;
   height: auto;
   border-radius: var(--cb-radius-sm);
@@ -4883,7 +4883,7 @@ html[data-cb-car-preview] .cb-faq-section {
 .cb-buy-reassure {
   display: grid;
   gap: var(--cb-grid-8);
-  margin: var(--cb-grid-16) 0;
+  margin: 0;
   padding: 0;
   color: var(--cb-ink);
   font-size: var(--cb-text-sm);
