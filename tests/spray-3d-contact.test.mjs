@@ -506,7 +506,18 @@ test('product infographics settings and markup keep built-in photo fallbacks', (
   assert.match(snippet, /Built for Australian roads/);
   assert.match(snippet, /More than just wiper blades/);
   assert.match(snippet, /Try Click Blades risk free/);
-  assert.doesNotMatch(snippet, /cb-anatomy__dot/);
+  const dots = [...snippet.matchAll(/class="cb-anatomy__dot[^>]*>(\d)</g)].map((match) => match[1]);
+  assert.deepEqual(dots, ['1', '2', '3', '4'], 'the blade carries four numbered callouts');
+  const features = [...snippet.matchAll(/cb-why-highlight__number"[^>]*>(\d)<[\s\S]*?<h3[^>]*>([^<]+)</g)];
+  assert.deepEqual(
+    features.map((match) => `${match[1]}. ${match[2]}`),
+    [
+      '1. Graphite-Coated Rubber',
+      '2. Dual Spring-Steel Spine',
+      '3. Aerodynamic Wind Spoiler',
+      '4. Pre-Matched Factory Clip',
+    ],
+  );
   assert.match(snippet, /class="cb-sizes__scroll cb-prod-compare__scroll"/);
   assert.match(snippet, /aria-label="Yes"/);
   assert.match(snippet, /aria-label="No"/);
@@ -530,7 +541,8 @@ test('product infographics settings and markup keep built-in photo fallbacks', (
   for (const tag of images) {
     assert.match(tag, /\bwidth="\d+"/, `missing width attribute: ${tag}`);
     assert.match(tag, /\bheight="\d+"/, `missing height attribute: ${tag}`);
-    assert.match(tag, /\bloading="lazy"/, `missing loading attribute: ${tag}`);
+    const loading = tag.includes('cb-anatomy__blade') ? 'lazy' : 'eager';
+    assert.ok(tag.includes(`loading="${loading}"`), `expected loading="${loading}": ${tag}`);
     assert.match(tag, /\bdecoding="async"/, `missing decoding attribute: ${tag}`);
     assert.match(tag, /\balt="[^"]+"/, `missing alt text: ${tag}`);
   }
@@ -658,7 +670,7 @@ test('the product buy box carries the blade style toggle and the spray callout',
   assert.match(toggle, /data-cb-blade-style="standard"/);
   assert.match(toggle, /data-cb-blade-style="spray"/);
   assert.match(toggle, /data-cb-spray-callout hidden/);
-  assert.match(toggle, /Spray wiper/);
+  assert.match(toggle, /Spray Wiper/);
   assert.match(toggle, /built-in washer nozzles/);
   assert.doesNotMatch(toggle, /Photos and fitting demo/);
   assert.match(toggle, /pages\/contact\?vehicle=/);
@@ -675,15 +687,15 @@ test('the fitting modal keeps the spray media hook without a placeholder', () =>
   assert.doesNotMatch(modal, /Coming from our Australian warehouse/);
 });
 
-test('the home page section offers the three 3D blades and one viewer host', () => {
+test('the 3D section offers three blades and one viewer host, and stays off the home page', () => {
   const showcase = read('sections/cb-3d-showcase.liquid');
   assert.match(showcase, /data-cb-blade-3d-tab="standard"/);
   assert.match(showcase, /data-cb-blade-3d-tab="spray"/);
   assert.match(showcase, /data-cb-blade-3d-tab="rear"/);
   assert.match(showcase, /<div class="cb-showcase3d__view" data-cb-blade-3d><\/div>/);
   const index = JSON.parse(read('templates/index.json'));
-  assert.equal(index.sections['cb-3d-showcase'].type, 'cb-3d-showcase');
-  assert.ok(index.order.includes('cb-3d-showcase'));
+  assert.equal(Object.hasOwn(index.sections, 'cb-3d-showcase'), false);
+  assert.equal(index.order.includes('cb-3d-showcase'), false);
 });
 
 test('the theme publishes the three optional 3D model URLs', () => {
@@ -763,7 +775,6 @@ test('the home page shows the fit video with Theme Editor controls', () => {
     'cb-home-video',
     'cb-blade-types',
     'cb-direct-value',
-    'cb-3d-showcase',
     'cb-makes-grid',
     'cb-install-steps',
     'cb-guarantee',

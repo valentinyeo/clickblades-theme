@@ -1,7 +1,7 @@
 {%- comment -%}
   Left column of the car page: the blade stage, its kit pill, the proportional
-  blade drawing, the 3D blade viewer and the three thumbnails (kit preview,
-  installation video and 3D blade view).
+  blade drawing, the 3D blade viewer and four photo thumbnails (kit preview,
+  3D blade view, a jump to the road photos, and the fitting guide).
   Everything sits in one column wrapper so .cb-product__grid keeps exactly two
   children on desktop: this column and the buy column.
   assets/cb-app.js fills the lengths, the pill and the size chips from the
@@ -55,31 +55,29 @@
 
   <ul class="cb-stage__thumbs" role="list">
     <li class="cb-stage__thumb">
-      <button class="cb-thumb-tile cb-thumb-tile--active" type="button" data-cb-stage-view="kit" aria-current="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M3 13.5c3-6.8 15-6.8 18 0"/>
-          <path d="M3 18h18"/>
-        </svg>
+      <button class="cb-thumb-tile cb-thumb-tile--kit cb-thumb-tile--active" type="button" data-cb-stage-view="kit" aria-current="true" aria-label="Kit preview">
+        <img src="{{ 'cb-blade-standard.png' | asset_url }}" alt="" width="1600" height="440" loading="eager" decoding="async">
+        <img class="cb-thumb-tile__short" src="{{ 'cb-blade-standard.png' | asset_url }}" alt="" width="1600" height="440" loading="eager" decoding="async">
       </button>
       <span class="cb-thumb-label">Kit preview</span>
     </li>
     <li class="cb-stage__thumb">
-      <button class="cb-thumb-tile cb-thumb-tile--video" type="button" data-cb-video-open aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="9"/>
-          <path d="M10 8.5v7l5.5-3.5z"/>
-        </svg>
-      </button>
-      <span class="cb-thumb-label" data-cb-video-tile-label>Fitting Guide</span>
-    </li>
-    <li class="cb-stage__thumb">
-      <button class="cb-thumb-tile cb-thumb-tile--3d" type="button" data-cb-stage-view="3d">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M12 3l9 4.5v9L12 21l-9-4.5v-9z"/>
-          <path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>
-        </svg>
+      <button class="cb-thumb-tile cb-thumb-tile--photo" type="button" data-cb-stage-view="3d" aria-label="3D Blade View">
+        <img src="{{ 'cb-clip-1.jpg' | asset_url }}" alt="" width="400" height="400" loading="eager" decoding="async">
       </button>
       <span class="cb-thumb-label">3D Blade View</span>
+    </li>
+    <li class="cb-stage__thumb">
+      <a class="cb-thumb-tile cb-thumb-tile--photo" href="#road-photos" aria-label="On the road photos">
+        <img src="{{ 'cb-shoot-wet-front.jpg' | asset_url }}" alt="" width="960" height="600" loading="eager" decoding="async">
+      </a>
+      <span class="cb-thumb-label">On the road</span>
+    </li>
+    <li class="cb-stage__thumb">
+      <button class="cb-thumb-tile cb-thumb-tile--photo" type="button" data-cb-video-open aria-haspopup="dialog" aria-label="Fitting Guide">
+        <img src="{{ 'cb-shoot-click-fit.jpg' | asset_url }}" alt="" width="960" height="600" loading="eager" decoding="async">
+      </button>
+      <span class="cb-thumb-label" data-cb-video-tile-label>Fitting Guide</span>
     </li>
   </ul>
 </div>

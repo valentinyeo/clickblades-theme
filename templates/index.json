@@ -35,10 +35,6 @@
       "type": "cb-direct-value",
       "settings": {}
     },
-    "cb-3d-showcase": {
-      "type": "cb-3d-showcase",
-      "settings": {}
-    },
     "cb-makes-grid": {
       "type": "cb-makes-grid",
       "settings": {}
@@ -65,7 +61,6 @@
     "cb-home-video",
     "cb-blade-types",
     "cb-direct-value",
-    "cb-3d-showcase",
     "cb-makes-grid",
     "cb-install-steps",
     "cb-guarantee",

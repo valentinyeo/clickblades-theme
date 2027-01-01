@@ -32,9 +32,10 @@ the headline price and the 3D choice.
   `[data-cb-spray-media]` hook, shown only for a spray kit until real media lands.
 - Blade types card: the home page `cb-blade-types` section shows four designs,
   including Spray Wiper with the integrated washer.
-- 3D viewer, home page: `sections/cb-3d-showcase.liquid` with three tabs
-  (`standard`, `spray`, `rear`) and one host, `[data-cb-blade-3d]`.
-- 3D viewer, car page: a third tile, `3D Blade View`, in the blade stage swaps
+- 3D viewer section: `sections/cb-3d-showcase.liquid` with three tabs
+  (`standard`, `spray`, `rear`) and one host, `[data-cb-blade-3d]`. It is not on
+  the home page; a merchant can add it in the Theme Editor.
+- 3D viewer, car page: the second photo tile, `3D Blade View`, in the blade stage swaps
   the drawing for `[data-cb-blade-3d-panel]` and back to `Kit preview`.
 - Real model: with a `.glb` URL published under `3D Wiper Models`, the host
   holds a `<model-viewer src=... camera-controls auto-rotate shadow-intensity="1">`
@@ -44,16 +45,13 @@ the headline price and the 3D choice.
 
 ## How to get to it (user POV)
 
-1. Open the home page and scroll to the `Turn the blade around before you buy`
-   section below the blade types. Press `Spray Wiper`, then drag the blade
-   sideways; the jets and the `Built-in wash jet` pin stay on the blade.
-2. Open a car page, press `3D Blade View` beside `Kit preview`, and drag the
+1. Open a car page, press `3D Blade View` beside `Kit preview`, and drag the
    blade. Press `Kit preview` to return to the length drawing.
-3. In the buy box press `Spray wiper`. The callout appears,
+2. In the buy box press `Spray Wiper`. The callout appears,
    the stage pill reads `SPRAY WIPER · FRONT ONLY KIT`, the pick slip below the
    specs reads `Blade style: Spray Wiper`, and the Installation Video modal
    keeps the empty spray media hook.
-4. Press `Add to cart` on a spray kit: the display switches to the real
+3. Press `Add to cart` on a spray kit: the display switches to the real
    `<size>-WET` SKUs and prices, and the cart refusal is unchanged while the
    blade SKUs are unbound. The blade style never fabricates a variant id.
 
