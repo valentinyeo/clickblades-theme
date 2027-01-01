@@ -4851,23 +4851,25 @@ html[data-cb-car-preview] .cb-faq-section {
   min-width: 0;
 }
 
+/* Wraps on its own width: the buy column is narrow on a tablet too. */
 .cb-spray-preview {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--cb-grid-8) var(--cb-grid-16);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--cb-grid-8) var(--cb-grid-16);
 }
 
 .cb-spray-preview__photo {
-  display: block;
-  width: 100%;
-  max-width: 160px;
+  flex: 0 1 120px;
+  width: 120px;
+  min-width: 0;
   height: auto;
   border-radius: var(--cb-radius-sm);
 }
 
 .cb-spray-preview__copy {
-  grid-column: 1 / -1;
+  flex: 1 1 200px;
+  min-width: 0;
   margin: 0;
 }
 
@@ -5010,16 +5012,6 @@ html[data-cb-car-preview] .cb-faq-section {
 
 .cb-app-reviews__block {
   min-width: 0;
-}
-
-@media (min-width: 480px) {
-  .cb-spray-preview {
-    grid-template-columns: minmax(0, 120px) minmax(0, 108px) minmax(0, 1fr);
-  }
-
-  .cb-spray-preview__copy {
-    grid-column: auto;
-  }
 }
 
 @media (min-width: 768px) {
