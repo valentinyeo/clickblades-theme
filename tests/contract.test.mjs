@@ -382,3 +382,34 @@ test('the home page folds the 82 makes away behind a native disclosure', () => {
   assert.match(disclosure[1], /<summary class="cb-makes__toggle">\s*Browse all 82 Australian makes/);
   assert.match(disclosure[1], /data-cb-makes-list/);
 });
+
+test('a connected review app gets the full row on the home page and the car page', () => {
+  for (const path of ['sections/cb-reviews.liquid', 'snippets/cb-product-reviews.liquid']) {
+    const text = read(join(ROOT, path));
+    const app = text.slice(0, text.indexOf('{%- elsif'));
+    assert.match(app, /class="cb-app-reviews"/, path);
+    assert.match(app, /block\.shopify_attributes/, path);
+    assert.doesNotMatch(app, /cb-cards--four/, path);
+  }
+  const css = read(join(ROOT, 'assets', 'cb-storefront.css'));
+  assert.match(cssRule(css, '.cb-app-reviews'), /grid-template-columns: minmax\(0, 1fr\);/);
+});
+
+test('the car page shows four real photo cards and names the vehicle in the navy banner', () => {
+  const section = read(join(ROOT, 'sections', 'cb-product.liquid'));
+  assert.match(section, /render 'cb-product-showcase', vehicle_name: vehicle_name/);
+  const showcase = read(join(ROOT, 'snippets', 'cb-product-showcase.liquid'));
+  const photos = [...showcase.matchAll(/photo: '([^']+)'/g)].map((match) => match[1]);
+  assert.deepEqual(photos, [
+    'cb-ugc-install-jhook.jpg',
+    'cb-ugc-install-pushbutton.jpg',
+    'cb-ugc-before-after.jpg',
+    'cb-ugc-unboxing.jpg',
+  ]);
+  assert.match(showcase, /<span data-cb-vehicle-name>\{\{\s*vehicle_name \| default: 'selected vehicle' \| escape\s*\}\}<\/span>/);
+  // The script wires only the first data-cb-video-open, so a second one is dead.
+  assert.doesNotMatch(showcase, /<[^>]*data-cb-video-open/);
+  const video = read(join(ROOT, 'sections', 'cb-home-video.liquid'));
+  assert.match(showcase, /routes\.root_url \}\}#watch-fit-video/);
+  assert.match(video, /id="watch-fit-video"/);
+});

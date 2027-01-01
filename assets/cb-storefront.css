@@ -4841,3 +4841,186 @@ html[data-cb-car-preview] .cb-faq-section {
     gap: var(--cb-grid-32);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Product v3: spray kit preview, reassurance, photo strip, vehicle banner,
+   trust seals and review app blocks
+   --------------------------------------------------------------------------- */
+
+.cb-bladerow {
+  min-width: 0;
+}
+
+/* Wraps on its own width: the buy column is narrow on a tablet too. */
+.cb-spray-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cb-grid-8) var(--cb-grid-16);
+}
+
+.cb-spray-preview__photo {
+  flex: 0 1 104px;
+  width: 104px;
+  min-width: 0;
+  height: auto;
+  border-radius: var(--cb-radius-sm);
+}
+
+.cb-spray-preview__copy {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+}
+
+.cb-callout[data-cb-spray-callout] .cb-callout__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cb-tap);
+  margin-top: 0;
+}
+
+.cb-buy-reassure {
+  display: grid;
+  gap: var(--cb-grid-8);
+  margin: 0;
+  padding: 0;
+  color: var(--cb-ink);
+  font-size: var(--cb-text-sm);
+  list-style: none;
+}
+
+.cb-buy-reassure li {
+  display: flex;
+  align-items: center;
+  gap: var(--cb-grid-8);
+}
+
+.cb-buy-reassure .cb-icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  color: var(--cb-blue);
+}
+
+.cb-pay-pills {
+  min-width: 0;
+}
+
+.cb-product-ugc .cb-home-video__frame {
+  border-color: var(--cb-border);
+}
+
+.cb-product-ugc .cb-ugc-card__title {
+  color: var(--cb-ink);
+}
+
+.cb-product-ugc .cb-ugc-card__caption {
+  color: var(--cb-muted);
+}
+
+.cb-vehicle-banner {
+  padding: var(--cb-grid-32) 0;
+}
+
+.cb-vehicle-banner__inner {
+  display: grid;
+  gap: var(--cb-grid-16);
+}
+
+.cb-vehicle-banner__copy {
+  min-width: 0;
+}
+
+.cb-vehicle-banner__title {
+  margin: 0 0 var(--cb-grid-8);
+  color: var(--cb-on-dark);
+  font-size: var(--cb-type-headline);
+  line-height: var(--cb-leading-headline);
+  overflow-wrap: anywhere;
+}
+
+.cb-vehicle-banner__text {
+  margin: 0;
+  color: var(--cb-on-dark-muted);
+}
+
+.cb-vehicle-banner__change {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--cb-tap);
+  color: var(--cb-on-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cb-trust-seals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cb-grid-16);
+  margin: 0 0 var(--cb-grid-32);
+  padding: 0;
+  list-style: none;
+}
+
+.cb-trust-seal {
+  display: flex;
+  gap: var(--cb-grid-16);
+  align-items: flex-start;
+  min-width: 0;
+  padding: var(--cb-grid-24);
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-radius-lg);
+  background: var(--cb-blue-soft);
+}
+
+.cb-trust-seal__icon {
+  flex: 0 0 auto;
+  color: var(--cb-blue);
+}
+
+.cb-trust-seal__icon .cb-icon {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.cb-trust-seal__copy {
+  min-width: 0;
+}
+
+.cb-trust-seal__title {
+  margin: 0 0 var(--cb-space-1);
+  color: var(--cb-ink);
+  font-size: var(--cb-text-lg);
+}
+
+.cb-trust-seal__text {
+  margin: 0;
+  color: var(--cb-muted);
+}
+
+/* A review app lays out its own cards, so its block takes the whole row. */
+.cb-app-reviews {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cb-grid-24);
+  width: 100%;
+}
+
+.cb-app-reviews__block {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .cb-trust-seals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cb-vehicle-banner__inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}

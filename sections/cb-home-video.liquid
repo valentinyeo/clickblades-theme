@@ -12,11 +12,19 @@
 {%- endif -%}
 <section class="cb-band cb-band--navy cb-home-video" id="watch-fit-video" data-cb-home-video>
   <div class="cb-container">
+    {%- if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.lede != blank -%}
     <div class="cb-section-head cb-section-head--centre">
-      <p class="cb-eyebrow">{{ section.settings.eyebrow }}</p>
-      <h2 class="cb-section-head__title">{{ section.settings.heading }}</h2>
-      <p class="cb-section-head__lede">{{ section.settings.lede }}</p>
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="cb-eyebrow">{{ section.settings.eyebrow }}</p>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        <h2 class="cb-section-head__title">{{ section.settings.heading }}</h2>
+      {%- endif -%}
+      {%- if section.settings.lede != blank -%}
+        <p class="cb-section-head__lede">{{ section.settings.lede }}</p>
+      {%- endif -%}
     </div>
+    {%- endif -%}
 
     <ul class="cb-ugc-grid" role="list">
       <li class="cb-ugc-card">
@@ -138,7 +146,7 @@
       "type": "textarea",
       "id": "lede",
       "label": "Lede",
-      "default": "See Click Blades unboxed, fitted in under 30 seconds, and tested on Australian windscreens."
+      "default": "Watch Click Blades fitted in under 30 seconds and tested on Australian windscreens."
     },
     {
       "type": "text",

@@ -1,0 +1,54 @@
+{%- comment -%}
+  Under the buy box on a car kit page: four real 9:16 photo cards, then the navy
+  vehicle fitment banner. The video button links to the home page section that
+  plays the 30-second clip; the fitting guide modal here only holds written steps.
+  Usage: {% render 'cb-product-showcase', vehicle_name: vehicle_name %}
+{%- endcomment -%}
+<section class="cb-band cb-product-ugc" data-cb-product-ugc>
+  <div class="cb-container">
+    {% render 'cb-section-head', heading: 'Real drivers, quick fit', lede: 'See the blades go on, get tested and come out of the box.', centre: true %}
+    <ul class="cb-ugc-grid" role="list">
+      {% render 'cb-ugc-card',
+        photo: 'cb-ugc-install-jhook.jpg',
+        alt: 'Hand holding a wiper blade on a raised wiper arm in a garage',
+        title: '6-Second J-Hook Fit',
+        caption: 'Clicks onto J-Hook arms in seconds',
+        badge: 'One-hand fit'
+      %}
+      {% render 'cb-ugc-card',
+        photo: 'cb-ugc-install-pushbutton.jpg',
+        alt: 'Hand holding a new wiper blade next to a bare push-button wiper arm',
+        title: '9-Second Push-Button Fit',
+        caption: 'Direct snap fit on modern arms',
+        badge: 'One-hand fit'
+      %}
+      {% render 'cb-ugc-card',
+        photo: 'cb-ugc-before-after.jpg',
+        alt: 'Presenter beside a car with jars of spreads on the bonnet, ready for the wipe test',
+        title: 'Before & After Wipe Test',
+        caption: 'Heavy grime cleared cleanly',
+        badge: 'Real test'
+      %}
+      {% render 'cb-ugc-card',
+        photo: 'cb-ugc-unboxing.jpg',
+        alt: 'Presenter in a bright kitchen introducing the Click Blades unboxing',
+        title: 'What Comes in the Box',
+        caption: 'Both matched blades and your clip',
+        badge: 'Unboxing'
+      %}
+    </ul>
+    <div class="cb-ugc-cta">
+      <a class="cb-btn cb-btn--secondary" href="{{ routes.root_url }}#watch-fit-video">{% render 'cb-icon', name: 'play' %}Watch 30-second fitting video</a>
+    </div>
+  </div>
+</section>
+
+<section class="cb-band cb-band--navy cb-vehicle-banner" data-cb-vehicle-banner>
+  <div class="cb-container cb-vehicle-banner__inner">
+    <div class="cb-vehicle-banner__copy">
+      <h2 class="cb-vehicle-banner__title">Built to fit your <span data-cb-vehicle-name>{{ vehicle_name | default: 'selected vehicle' | escape }}</span></h2>
+      <p class="cb-vehicle-banner__text">Every kit ships with your exact blade lengths and pre-matched factory adaptor clip.</p>
+    </div>
+    <a class="cb-vehicle-banner__change" href="{{ routes.root_url }}#find-your-car">Not your car? Change vehicle</a>
+  </div>
+</section>

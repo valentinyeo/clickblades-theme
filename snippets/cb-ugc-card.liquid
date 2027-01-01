@@ -1,5 +1,5 @@
 {%- comment -%}
-  One 9:16 card in the home page video showcase. Plays the picked Shopify video,
+  One 9:16 card, used by the home page video showcase and the car kit page. Plays the picked Shopify video,
   then the MP4 link, and shows the built-in cover photo when neither is set.
   Usage: {% render 'cb-ugc-card', video: section.settings.video_2, video_url: section.settings.video_2_url,
     photo: 'cb-ugc-before-after.jpg', alt: 'What the photo shows', title: 'Card title', caption: 'One line', badge: 'Real test' %}
@@ -16,7 +16,7 @@
     {%- else -%}
       <img class="cb-home-video__player" src="{{ photo_url }}" alt="{{ alt | escape }}" width="540" height="960" loading="lazy">
       {%- if badge != blank -%}
-        <span class="cb-badge cb-ugc-card__badge">{{ badge }}</span>
+        <span class="cb-badge cb-ugc-card__badge">{{ badge | escape }}</span>
       {%- endif -%}
     {%- endif -%}
   </div>

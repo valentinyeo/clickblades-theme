@@ -511,12 +511,12 @@ test('product infographics settings and markup keep built-in photo fallbacks', (
   assert.match(snippet, /aria-label="Yes"/);
   assert.match(snippet, /aria-label="No"/);
   for (const [setting, file] of [
-    ['feature_photo_rain', 'cb-feature-rain.jpg'],
-    ['feature_photo_australia', 'cb-feature-australia.jpg'],
-    ['feature_photo_install', 'cb-feature-install.jpg'],
-    ['feature_photo_aero', 'cb-info-aero.jpg'],
-    ['feature_photo_uv', 'cb-info-uv.jpg'],
-    ['feature_photo_spine', 'cb-info-spine.jpg'],
+    ['feature_photo_rain', 'cb-shoot-rain-clear.jpg'],
+    ['feature_photo_australia', 'cb-shoot-kit-flatlay.jpg'],
+    ['feature_photo_install', 'cb-shoot-click-fit.jpg'],
+    ['feature_photo_aero', 'cb-shoot-boxes-bonnet.jpg'],
+    ['feature_photo_uv', 'cb-shoot-beam-macro.jpg'],
+    ['feature_photo_spine', 'cb-shoot-wet-front.jpg'],
   ]) {
     assert.ok(snippet.includes(`settings.${setting} != blank`), `${setting} override is missing`);
     assert.ok(snippet.includes(`'${file}' | asset_url`), `${file} asset fallback is missing`);
@@ -663,6 +663,9 @@ test('the product buy box carries the blade style toggle and the spray callout',
   assert.doesNotMatch(toggle, /Photos and fitting demo/);
   assert.match(toggle, /pages\/contact\?vehicle=/);
   assert.match(toggle, /style=spray/);
+  for (const photo of ['cb-blade-spray.png', 'cb-spray-kit.jpg']) {
+    assert.ok(toggle.includes(`'${photo}' | asset_url`), `the spray callout does not show ${photo}`);
+  }
 });
 
 test('the fitting modal keeps the spray media hook without a placeholder', () => {
