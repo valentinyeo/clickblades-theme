@@ -17,6 +17,9 @@
 }
 
 :root {
+  /* The shop has no dark theme, so browsers must not darken it on their own. */
+  color-scheme: only light;
+
   /* Brand blue */
   --cb-blue: #2463af;
   --cb-blue-dark: #1a4d8f;
