@@ -118,7 +118,7 @@
         "type": "image_picker",
         "id": "blade_photo_spray",
         "label": "Spray Wiper front blade photo",
-        "info": "Optional. Leave blank to keep the centered blade diagram. Upload a clean studio photo and it automatically scales to every car's exact inch length."
+        "info": "Optional. Leave blank to use the built-in studio photo in place of the centered blade diagram. Upload a clean studio photo and it automatically scales to every car's exact inch length."
       },
       {
         "type": "image_picker",

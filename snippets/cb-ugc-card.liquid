@@ -1,0 +1,25 @@
+{%- comment -%}
+  One 9:16 card in the home page video showcase. Plays the picked Shopify video,
+  then the MP4 link, and shows the built-in cover photo when neither is set.
+  Usage: {% render 'cb-ugc-card', video: section.settings.video_2, video_url: section.settings.video_2_url,
+    photo: 'cb-ugc-before-after.jpg', alt: 'What the photo shows', title: 'Card title', caption: 'One line', badge: 'Real test' %}
+{%- endcomment -%}
+{%- assign photo_url = photo | asset_url -%}
+<li class="cb-ugc-card">
+  <div class="cb-home-video__frame">
+    {%- if video != blank -%}
+      {{ video | video_tag: controls: true, playsinline: true, preload: 'metadata', image_size: '720x', class: 'cb-home-video__player' }}
+    {%- elsif video_url != blank -%}
+      <video class="cb-home-video__player" controls playsinline preload="metadata" poster="{{ photo_url }}" aria-label="{{ title | escape }}">
+        <source src="{{ video_url }}" type="video/mp4">
+      </video>
+    {%- else -%}
+      <img class="cb-home-video__player" src="{{ photo_url }}" alt="{{ alt | escape }}" width="540" height="960" loading="lazy">
+      {%- if badge != blank -%}
+        <span class="cb-badge cb-ugc-card__badge">{{ badge }}</span>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+  <h3 class="cb-ugc-card__title">{{ title | escape }}</h3>
+  <p class="cb-ugc-card__caption">{{ caption | escape }}</p>
+</li>

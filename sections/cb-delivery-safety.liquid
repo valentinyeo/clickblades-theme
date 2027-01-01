@@ -1,10 +1,23 @@
 {%- comment -%}
   Delivery and safety split: how the blades arrive, and why clearer glass means
-  a safer drive.
+  a safer drive. Each photo can be swapped in the Theme Editor.
 {%- endcomment -%}
+{%- liquid
+  if section.settings.delivery_photo != blank
+    assign delivery_photo_url = section.settings.delivery_photo | image_url: width: 1200
+  else
+    assign delivery_photo_url = 'cb-shoot-boxes-bonnet.jpg' | asset_url
+  endif
+  if section.settings.safety_photo != blank
+    assign safety_photo_url = section.settings.safety_photo | image_url: width: 1200
+  else
+    assign safety_photo_url = 'cb-shoot-wet-front.jpg' | asset_url
+  endif
+-%}
 <section class="cb-band">
   <div class="cb-container cb-split">
     <article class="cb-split__panel">
+      <img class="cb-split__photo-top" src="{{ delivery_photo_url }}" alt="Two Click Blades boxes standing on a car bonnet" width="960" height="600" loading="lazy">
       <h2 class="cb-split__title">Free express delivery Australia wide</h2>
       <p class="cb-split__text">Order before 2pm on a business day and your blades leave our Australian warehouse the same day. Free express shipping to every state and territory, including regional and remote postcodes.</p>
       <ul class="cb-list" role="list">
@@ -16,6 +29,7 @@
     </article>
 
     <article class="cb-split__panel">
+      <img class="cb-split__photo-top" src="{{ safety_photo_url }}" alt="Clear windscreen on a car covered in water drops" width="960" height="600" loading="lazy">
       <h2 class="cb-split__title">Clearer glass at speed</h2>
       <p class="cb-split__text">A worn blade leaves a film on the glass that turns headlights and low sun into glare. A clean sweep gives you the full width of the windscreen back, and that is reaction time you cannot buy anywhere else.</p>
       <ul class="cb-list" role="list">
@@ -33,7 +47,20 @@
   "name": "Delivery and safety",
   "tag": "div",
   "class": "cb-delivery-safety-section",
-  "settings": [],
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "delivery_photo",
+      "label": "Delivery photo (optional)",
+      "info": "Replaces the built-in boxes photo. Use a landscape photo, 16:10."
+    },
+    {
+      "type": "image_picker",
+      "id": "safety_photo",
+      "label": "Clearer glass photo (optional)",
+      "info": "Replaces the built-in wet windscreen photo. Use a landscape photo, 16:10."
+    }
+  ],
   "presets": [
     {
       "name": "Delivery and safety"
