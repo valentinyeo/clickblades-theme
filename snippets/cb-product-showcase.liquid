@@ -45,6 +45,14 @@
 
 <section class="cb-band cb-band--navy cb-vehicle-banner" data-cb-vehicle-banner>
   <div class="cb-container cb-vehicle-banner__inner">
+    {%- comment -%}
+      renderFeatureCarPhoto fills the first feature-car hook on the page with the
+      selected car and adds cb-feature-card__media--car. Until then, or when the
+      photo fails, the CSS keeps this tile hidden.
+    {%- endcomment -%}
+    <div class="cb-vehicle-banner__car" data-cb-feature-car-media>
+      <img src="{{ 'cb-shoot-kit-flatlay.jpg' | asset_url }}" data-cb-feature-car-img alt="" width="480" height="240" loading="lazy" decoding="async">
+    </div>
     <div class="cb-vehicle-banner__copy">
       <h2 class="cb-vehicle-banner__title">Built to fit your <span data-cb-vehicle-name>{{ vehicle_name | default: 'selected vehicle' | escape }}</span></h2>
       <p class="cb-vehicle-banner__text">Every kit ships with your exact blade lengths and pre-matched factory adaptor clip.</p>

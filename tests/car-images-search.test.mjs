@@ -642,13 +642,13 @@ test('the product visual stacks the full-width stage above a horizontal thumbnai
   assert.match(visual[1], /grid-template-columns: minmax\(0, 1fr\);/);
   const thumbs = /\.cb-stage__thumbs \{([^}]*)\}/.exec(CSS);
   assert.ok(thumbs !== null, 'the thumbnail row has no style');
-  assert.match(thumbs[1], /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+  assert.match(thumbs[1], /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
   const block = /@media \(max-width: 1024px\) \{([\s\S]*?)\n\}/.exec(CSS);
   assert.ok(block !== null, 'there is no 1024px breakpoint');
   assert.match(block[1], /\.cb-product__buy \{\s*display: contents;/);
   assert.match(block[1], /\.cb-product__intro \{[^}]*order: 1;/);
   assert.match(block[1], /\.cb-product__visual \{[^}]*order: 2;[^}]*grid-template-columns: minmax\(0, 1fr\);/);
-  assert.match(block[1], /\.cb-stage__thumbs \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+  assert.match(block[1], /\.cb-stage__thumbs \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
   assert.match(block[1], /\.cb-product__purchase \{[^}]*order: 3;/);
 });
 

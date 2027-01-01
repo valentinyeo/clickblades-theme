@@ -674,10 +674,10 @@ async function verifyProductInfographics(page, label, vehicleName) {
 
   // The fourth card sells the boxed kit, so no stock car photo may replace it.
   const kitPhoto = await page.evaluate(() => ({
-    src: document.querySelector('[data-cb-feature-car-img]')?.getAttribute('src') ?? '',
+    src: document.querySelector('[data-cb-feature-gallery] [data-cb-feature-car-img]')?.getAttribute('src') ?? '',
     carClass:
       document
-        .querySelector('[data-cb-feature-car-media]')
+        .querySelector('[data-cb-feature-gallery] [data-cb-feature-car-media]')
         ?.classList.contains('cb-feature-card__media--car') ?? false,
   }));
   check(
@@ -686,7 +686,7 @@ async function verifyProductInfographics(page, label, vehicleName) {
     `src=${kitPhoto.src} class=${String(kitPhoto.carClass)}`,
   );
   if (vehicleName === 'Hilux' && page.viewportSize()?.width === 390) {
-    const featureCarMedia = page.locator('[data-cb-feature-car-media]').first();
+    const featureCarMedia = page.locator('[data-cb-feature-gallery] [data-cb-feature-car-media]').first();
     await featureCarMedia.scrollIntoViewIfNeeded().catch(() => {});
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${OUT_DIR}/hilux-feature-car-mobile-390.png` });
@@ -1903,15 +1903,16 @@ async function verifyViewport(context, viewportName) {
   const thumbItems = stageGeometry.thumbItems;
   const thumbTops = thumbItems.map((item) => item?.top ?? Number.NaN);
   const horizontalRow =
-    thumbItems.length === 3 &&
+    thumbItems.length === 4 &&
     thumbItems.every((item) => item !== null) &&
     Math.max(...thumbTops) - Math.min(...thumbTops) <= 4 &&
     thumbItems[0].left < thumbItems[1].left &&
-    thumbItems[1].left < thumbItems[2].left;
+    thumbItems[1].left < thumbItems[2].left &&
+    thumbItems[2].left < thumbItems[3].left;
   check(
-    `${label}: the 3 stage icons sit in one left-to-right horizontal row`,
+    `${label}: the 4 stage photo thumbnails sit in one left-to-right horizontal row`,
     horizontalRow,
-    thumbItems.length === 3
+    thumbItems.length === 4
       ? thumbItems
           .map((item) => (item === null ? 'missing' : `left=${String(Math.round(item.left))} top=${String(Math.round(item.top))}`))
           .join(' | ')

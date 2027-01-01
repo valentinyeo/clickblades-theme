@@ -2,7 +2,7 @@
   The blade style toggle above the kit chooser.
   Standard Beam is what every kit ships today. Spray Wiper is Matt's blade with
   the washer jets built into the blade, so choosing it shows the callout with
-  the blade and hose kit photos and the pick slip note, and links to the prefilled contact form.
+  the blade and hose kit photos, and links to the prefilled contact form.
   assets/cb-app.js (src/product-page.ts) reads the data attributes and never
   changes which Shopify variant the cart posts.
 {%- endcomment -%}
@@ -10,10 +10,17 @@
   <legend class="cb-bladerow__legend">Blade style</legend>
   <div class="cb-bladerow__pills">
     <button class="cb-bladerow__pill cb-bladerow__pill--active" type="button" data-cb-blade-style="standard" aria-pressed="true">
-      Standard Beam
+      <span class="cb-bladerow__copy">
+        <span class="cb-bladerow__name">Standard Beam</span>
+        <span class="cb-bladerow__sub">$59 · Front pair</span>
+      </span>
     </button>
     <button class="cb-bladerow__pill" type="button" data-cb-blade-style="spray" aria-pressed="false">
-      Spray wiper
+      <img class="cb-bladerow__thumb" src="{{ 'cb-blade-spray.png' | asset_url }}" alt="" width="1000" height="316" loading="eager" decoding="async">
+      <span class="cb-bladerow__copy">
+        <span class="cb-bladerow__name">Spray Wiper</span>
+        <span class="cb-bladerow__sub">Built-in Nozzles</span>
+      </span>
     </button>
   </div>
   <div class="cb-callout" data-cb-spray-callout hidden>

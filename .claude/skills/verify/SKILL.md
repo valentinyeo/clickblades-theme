@@ -147,7 +147,7 @@ a scaffold that is not on the page.
 | `[data-cb-video-modal]`, `[data-cb-video-close]` | `snippets/cb-car-video-modal.liquid`, `src/product-page.ts` | the fitting guide dialog and its close button |
 | `[data-cb-blade-style="standard\|spray"]`, `[data-cb-spray-callout]`, `[data-cb-kit-pill]` | `snippets/cb-blade-style.liquid`, `snippets/cb-car-preview-stage.liquid`, `src/product-page.ts` | the blade style toggle, its spray callout and the stage pill it rewrites |
 | `[data-cb-stage-view]`, `[data-cb-blade-3d-panel]`, `[data-cb-blade-3d]` | `snippets/cb-car-preview-stage.liquid`, `src/blade-3d.ts` | the `3D Blade View` tile, the panel it opens and the viewer painted inside it |
-| `[data-cb-blade-3d-tab]`, `.cb-showcase3d__view`, `[data-cb-spray-media]` | `sections/cb-3d-showcase.liquid`, `snippets/cb-car-video-modal.liquid`, `src/blade-3d.ts` | the home page 3D tabs and the spray media hook in the fitting modal |
+| `[data-cb-blade-3d-tab]`, `.cb-showcase3d__view`, `[data-cb-spray-media]` | `sections/cb-3d-showcase.liquid`, `snippets/cb-car-video-modal.liquid`, `src/blade-3d.ts` | the optional 3D section tabs (not on the home page) and the spray media hook in the fitting modal |
 | `[data-cb-contact-host]`, `[data-cb-contact-vehicle]`, `[data-cb-contact-style]` | `sections/cb-contact.liquid`, `src/contact.ts` | the vehicle-prefilled contact form and the `/search?contact=1` fallback |
 | `meta[name="cb-blade-3d-standard\|spray\|rear"]` | `layout/theme.liquid`, `src/blade-3d.ts` | the three optional `.glb` model URLs the viewer reads |
 | `[data-cb-related-heading]` | `sections/cb-product.liquid` | related models for the same make |

@@ -1,17 +1,21 @@
 {%- comment -%}
-  Click Blades footer. Blue ink on a light surface, four link columns, support,
-  warranty and the Australian shipping line.
+  Click Blades footer. Light text on brand navy with the logo on a white badge,
+  four columns, support, warranty and the Australian shipping line.
 {%- endcomment -%}
 <footer class="cb-footer">
   <div class="cb-container">
     <div class="cb-footer__top">
       <div class="cb-footer__brand">
         <a class="cb-footer__wordmark" href="{{ routes.root_url }}">
-          <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-            <path d="M5.5 25.5c5.5-13.5 23.5-13.5 29 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
-            <path d="M5.5 31.6h29" fill="none" stroke="var(--cb-yellow)" stroke-width="3.4" stroke-linecap="round"/>
-          </svg>
-          <span>{{ shop.name }}</span>
+          <img
+            class="cb-footer__logo"
+            src="{{ 'cb-logo.png' | asset_url }}"
+            alt="{{ shop.name | default: 'Click Blades' | escape }}"
+            width="617"
+            height="172"
+            loading="lazy"
+            decoding="async"
+          >
         </a>
         <p class="cb-footer__line">{{ section.settings.blurb }}</p>
         <p class="cb-footer__line">Australian owned. Blades shipped from our warehouse in AUD.</p>
