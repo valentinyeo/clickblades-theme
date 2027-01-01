@@ -2001,11 +2001,14 @@ async function verifyViewport(context, viewportName) {
     frontRearBlade.found && frontRearBlade.visible && frontRearBlade.complete && frontRearBlade.naturalWidth > 0,
     `found=${String(frontRearBlade.found)} visible=${String(frontRearBlade.visible)}`,
   );
-  const rearInlineSvg = await page.locator('[data-cb-diagram-photo-row="rear"] svg.cb-bladediagram--inline').count();
+  const rearBlade = await imageLoadState(
+    page,
+    '[data-cb-diagram-photo-row="rear"] img.cb-bladediagram__photo[src*="cb-blade-rear.png"]',
+  );
   check(
-    `${label}: Front + Rear draws the Rear blade inline under the photos`,
-    rearInlineSvg > 0,
-    `${String(rearInlineSvg)} inline rear blade(s)`,
+    `${label}: Front + Rear shows the real Rear blade studio photo`,
+    rearBlade.found && rearBlade.visible && rearBlade.complete === true && rearBlade.naturalWidth > 0,
+    `found=${String(rearBlade.found)} visible=${String(rearBlade.visible)} complete=${String(rearBlade.complete)} naturalWidth=${String(rearBlade.naturalWidth)}`,
   );
 
   await page.locator('[data-cb-blade-style="spray"]').click();

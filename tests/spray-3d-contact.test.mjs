@@ -423,15 +423,16 @@ test('blade photos scale proportionally by inch length and stay bounded', () => 
   assert.equal(bladePhotoWidthPercent(40), 100);
 });
 
-test('the theme publishes the three blade photo URLs with built-in Standard Beam and Spray Wiper defaults', () => {
+test('the theme publishes the three blade photo URLs with built-in Standard Beam, Spray Wiper and Rear defaults', () => {
   const layout = read('layout/theme.liquid');
   const standard = `<meta name="cb-blade-photo-standard" content="{% if settings.blade_photo_standard != blank %}{{ settings.blade_photo_standard | image_url: width: 900 | escape }}{% else %}{{ 'cb-blade-standard.png' | asset_url | escape }}{% endif %}">`;
   assert.ok(layout.includes(standard), 'the Standard Beam meta tag or default asset fallback changed');
   assert.ok(layout.includes("{{ 'cb-blade-standard.png' | asset_url | escape }}"), 'the Standard Beam default asset URL is missing');
   const spray = `<meta name="cb-blade-photo-spray" content="{% if settings.blade_photo_spray != blank %}{{ settings.blade_photo_spray | image_url: width: 900 | escape }}{% else %}{{ 'cb-blade-spray.png' | asset_url | escape }}{% endif %}">`;
   assert.ok(layout.includes(spray), 'the Spray Wiper meta tag or default asset fallback changed');
-  const rear = `<meta name="cb-blade-photo-rear" content="{% if settings.blade_photo_rear != blank %}{{ settings.blade_photo_rear | image_url: width: 900 | escape }}{% endif %}">`;
-  assert.ok(layout.includes(rear), 'the rear blade meta tag is missing or changed');
+  const rear = `<meta name="cb-blade-photo-rear" content="{% if settings.blade_photo_rear != blank %}{{ settings.blade_photo_rear | image_url: width: 900 | escape }}{% else %}{{ 'cb-blade-rear.png' | asset_url | escape }}{% endif %}">`;
+  assert.ok(layout.includes(rear), 'the rear blade meta tag or default asset fallback changed');
+  assert.equal(existsSync(join(ROOT, 'assets', 'cb-blade-rear.png')), true, 'assets/cb-blade-rear.png is missing');
   const schema = JSON.parse(read('config/settings_schema.json'));
   const group = schema.find((entry) => entry.name === 'Blade Photos');
   assert.ok(group !== undefined, 'the Blade Photos settings group is missing');
