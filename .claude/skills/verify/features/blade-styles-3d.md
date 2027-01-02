@@ -16,9 +16,10 @@ the headline price and the 3D choice.
 
 - Blade style toggle: two pills, `Standard Beam` and `Spray wiper`, in
   `snippets/cb-blade-style.liquid` above the kit chooser. The chosen
-  pill is `aria-pressed="true"` and carries `cb-bladerow__pill--active`.
+  pill is `aria-pressed="true"` and carries `cb-bladerow__pill--active`. The
+  sublines read `$59 · Front pair` and `$99 · Built-in Nozzles`.
 - Spray callout: picking Spray Wiper unhides `[data-cb-spray-callout]`, which
-  explains the integrated washer jets and links to the prefilled contact form
+  states the `$99 AUD` front pair price, explains the integrated washer jets and links to the prefilled contact form
   with `style=spray`.
 - Stage pill: reads `Spray Wiper · front only kit` once spray is picked, and the
   kit suffix still follows the chooser.
@@ -31,7 +32,8 @@ the headline price and the 3D choice.
 - Spray media slot: the fitting modal carries an empty hidden
   `[data-cb-spray-media]` hook, shown only for a spray kit until real media lands.
 - Blade types card: the home page `cb-blade-types` section shows four designs,
-  including Spray Wiper with the integrated washer.
+  including Spray Wiper with the integrated washer and a
+  `From $99 · Front pair` badge.
 - 3D viewer section: `sections/cb-3d-showcase.liquid` with three tabs
   (`standard`, `spray`, `rear`) and one host, `[data-cb-blade-3d]`. It is not on
   the home page; a merchant can add it in the Theme Editor.

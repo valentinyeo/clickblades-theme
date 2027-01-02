@@ -680,6 +680,20 @@ test('the product buy box carries the blade style toggle and the spray callout',
   }
 });
 
+test('the Spray Wiper shows its $99 front pair price on the product toggle, callout and home card', () => {
+  const toggle = read('snippets/cb-blade-style.liquid');
+  const pill = toggle.match(/<button[^>]*data-cb-blade-style="spray"[\s\S]*?<\/button>/)?.[0] ?? '';
+  assert.ok(pill.includes('$99 · Built-in Nozzles'), 'the Spray Wiper toggle does not show $99');
+  assert.ok(toggle.includes('Spray wiper option ($99 AUD front pair):'), 'the spray callout does not show $99');
+
+  const cards = read('sections/cb-blade-types.liquid').split('<li class="cb-card cb-card--type');
+  const sprayCard = cards.find((card) => card.includes('<h3 class="cb-card__title">Spray Wiper</h3>')) ?? '';
+  assert.ok(
+    sprayCard.includes('<span class="cb-badge">From $99 · Front pair</span>'),
+    'the home Spray Wiper card does not show $99',
+  );
+});
+
 test('the spray callout shows the spray hole macro as a labelled, zoomable photo', () => {
   const toggle = read('snippets/cb-blade-style.liquid');
   const tiles = toggle.match(/<li class="cb-spray-preview__item">[\s\S]*?<\/li>/g) ?? [];
